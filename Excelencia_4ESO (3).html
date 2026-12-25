@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f2942" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Excelencia 4º ESO" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f2942'/%3E%3Crect x='6' y='6' width='116' height='116' rx='22' fill='none' stroke='%23c5a059' stroke-width='4'/%3E%3Ctext x='64' y='82' font-family='Georgia, serif' font-size='56' font-weight='bold' fill='%23fcd34d' text-anchor='middle'%3E10%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f2942'/%3E%3Crect x='6' y='6' width='116' height='116' rx='22' fill='none' stroke='%23c5a059' stroke-width='4'/%3E%3Ctext x='64' y='82' font-family='Georgia, serif' font-size='56' font-weight='bold' fill='%23fcd34d' text-anchor='middle'%3E10%3C/text%3E%3C/svg%3E" />
+  <title>Excelencia 4º ESO — Familia Recio | IES Los Castillos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8f7f4;
+      color: #0f172a;
+    }
+    .font-serif-title {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+    .tab-active {
+      background-color: #0f2942;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 41, 66, 0.2);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #c5a059 0%, #9e7b36 100%);
+    }
+    .navy-gradient {
+      background: linear-gradient(135deg, #0f2942 0%, #1a3b5c 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl navy-gradient text-amber-300 flex items-center justify-center font-serif-title font-bold text-xl shadow-md border border-amber-400/30">
+          10
+        </div>
+        <div>
+          <h1 class="font-serif-title font-bold text-lg sm:text-xl leading-tight text-[#0f2942]">Excelencia 4º ESO</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium tracking-wide">IES Los Castillos · Familia Recio · Científico Sección</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- User Switcher -->
+        <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5">
+          <i data-lucide="user-circle" class="w-4 h-4 text-[#0f2942]"></i>
+          <select id="userSelect" onchange="switchUser(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-[#0f2942] outline-none cursor-pointer">
+            <option value="GEMA RECIO">GEMA RECIO</option>
+            <option value="SOFÍA RECIO">SOFÍA RECIO</option>
+            <option value="JAVIER RECIO">JAVIER RECIO</option>
+          </select>
+        </div>
+
+        <!-- Actualizar e Instalar App Button -->
+        <button id="updateAppBtn" onclick="openUpdateModal()"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white gold-gradient hover:opacity-95 shadow-sm transition-all">
+          <i data-lucide="download-cloud" class="w-4 h-4"></i>
+          <span>Actualizar e instalar app</span>
+        </button>
+
+        <!-- API Key Button -->
+        <button id="apiKeyBtn" onclick="openApiKeyModal()"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100">
+          <i data-lucide="key" class="w-4 h-4"></i>
+          <span id="apiKeyBtnText">API Key</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Gemini Search & Voice Bar -->
+    <div class="max-w-6xl mx-auto px-4 pb-2.5">
+      <div class="flex items-center gap-2 bg-[#f8f7f4] border border-slate-300/90 rounded-2xl px-3 py-1.5 shadow-inner focus-within:border-[#0f2942] focus-within:ring-2 focus-within:ring-[#0f2942]/15 transition-all">
+        <i data-lucide="search" class="w-4 h-4 text-[#0f2942] shrink-0"></i>
+        <input id="geminiSearchInput" type="text"
+          onkeydown="if(event.key==='Enter') runGeminiSearch()"
+          placeholder="Buscar con Gemini: dudas, fórmulas, historia, idiomas... (o pulsa el micrófono)"
+          class="flex-1 bg-transparent text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none py-1" />
+        <button id="voiceSearchBtn" type="button" onclick="toggleVoiceSearch()" title="Búsqueda por voz"
+          class="p-2 rounded-xl text-[#0f2942] hover:bg-amber-100 border border-transparent hover:border-amber-300 transition-colors shrink-0">
+          <i data-lucide="mic" class="w-4 h-4"></i>
+        </button>
+        <button id="geminiSearchBtn" type="button" onclick="runGeminiSearch()"
+          class="navy-gradient hover:opacity-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-xl transition-all shrink-0">
+          Buscar
+        </button>
+      </div>
+      <div id="voiceSearchStatus" class="text-[11px] text-amber-800 mt-1 px-1 hidden"></div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-6xl mx-auto px-4 pb-2.5 flex gap-2 overflow-x-auto">
+      <button onclick="switchTab('hoy')" id="tab-hoy" class="tab-btn tab-active px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-all">
+        <i data-lucide="camera" class="w-4 h-4"></i> Hoy / Apuntes
+      </button>
+      <button onclick="switchTab('horario')" id="tab-horario" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
+        <i data-lucide="calendar-days" class="w-4 h-4"></i> Horario Semanal
+      </button>
+      <button onclick="switchTab('examenes')" id="tab-examenes" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
+        <i data-lucide="target" class="w-4 h-4"></i> Radar de Exámenes
+      </button>
+      <button onclick="switchTab('archivo')" id="tab-archivo" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
+        <i data-lucide="trophy" class="w-4 h-4"></i> Camino al 10
+      </button>
+    </nav>
+  </header>
+
+  <!-- Gemini Search Result Drawer/Panel -->
+  <section id="geminiSearchPanel" class="max-w-6xl w-full mx-auto px-4 pt-5 hidden">
+    <div class="bg-white rounded-2xl border border-amber-300/80 p-5 shadow-md">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+            Buscador Gemini · <span id="searchUserBadge">GEMA RECIO</span>
+          </span>
+          <h2 id="searchQueryTitle" class="font-serif-title text-lg font-bold text-[#0f2942] mt-2"></h2>
+        </div>
+        <button onclick="closeSearchPanel()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100" title="Cerrar búsqueda">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="searchResultBody" class="text-sm text-slate-700 whitespace-pre-line leading-relaxed bg-[#f8f7f4] rounded-xl p-4 border border-slate-200/80"></div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
+
+    <!-- Active User Banner -->
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 shadow-sm">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+        <span class="text-xs sm:text-sm text-slate-600">Sesión activa de: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
+      </div>
+      <span class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+        Versión <span id="appVersionBadge">2.3</span> · Espacio independiente por usuario
+      </span>
+    </div>
+
+    <!-- TAB: HOY / SUBIR APUNTES -->
+    <section id="view-hoy" class="space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="font-serif-title text-xl font-bold text-[#0f2942]" id="todayTitle">Estudio de hoy</h2>
+            <p class="text-sm text-slate-500">Sube fotos de tus apuntes y obtén un resumen de matrícula + 4 preguntas tipo examen.</p>
+          </div>
+          <select id="dayOverride" onchange="renderTodaySubjects()" class="text-sm font-medium border border-slate-300 rounded-xl px-3.5 py-2 bg-slate-50 text-[#0f2942] outline-none focus:ring-2 focus:ring-[#0f2942]/20">
+            <option value="Lunes">Lunes</option>
+            <option value="Martes">Martes</option>
+            <option value="Miércoles">Miércoles</option>
+            <option value="Jueves">Jueves</option>
+            <option value="Viernes">Viernes</option>
+          </select>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Asignatura</label>
+            <select id="subjectSelect" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Fotos de tus apuntes</label>
+            <input id="photoInput" type="file" accept="image/*" multiple onchange="previewPhotos(event)"
+              class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0f2942]/10 file:text-[#0f2942] hover:file:bg-[#0f2942]/20 cursor-pointer" />
+          </div>
+        </div>
+
+        <div id="photoPreview" class="flex flex-wrap gap-2.5 mt-4 empty:hidden"></div>
+
+        <div class="mt-5">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">O escribe/pega apuntes (opcional)</label>
+          <textarea id="notesText" rows="3" placeholder="Puedes añadir aquí texto de tus apuntes o el tema visto hoy en clase..."
+            class="w-full border border-slate-300 rounded-xl p-3.5 text-sm focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></textarea>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <button id="analyzeBtn" onclick="analyzeNotes()"
+            class="navy-gradient hover:opacity-95 text-white font-semibold text-sm px-6 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition-all">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+            Analizar y Generar Examen (4 preguntas)
+          </button>
+          <span id="analyzeStatus" class="text-sm text-slate-500"></span>
+        </div>
+      </div>
+
+      <!-- Result Area -->
+      <div id="resultContainer" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-serif-title font-bold text-lg text-[#0f2942] flex items-center gap-2">
+              <i data-lucide="file-text" class="w-5 h-5 text-amber-600"></i>
+              Resumen Ejecutivo de Matrícula
+            </h3>
+            <span id="resultSubjectBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-[#0f2942]/10 text-[#0f2942]"></span>
+          </div>
+          <div id="summaryContent" class="prose prose-sm max-w-none text-slate-700 whitespace-pre-line leading-relaxed"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+          <h3 class="font-serif-title font-bold text-lg text-[#0f2942] flex items-center gap-2 mb-4">
+            <i data-lucide="clipboard-check" class="w-5 h-5 text-emerald-700"></i>
+            4 Preguntas Tipo Examen (Objetivo: 10)
+          </h3>
+          <div id="questionsList" class="space-y-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: HORARIO SEMANAL -->
+    <section id="view-horario" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="font-serif-title text-xl font-bold text-[#0f2942]">Horario Semanal — <span id="scheduleUserTitle">GEMA RECIO</span></h2>
+            <p class="text-sm text-slate-500">Haz clic en cualquier casilla para cambiar la asignatura. Lunes y martes incluyen 7ª hora.</p>
+          </div>
+          <button onclick="resetSchedule()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-[#0f2942]">
+            Restaurar horario ejemplo
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse min-w-[700px]">
+            <thead>
+              <tr class="bg-[#0f2942] text-white text-left">
+                <th class="p-3 border border-[#1a3b5c] font-semibold w-32">Hora</th>
+                <th class="p-3 border border-[#1a3b5c] font-semibold">Lunes</th>
+                <th class="p-3 border border-[#1a3b5c] font-semibold">Martes</th>
+                <th class="p-3 border border-[#1a3b5c] font-semibold">Miércoles</th>
+                <th class="p-3 border border-[#1a3b5c] font-semibold">Jueves</th>
+                <th class="p-3 border border-[#1a3b5c] font-semibold">Viernes</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: RADAR DE EXÁMENES -->
+    <section id="view-examenes" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+        <h2 class="font-serif-title text-xl font-bold text-[#0f2942] mb-4">Añadir Examen (<span id="examUserTitle">GEMA RECIO</span>)</h2>
+        <div class="grid sm:grid-cols-4 gap-3">
+          <select id="examSubject" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white outline-none"></select>
+          <input id="examTopic" type="text" placeholder="Tema (ej: Genética, Ecuaciones...)" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm sm:col-span-2 outline-none" />
+          <input id="examDate" type="date" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm outline-none" />
+        </div>
+        <button onclick="addExam()" class="mt-4 navy-gradient hover:opacity-95 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm">
+          Guardar Examen
+        </button>
+      </div>
+
+      <div id="examsList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB: ARCHIVO / CAMINO AL 10 -->
+    <section id="view-archivo" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-serif-title text-xl font-bold text-[#0f2942]">Camino al 10 — <span id="archiveUserTitle">GEMA RECIO</span></h2>
+          <p class="text-sm text-slate-500">Todos tus resúmenes y preguntas guardados en este dispositivo.</p>
+        </div>
+        <button onclick="clearArchive()" class="text-xs text-rose-700 hover:bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-200 font-semibold">
+          Borrar archivo
+        </button>
+      </div>
+      <div id="archiveList" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: ACTUALIZAR E INSTALAR APP -->
+  <div id="updateModal" class="fixed inset-0 bg-[#0f2942]/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-serif-title font-bold text-xl text-[#0f2942] flex items-center gap-2">
+          <i data-lucide="download-cloud" class="w-5 h-5 text-amber-600"></i>
+          Actualizar e instalar app
+        </h3>
+        <button onclick="closeUpdateModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-slate-600 mb-4">
+        Versión actual instalada: <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">2.3</span></strong>. Desde aquí puedes instalar la app con las últimas mejoras en un solo clic o aplicar un archivo/enlace de actualización sin perder los datos de <strong>Gema, Sofía y Javier Recio</strong>.
+      </p>
+
+      <div class="space-y-3">
+        <!-- Opción 1: Descargar copia actualizada -->
+        <button onclick="downloadInstalledCopy()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
+          <div>
+            <div class="font-semibold text-sm text-[#0f2942]">1. Descargar e instalar esta versión</div>
+            <div class="text-xs text-slate-600">Guarda el archivo actualizado <code>Excelencia_4ESO.html</code> en tu dispositivo.</div>
+          </div>
+          <i data-lucide="download" class="w-5 h-5 text-amber-700 shrink-0"></i>
+        </button>
+
+        <!-- Opción 2: Crear icono de escritorio en Windows -->
+        <button onclick="downloadDesktopShortcut()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-left transition-colors">
+          <div>
+            <div class="font-semibold text-sm text-[#0f2942]">2. Crear icono para el Escritorio (Windows)</div>
+            <div class="text-xs text-slate-600">Descarga el acceso directo <code>Abrir_Excelencia_4ESO.url</code> para abrirla con un doble clic desde el escritorio.</div>
+          </div>
+          <i data-lucide="monitor" class="w-5 h-5 text-indigo-700 shrink-0"></i>
+        </button>
+
+        <!-- Opción 3: Enlace oficial vinculado -->
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
+          <div class="font-semibold text-sm text-[#0f2942]">3. Actualizar desde tu enlace oficial (GitHub Pages / Web)</div>
+          <p class="text-xs text-slate-500">Pega una sola vez la dirección web donde alojes la app (por ejemplo, GitHub Pages o Netlify). Quedará vinculada permanentemente para que solo tengas que pulsar <b>Comprobar e instalar</b>:</p>
+          <div class="flex gap-2">
+            <input id="updateUrlInput" type="url" placeholder="https://tu-usuario.github.io/excelencia-4eso/Excelencia_4ESO.html" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-[#0f2942]" />
+            <button onclick="checkAndInstallUpdate()" class="px-3.5 py-2 rounded-xl text-xs font-semibold navy-gradient text-white hover:opacity-95 whitespace-nowrap">
+              Comprobar e instalar
+            </button>
+          </div>
+          <div id="updateStatus" class="text-xs text-slate-600"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-end mt-5">
+        <button onclick="closeUpdateModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- API KEY MODAL -->
+  <div id="apiKeyModal" class="fixed inset-0 bg-[#0f2942]/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-serif-title font-bold text-lg text-[#0f2942] flex items-center gap-2">
+          <i data-lucide="key" class="w-5 h-5 text-amber-600"></i>
+          Configurar API Key (Gemini)
+        </h3>
+        <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-slate-600 mb-3">
+        La clave se comparte de forma cómoda en este dispositivo para Gema, Sofía y Javier:
+      </p>
+      <ol class="text-xs text-slate-600 list-decimal pl-5 space-y-1 mb-4">
+        <li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[#0f2942] underline font-semibold">aistudio.google.com/apikey</a></li>
+        <li>Pulsa en <b>Create API key</b> y copia la clave (empieza por <code>AIza...</code>).</li>
+        <li>Pégala aquí abajo y pulsa <b>Guardar Clave</b>.</li>
+      </ol>
+      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm mb-4 focus:ring-2 focus:ring-[#0f2942]/20 outline-none" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeApiKeyModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancelar</button>
+        <button onclick="saveApiKey()" class="px-4 py-2 text-sm font-semibold navy-gradient hover:opacity-95 text-white rounded-xl">Guardar Clave</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
+    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">2.3</span>
+  </footer>
+
+  <script>
+    // ======= CONFIGURACIÓN GENERAL =======
+    const APP_VERSION = '2.3';
+    // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
+    const DEFAULT_OFFICIAL_UPDATE_URL = '';
+    const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
+
+    const SUBJECTS = [
+      { id: 'Matemáticas B', lang: 'es', label: 'Matemáticas B (Español)' },
+      { id: 'Física y Química', lang: 'es', label: 'Física y Química (Español)' },
+      { id: 'Biología y Geología (EN)', lang: 'en', label: 'Biología y Geología (Inglés)' },
+      { id: 'Lengua y Literatura', lang: 'es', label: 'Lengua y Literatura (Español)' },
+      { id: 'Inglés B2+', lang: 'en', label: 'Inglés B2+ (Inglés)' },
+      { id: 'Geografía e Historia (EN)', lang: 'en', label: 'Geografía e Historia (Inglés)' },
+      { id: 'Educación Física', lang: 'es', label: 'Educación Física (Español)' },
+      { id: 'Debate', lang: 'es', label: 'Debate (Español)' },
+      { id: 'Plástica', lang: 'es', label: 'Plástica (Español)' },
+      { id: 'Atención Educativa', lang: 'es', label: 'Atención Educativa (Español)' },
+      { id: '— Libre —', lang: 'es', label: '— Libre —' }
+    ];
+
+    const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+    const HOURS = [
+      '1ª (08:30 - 09:25)',
+      '2ª (09:25 - 10:20)',
+      '3ª (10:20 - 11:15)',
+      '4ª (11:45 - 12:40)',
+      '5ª (12:40 - 13:35)',
+      '6ª (13:35 - 14:30)',
+      '7ª (14:30 - 15:25)'
+    ];
+
+    const DEFAULT_SCHEDULE = {
+      'Lunes':     ['Matemáticas B', 'Inglés B2+', 'Física y Química', 'Lengua y Literatura', 'Biología y Geología (EN)', 'Geografía e Historia (EN)', 'Debate'],
+      'Martes':    ['Física y Química', 'Lengua y Literatura', 'Matemáticas B', 'Educación Física', 'Inglés B2+', 'Plástica', 'Atención Educativa'],
+      'Miércoles': ['Biología y Geología (EN)', 'Matemáticas B', 'Geografía e Historia (EN)', 'Inglés B2+', 'Lengua y Literatura', 'Física y Química', '— Libre —'],
+      'Jueves':    ['Geografía e Historia (EN)', 'Física y Química', 'Biología y Geología (EN)', 'Matemáticas B', 'Debate', 'Inglés B2+', '— Libre —'],
+      'Viernes':   ['Lengua y Literatura', 'Biología y Geología (EN)', 'Plástica', 'Geografía e Historia (EN)', 'Educación Física', 'Matemáticas B', '— Libre —']
+    };
+
+    let currentUser = localStorage.getItem('eso_active_user') || USERS[0];
+    if (!USERS.includes(currentUser)) currentUser = USERS[0];
+
+    let schedule = {};
+    let exams = [];
+    let archive = [];
+    let selectedFilesBase64 = [];
+
+    function userKey(base) {
+      const slug = currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_');
+      return `${base}_${slug}`;
+    }
+
+    function loadUserData() {
+      schedule = JSON.parse(localStorage.getItem(userKey('eso_schedule'))) || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+      exams = JSON.parse(localStorage.getItem(userKey('eso_exams'))) || [];
+      archive = JSON.parse(localStorage.getItem(userKey('eso_archive'))) || [];
+    }
+
+    function switchUser(userName) {
+      currentUser = userName;
+      localStorage.setItem('eso_active_user', currentUser);
+      updateUserLabels();
+      loadUserData();
+      renderTodaySubjects();
+      renderSchedule();
+      renderExams();
+      renderArchive();
+      document.getElementById('resultContainer').classList.add('hidden');
+      document.getElementById('analyzeStatus').textContent = '';
+    }
+
+    function updateUserLabels() {
+      document.getElementById('userSelect').value = currentUser;
+      document.getElementById('activeUserLabel').textContent = currentUser;
+      document.getElementById('scheduleUserTitle').textContent = currentUser;
+      document.getElementById('examUserTitle').textContent = currentUser;
+      document.getElementById('archiveUserTitle').textContent = currentUser;
+    }
+
+    // ======= INICIALIZACIÓN =======
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      document.getElementById('appVersionBadge').textContent = APP_VERSION;
+      document.getElementById('modalCurrentVersion').textContent = APP_VERSION;
+      document.getElementById('footerVersion').textContent = APP_VERSION;
+      updateUserLabels();
+      loadUserData();
+      updateApiKeyButton();
+      populateSubjectDropdowns();
+      setTodayDay();
+      renderSchedule();
+      renderExams();
+      renderArchive();
+      document.getElementById('updateUrlInput').value = localStorage.getItem('eso_update_url') || DEFAULT_OFFICIAL_UPDATE_URL;
+    });
+
+    function switchTab(tabId) {
+      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById('view-' + tabId).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('tab-active');
+        btn.classList.add('text-slate-600');
+      });
+      const activeBtn = document.getElementById('tab-' + tabId);
+      activeBtn.classList.add('tab-active');
+      activeBtn.classList.remove('text-slate-600');
+    }
+
+    function setTodayDay() {
+      const jsDay = new Date().getDay();
+      const map = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes' };
+      const today = map[jsDay] || 'Lunes';
+      document.getElementById('dayOverride').value = today;
+      renderTodaySubjects();
+    }
+
+    function populateSubjectDropdowns() {
+      const valid = SUBJECTS.filter(s => s.id !== '— Libre —');
+      const examSel = document.getElementById('examSubject');
+      examSel.innerHTML = valid.map(s => `<option value="${s.id}">${s.id}</option>`).join('');
+    }
+
+    function renderTodaySubjects() {
+      const day = document.getElementById('dayOverride').value;
+      document.getElementById('todayTitle').textContent = `Estudio de hoy — ${day}`;
+      const daySubjects = (schedule[day] || []).filter(s => s && s !== '— Libre —');
+      const unique = [...new Set(daySubjects)];
+      const allValid = SUBJECTS.filter(s => s.id !== '— Libre —').map(s => s.id);
+      const sel = document.getElementById('subjectSelect');
+
+      let html = '';
+      if (unique.length) {
+        html += `<optgroup label="Clases de ${day}">`;
+        unique.forEach(s => { html += `<option value="${s}">${s}</option>`; });
+        html += `</optgroup>`;
+      }
+      html += `<optgroup label="Todas las asignaturas">`;
+      allValid.forEach(s => { html += `<option value="${s}">${s}</option>`; });
+      html += `</optgroup>`;
+      sel.innerHTML = html;
+    }
+
+    // ======= ACTUALIZAR E INSTALAR APP =======
+    function openUpdateModal() {
+      const modal = document.getElementById('updateModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('updateStatus').textContent = '';
+      lucide.createIcons();
+    }
+
+    function closeUpdateModal() {
+      const modal = document.getElementById('updateModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function downloadDesktopShortcut() {
+      const targetUrl = (localStorage.getItem('eso_update_url') || DEFAULT_OFFICIAL_UPDATE_URL || window.location.href).trim();
+      const shortcutContent = `[InternetShortcut]\r\nURL=${targetUrl}\r\n`;
+      const blob = new Blob([shortcutContent], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Excelencia 4º ESO.url';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      document.getElementById('updateStatus').textContent = '✓ Icono "Excelencia 4º ESO.url" descargado. Muévelo al Escritorio para abrir la app con un doble clic.';
+    }
+
+    function downloadInstalledCopy() {
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Excelencia_4ESO.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      document.getElementById('updateStatus').textContent = '✓ Descarga iniciada: Excelencia_4ESO.html. Sustituye tu archivo anterior para instalarla.';
+    }
+
+    async function checkAndInstallUpdate() {
+      const url = document.getElementById('updateUrlInput').value.trim();
+      const status = document.getElementById('updateStatus');
+      if (!url) {
+        status.textContent = 'Introduce un enlace válido para comprobar actualizaciones.';
+        return;
+      }
+      localStorage.setItem('eso_update_url', url);
+      status.textContent = 'Comprobando última versión...';
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('No se pudo descargar el archivo desde ese enlace.');
+        const html = await res.text();
+        if (!html.includes('<!DOCTYPE html>') && !html.includes('<html')) {
+          throw new Error('El enlace no devuelve un archivo HTML válido de la app.');
+        }
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const dlUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = 'Excelencia_4ESO.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(dlUrl);
+        status.textContent = '✓ Actualización descargada correctamente. Ábrela para usar la nueva versión (tus datos se conservan).';
+      } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    // ======= API KEY MODAL =======
+    function openApiKeyModal() {
+      const modal = document.getElementById('apiKeyModal');
+      document.getElementById('apiKeyInput').value = localStorage.getItem('gemini_api_key') || '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeApiKeyModal() {
+      const modal = document.getElementById('apiKeyModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      if (val) {
+        localStorage.setItem('gemini_api_key', val);
+      } else {
+        localStorage.removeItem('gemini_api_key');
+      }
+      updateApiKeyButton();
+      closeApiKeyModal();
+    }
+
+    function updateApiKeyButton() {
+      const key = localStorage.getItem('gemini_api_key');
+      const btn = document.getElementById('apiKeyBtn');
+      const txt = document.getElementById('apiKeyBtnText');
+      if (key) {
+        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100';
+        txt.textContent = 'IA Lista';
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100';
+        txt.textContent = 'API Key';
+      }
+    }
+
+    // ======= FOTOS Y ANÁLISIS CON IA =======
+    function previewPhotos(event) {
+      const files = Array.from(event.target.files || []);
+      const container = document.getElementById('photoPreview');
+      container.innerHTML = '';
+      selectedFilesBase64 = [];
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const dataUrl = e.target.result;
+          const base64 = dataUrl.split(',')[1];
+          selectedFilesBase64.push({ mimeType: file.type || 'image/jpeg', data: base64 });
+
+          const img = document.createElement('img');
+          img.src = dataUrl;
+          img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
+          container.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function analyzeNotes() {
+      const apiKey = localStorage.getItem('gemini_api_key');
+      if (!apiKey) {
+        openApiKeyModal();
+        return;
+      }
+
+      const subject = document.getElementById('subjectSelect').value;
+      const notesText = document.getElementById('notesText').value.trim();
+      if (!selectedFilesBase64.length && !notesText) {
+        alert('Sube al menos una foto de tus apuntes o escribe el tema visto en clase.');
+        return;
+      }
+
+      const subjInfo = SUBJECTS.find(s => s.id === subject) || { lang: 'es' };
+      const isEnglish = subjInfo.lang === 'en';
+      const langRule = subject === 'Física y Química'
+        ? 'OBLIGATORIO: Responde SIEMPRE 100% en ESPAÑOL (currículo LOMLOE de Madrid, unidades S.I. y formulación IUPAC en español).'
+        : (isEnglish ? 'Responde en inglés (nivel B2+) con aclaraciones clave en español si hace falta.' : 'Responde en español con rigor académico de matrícula.');
+
+      const prompt = `Eres un profesor de élite para ${currentUser}, de 4º de la ESO (Científico de Sección Bilingüe y Matemáticas B, IES Los Castillos, Alcorcón).
+Asignatura: ${subject}.
+${langRule}
+Nuestro objetivo es la EXCELENCIA (sacar un 10).
+
+Analiza los apuntes adjuntos (imágenes y/o texto: "${notesText}") y devuelve EXCLUSIVAMENTE un JSON válido con esta estructura exacta (sin markdown ni bloques \`\`\`json):
+{
+  "resumen": "Resumen claro y estructurado con puntos clave, definiciones exactas y errores típicos de examen.",
+  "preguntas": [
+    {
+      "pregunta": "Enunciado de la pregunta tipo examen",
+      "rubrica": "Respuesta modelo de 10 y criterios clave para no perder ni una décima"
+    }
+  ]
+}
+Genera EXACTAMENTE 4 preguntas de nivel examen.`;
+
+      const btn = document.getElementById('analyzeBtn');
+      const status = document.getElementById('analyzeStatus');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      status.textContent = 'Analizando apuntes con Gemini 3.8 Flash...';
+
+      try {
+        const parts = [{ text: prompt }];
+        selectedFilesBase64.forEach(img => {
+          parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
+        });
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts }] })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'Error en la API de Gemini');
+        }
+
+        let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const parsed = JSON.parse(rawText);
+
+        displayResult(subject, parsed);
+        saveToArchive(subject, parsed);
+        status.textContent = '¡Listo! Guardado en Camino al 10.';
+      } catch (err) {
+        console.error(err);
+        status.textContent = 'Error: ' + err.message;
+        alert('No se pudo analizar: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }
+    }
+
+    function displayResult(subject, parsed) {
+      document.getElementById('resultContainer').classList.remove('hidden');
+      document.getElementById('resultSubjectBadge').textContent = subject;
+      document.getElementById('summaryContent').textContent = parsed.resumen || '';
+
+      const list = document.getElementById('questionsList');
+      list.innerHTML = '';
+      (parsed.preguntas || []).forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2.5';
+        card.innerHTML = `
+          <div class="font-semibold text-sm text-[#0f2942]">Pregunta ${idx + 1}: ${escapeHtml(q.pregunta)}</div>
+          <textarea rows="2" placeholder="Escribe tu respuesta antes de ver la rúbrica..." class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:border-[#0f2942]"></textarea>
+          <details class="text-sm">
+            <summary class="cursor-pointer font-semibold text-amber-700 hover:underline">Ver respuesta modelo / rúbrica del 10</summary>
+            <div class="mt-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 whitespace-pre-line">${escapeHtml(q.rubrica)}</div>
+          </details>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function saveToArchive(subject, parsed) {
+      archive.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleDateString('es-ES'),
+        subject,
+        resumen: parsed.resumen,
+        preguntas: parsed.preguntas
+      });
+      localStorage.setItem(userKey('eso_archive'), JSON.stringify(archive));
+      renderArchive();
+    }
+
+    // ======= HORARIO =======
+    function renderSchedule() {
+      const tbody = document.getElementById('scheduleBody');
+      tbody.innerHTML = '';
+      HOURS.forEach((hour, rowIdx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="p-2.5 border border-slate-200 font-semibold text-xs text-[#0f2942] bg-slate-50">${hour}</td>`;
+        DAYS.forEach(day => {
+          const val = (schedule[day] && schedule[day][rowIdx]) || '— Libre —';
+          const options = SUBJECTS.map(s => `<option value="${s.id}" ${s.id === val ? 'selected' : ''}>${s.id}</option>`).join('');
+          const td = document.createElement('td');
+          td.className = 'p-1.5 border border-slate-200 bg-white';
+          td.innerHTML = `<select onchange="updateScheduleCell('${day}', ${rowIdx}, this.value)" class="w-full text-xs p-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-[#0f2942] bg-white outline-none">${options}</select>`;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateScheduleCell(day, rowIdx, value) {
+      if (!schedule[day]) schedule[day] = [];
+      schedule[day][rowIdx] = value;
+      localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
+      renderTodaySubjects();
+    }
+
+    function resetSchedule() {
+      schedule = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+      localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
+      renderSchedule();
+      renderTodaySubjects();
+    }
+
+    // ======= EXÁMENES =======
+    function addExam() {
+      const subject = document.getElementById('examSubject').value;
+      const topic = document.getElementById('examTopic').value.trim();
+      const date = document.getElementById('examDate').value;
+      if (!topic || !date) {
+        alert('Introduce el tema y la fecha del examen.');
+        return;
+      }
+      exams.push({ id: Date.now(), subject, topic, date });
+      exams.sort((a, b) => new Date(a.date) - new Date(b.date));
+      localStorage.setItem(userKey('eso_exams'), JSON.stringify(exams));
+      document.getElementById('examTopic').value = '';
+      renderExams();
+    }
+
+    function deleteExam(id) {
+      exams = exams.filter(e => e.id !== id);
+      localStorage.setItem(userKey('eso_exams'), JSON.stringify(exams));
+      renderExams();
+    }
+
+    function renderExams() {
+      const list = document.getElementById('examsList');
+      if (!exams.length) {
+        list.innerHTML = `<div class="col-span-full text-center text-sm text-slate-400 py-8 bg-white rounded-2xl border border-dashed border-slate-300">${currentUser} no tiene exámenes guardados todavía.</div>`;
+        return;
+      }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      list.innerHTML = exams.map(e => {
+        const diff = Math.ceil((new Date(e.date + 'T00:00:00') - today) / (1000 * 60 * 60 * 24));
+        const urgent = diff >= 0 && diff <= 7;
+        const badge = diff < 0
+          ? '<span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Pasado</span>'
+          : urgent
+            ? `<span class="text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold">¡En ${diff} días!</span>`
+            : `<span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-medium">En ${diff} días</span>`;
+
+        return `
+          <div class="bg-white rounded-2xl border ${urgent ? 'border-rose-300' : 'border-slate-200/80'} p-4 shadow-sm flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-xs font-bold text-slate-500 uppercase">${escapeHtml(e.subject)}</span>
+                ${badge}
+              </div>
+              <div class="font-bold text-[#0f2942] text-sm">${escapeHtml(e.topic)}</div>
+              <div class="text-xs text-slate-500 mt-1">Fecha: ${new Date(e.date + 'T00:00:00').toLocaleDateString('es-ES')}</div>
+            </div>
+            <button onclick="deleteExam(${e.id})" class="self-end text-xs text-rose-600 hover:underline font-medium">Eliminar</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ======= ARCHIVO =======
+    function renderArchive() {
+      const list = document.getElementById('archiveList');
+      if (!archive.length) {
+        list.innerHTML = `<div class="text-center text-sm text-slate-400 py-8 bg-white rounded-2xl border border-dashed border-slate-300">${currentUser} aún no ha guardado ningún resumen. Analiza tus primeros apuntes en "Hoy".</div>`;
+        return;
+      }
+      list.innerHTML = archive.map(item => `
+        <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <summary class="cursor-pointer font-bold text-sm text-[#0f2942] flex items-center justify-between">
+            <span>${escapeHtml(item.subject)} — ${item.date}</span>
+            <span class="text-xs font-semibold text-amber-700">Ver resumen y 4 preguntas</span>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-slate-100 space-y-3 text-sm">
+            <div class="whitespace-pre-line text-slate-700">${escapeHtml(item.resumen)}</div>
+            <div class="space-y-2">
+              ${(item.preguntas || []).map((q, i) => `
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                  <div class="font-semibold text-[#0f2942]">${i + 1}. ${escapeHtml(q.pregunta)}</div>
+                  <div class="text-xs text-emerald-800 mt-1 whitespace-pre-line"><b>Rúbrica:</b> ${escapeHtml(q.rubrica)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </details>
+      `).join('');
+    }
+
+    function clearArchive() {
+      if (confirm(`¿Seguro que quieres borrar todo el archivo de resúmenes de ${currentUser}?`)) {
+        archive = [];
+        localStorage.removeItem(userKey('eso_archive'));
+        renderArchive();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ======= BUSCADOR GEMINI + VOZ =======
+    let speechRecognition = null;
+    let isListeningVoice = false;
+
+    function closeSearchPanel() {
+      document.getElementById('geminiSearchPanel').classList.add('hidden');
+    }
+
+    function toggleVoiceSearch() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const statusEl = document.getElementById('voiceSearchStatus');
+      const btn = document.getElementById('voiceSearchBtn');
+
+      if (!SpeechRec) {
+        statusEl.textContent = 'Tu navegador no soporta dictado por voz. Prueba con Chrome o Edge.';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+
+      if (isListeningVoice && speechRecognition) {
+        speechRecognition.stop();
+        return;
+      }
+
+      speechRecognition = new SpeechRec();
+      speechRecognition.lang = 'es-ES';
+      speechRecognition.interimResults = true;
+      speechRecognition.maxAlternatives = 1;
+
+      speechRecognition.onstart = () => {
+        isListeningVoice = true;
+        btn.classList.add('bg-rose-100', 'text-rose-700', 'border-rose-300', 'animate-pulse');
+        statusEl.textContent = 'Escuchando... habla ahora y al terminar se buscará automáticamente.';
+        statusEl.classList.remove('hidden');
+      };
+
+      speechRecognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        document.getElementById('geminiSearchInput').value = transcript.trim();
+      };
+
+      speechRecognition.onerror = (event) => {
+        statusEl.textContent = 'Error de micrófono: ' + (event.error || 'no se pudo capturar audio');
+        statusEl.classList.remove('hidden');
+      };
+
+      speechRecognition.onend = () => {
+        isListeningVoice = false;
+        btn.classList.remove('bg-rose-100', 'text-rose-700', 'border-rose-300', 'animate-pulse');
+        const query = document.getElementById('geminiSearchInput').value.trim();
+        if (query) {
+          statusEl.textContent = 'Búsqueda por voz capturada. Consultando a Gemini 3.8 Flash...';
+          runGeminiSearch();
+        } else {
+          statusEl.classList.add('hidden');
+        }
+      };
+
+      speechRecognition.start();
+    }
+
+    async function runGeminiSearch() {
+      const apiKey = localStorage.getItem('gemini_api_key');
+      if (!apiKey) {
+        openApiKeyModal();
+        return;
+      }
+
+      const input = document.getElementById('geminiSearchInput');
+      const query = input.value.trim();
+      if (!query) {
+        input.focus();
+        return;
+      }
+
+      const panel = document.getElementById('geminiSearchPanel');
+      const body = document.getElementById('searchResultBody');
+      const btn = document.getElementById('geminiSearchBtn');
+      const statusEl = document.getElementById('voiceSearchStatus');
+
+      document.getElementById('searchUserBadge').textContent = currentUser;
+      document.getElementById('searchQueryTitle').textContent = query;
+      panel.classList.remove('hidden');
+      body.textContent = 'Consultando a Gemini 3.8 Flash...';
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+
+      const lower = query.toLowerCase();
+      const fqRule = (lower.includes('física y química') || lower.includes('fisica y quimica'))
+        ? 'IMPORTANTE: Si la consulta trata sobre Física y Química, responde SIEMPRE 100% en ESPAÑOL (unidades S.I. y formulación IUPAC en español). '
+        : '';
+
+      const prompt = `Eres un asistente académico de excelencia para ${currentUser} (4º ESO Científico de Sección Bilingüe y Matemáticas B, IES Los Castillos, Alcorcón). ${fqRule}Responde de forma clara, precisa y bien estructurada a esta búsqueda:
+
+${query}`;
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'Error al conectar con Gemini');
+        }
+        const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No se recibió respuesta.';
+        body.textContent = answer.trim();
+        statusEl.classList.add('hidden');
+      } catch (err) {
+        body.textContent = 'No se pudo completar la búsqueda: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }
+    }
+
+  </script>
+</body>
+</html>
