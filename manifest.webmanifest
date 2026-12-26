@@ -1,11 +1,13 @@
 {
+  "id": "./Excelencia_4ESO.html",
   "name": "EXCELENCIA · 4.º ESO",
   "short_name": "Excelencia",
+  "description": "Organización, estudio inteligente y preparación para el 10.",
   "start_url": "./Excelencia_4ESO.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f8f7f4",
-  "theme_color": "#0f2942",
+  "background_color": "#f7f5ef",
+  "theme_color": "#102b46",
   "icons": [
     {
       "src": "./icon.svg",

@@ -33,9 +33,13 @@
     .navy-gradient {
       background: linear-gradient(135deg, #0f2942 0%, #1a3b5c 100%);
     }
-  </style>
+  
+/* Identidad visual recuperada: EXCELENCIA v1 */
+body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b46!important;color:#fff!important;border:0!important;border-radius:0 0 22px 22px}header h1{color:#fff!important}header .text-slate-500,header .text-slate-600{color:#d5e0e9!important}header .border-slate-200,header .border-slate-300{border-color:#38536a!important}header .bg-slate-100{background:#23445e!important;color:#fff!important}header .tab-active{background:#c5a059!important;color:#102b46!important;box-shadow:none!important}header .tab-btn:not(.tab-active){color:#d5e0e9!important}header .navy-gradient{background:#183d5c!important}header .gold-gradient{background:#c5a059!important;color:#102b46!important}main .bg-white{background:#fffefa!important;border-color:#e7e2d7!important;border-radius:17px!important;box-shadow:0 12px 35px #102b4610}main h2,main h3{font-family:Georgia,serif!important;color:#102b46!important}#cloudStatus{display:inline-block;padding:7px 12px;border-radius:99px;background:#eaf1f7;color:#34516a;font-size:12px;font-weight:700}@media(max-width:760px){header.bg-white{border-radius:0 0 17px 17px}}
+</style>
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="mobile-web-app-capable" content="yes" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -71,10 +75,10 @@
         </button>
 
         <!-- API Key Button -->
-        <button id="apiKeyBtn" onclick="openApiKeyModal()"
+        <button id="apiKeyBtn" onclick="switchTab('nube')"
           class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100">
           <i data-lucide="key" class="w-4 h-4"></i>
-          <span id="apiKeyBtnText">API Key</span>
+          <span id="apiKeyBtnText">Nube e IA</span>
         </button>
       </div>
     </div>
@@ -113,7 +117,8 @@
       <button onclick="switchTab('archivo')" id="tab-archivo" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
         <i data-lucide="trophy" class="w-4 h-4"></i> Camino al 10
       </button>
-    </nav>
+    <button onclick="switchTab('nube')" id="tab-nube" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all"><i data-lucide="cloud" class="w-4 h-4"></i> Nube e IA</button>
+      </nav>
   </header>
 
   <!-- Gemini Search Result Drawer/Panel -->
@@ -280,7 +285,20 @@
       <div id="archiveList" class="space-y-4"></div>
     </section>
 
-  </main>
+  <section id="view-nube" class="hidden space-y-6"><div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+<h2 class="font-serif-title text-xl font-bold text-[#0f2942] mb-2">Sincronización en la nube e inteligencia artificial</h2>
+<p class="text-sm text-slate-500 mb-4">Conecta un proyecto Supabase para sincronizar cada perfil entre dispositivos. La IA analiza tus fotos mediante una función privada; la clave secreta nunca se guarda en esta página.</p>
+<div class="grid md:grid-cols-2 gap-4">
+<div><label class="block text-xs font-semibold text-slate-500 mb-1.5">URL del proyecto Supabase</label><input id="supabaseUrl" type="url" placeholder="https://tu-proyecto.supabase.co" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
+<div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Clave pública anon / publishable</label><input id="supabaseAnonKey" type="password" placeholder="Clave pública de Supabase" autocomplete="off" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
+<div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Correo para iniciar sesión</label><input id="cloudEmail" type="email" placeholder="Tu correo electrónico" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
+<div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label><div id="cloudStatus">Sin configurar</div></div></div>
+<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
+<p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p>
+<div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Activación:</strong> crea el proyecto Supabase, ejecuta <code>supabase/schema.sql</code> y despliega la función <code>ai-study</code>. Sigue la guía del README. La clave Gemini debe guardarse como secreto del servidor.</div>
+<p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
+</div></section>
+</main>
 
   <!-- MODAL: ACTUALIZAR E INSTALAR APP -->
   <div id="updateModal" class="fixed inset-0 bg-[#0f2942]/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
@@ -372,7 +390,7 @@
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '2.3';
+    const APP_VERSION = '3.0';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = '';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
@@ -434,6 +452,7 @@
       localStorage.setItem('eso_active_user', currentUser);
       updateUserLabels();
       loadUserData();
+      if (cloudUser) setTimeout(syncNow,150);
       renderTodaySubjects();
       renderSchedule();
       renderExams();
@@ -460,6 +479,7 @@
       loadUserData();
       updateApiKeyButton();
       populateSubjectDropdowns();
+      initCloud();
       setTodayDay();
       renderSchedule();
       renderExams();
@@ -614,22 +634,14 @@
       closeApiKeyModal();
     }
 
-    function updateApiKeyButton() {
-      const key = localStorage.getItem('gemini_api_key');
-      const btn = document.getElementById('apiKeyBtn');
-      const txt = document.getElementById('apiKeyBtnText');
-      if (key) {
-        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100';
-        txt.textContent = 'IA Lista';
-      } else {
-        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100';
-        txt.textContent = 'API Key';
-      }
-    }
+    function updateApiKeyButton(){const txt=document.getElementById('apiKeyBtnText');if(txt)txt.textContent='Nube e IA';}
 
     // ======= FOTOS Y ANÁLISIS CON IA =======
     function previewPhotos(event) {
       const files = Array.from(event.target.files || []);
+      if (files.length > 6) { alert('Puedes subir un máximo de 6 fotografías por análisis.'); event.target.value = ''; return; }
+      if (files.some(file => !['image/jpeg','image/png','image/webp'].includes(file.type))) { alert('Utiliza imágenes JPG, PNG o WEBP.'); event.target.value = ''; return; }
+      if (files.some(file => file.size > 5 * 1024 * 1024)) { alert('Cada fotografía debe ocupar como máximo 5 MB.'); event.target.value = ''; return; }
       const container = document.getElementById('photoPreview');
       container.innerHTML = '';
       selectedFilesBase64 = [];
@@ -651,80 +663,16 @@
     }
 
     async function analyzeNotes() {
-      const apiKey = localStorage.getItem('gemini_api_key');
-      if (!apiKey) {
-        openApiKeyModal();
-        return;
-      }
-
-      const subject = document.getElementById('subjectSelect').value;
-      const notesText = document.getElementById('notesText').value.trim();
-      if (!selectedFilesBase64.length && !notesText) {
-        alert('Sube al menos una foto de tus apuntes o escribe el tema visto en clase.');
-        return;
-      }
-
-      const subjInfo = SUBJECTS.find(s => s.id === subject) || { lang: 'es' };
-      const isEnglish = subjInfo.lang === 'en';
-      const langRule = subject === 'Física y Química'
-        ? 'OBLIGATORIO: Responde SIEMPRE 100% en ESPAÑOL (currículo LOMLOE de Madrid, unidades S.I. y formulación IUPAC en español).'
-        : (isEnglish ? 'Responde en inglés (nivel B2+) con aclaraciones clave en español si hace falta.' : 'Responde en español con rigor académico de matrícula.');
-
-      const prompt = `Eres un profesor de élite para ${currentUser}, de 4º de la ESO (Científico de Sección Bilingüe y Matemáticas B, IES Los Castillos, Alcorcón).
-Asignatura: ${subject}.
-${langRule}
-Nuestro objetivo es la EXCELENCIA (sacar un 10).
-
-Analiza los apuntes adjuntos (imágenes y/o texto: "${notesText}") y devuelve EXCLUSIVAMENTE un JSON válido con esta estructura exacta (sin markdown ni bloques \`\`\`json):
-{
-  "resumen": "Resumen claro y estructurado con puntos clave, definiciones exactas y errores típicos de examen.",
-  "preguntas": [
-    {
-      "pregunta": "Enunciado de la pregunta tipo examen",
-      "rubrica": "Respuesta modelo de 10 y criterios clave para no perder ni una décima"
-    }
-  ]
-}
-Genera EXACTAMENTE 4 preguntas de nivel examen.`;
-
-      const btn = document.getElementById('analyzeBtn');
-      const status = document.getElementById('analyzeStatus');
-      btn.disabled = true;
-      btn.classList.add('opacity-60');
-      status.textContent = 'Analizando apuntes con Gemini 3.8 Flash...';
-
-      try {
-        const parts = [{ text: prompt }];
-        selectedFilesBase64.forEach(img => {
-          parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
-        });
-
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts }] })
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error?.message || 'Error en la API de Gemini');
-        }
-
-        let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
-        const parsed = JSON.parse(rawText);
-
-        displayResult(subject, parsed);
-        saveToArchive(subject, parsed);
-        status.textContent = '¡Listo! Guardado en Camino al 10.';
-      } catch (err) {
-        console.error(err);
-        status.textContent = 'Error: ' + err.message;
-        alert('No se pudo analizar: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.classList.remove('opacity-60');
-      }
+      const subject=document.getElementById('subjectSelect').value,notesText=document.getElementById('notesText').value.trim();
+      if(!selectedFilesBase64.length&&!notesText){alert('Sube al menos una foto de tus apuntes o escribe el tema visto en clase.');return;}
+      if(!supabaseClient||!cloudUser){document.getElementById('analyzeStatus').textContent='Configura Supabase e inicia sesión en la pestaña Nube e IA.';switchTab('nube');return;}
+      const btn=document.getElementById('analyzeBtn'),status=document.getElementById('analyzeStatus');btn.disabled=true;btn.classList.add('opacity-60');status.textContent='Analizando las fotografías y preparando cuatro preguntas…';
+      try{
+        const {data:parsed,error}=await supabaseClient.functions.invoke('ai-study',{body:{action:'analyze',profile:currentUser,subject,notes:notesText,images:selectedFilesBase64.map(img=>({mimeType:img.mimeType,data:img.data}))}});
+        if(error)throw error;if(!parsed||!parsed.resumen||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)throw new Error('La IA no devolvió un resumen y cuatro preguntas válidas.');
+        displayResult(subject,parsed);saveToArchive(subject,parsed);status.textContent='¡Listo! Resumen y examen guardados en Camino al 10.';
+      }catch(err){console.error(err);status.textContent='No se pudo analizar: '+(err.message||'comprueba la configuración de Supabase.');}
+      finally{btn.disabled=false;btn.classList.remove('opacity-60');}
     }
 
     function displayResult(subject, parsed) {
@@ -758,6 +706,7 @@ Genera EXACTAMENTE 4 preguntas de nivel examen.`;
         preguntas: parsed.preguntas
       });
       localStorage.setItem(userKey('eso_archive'), JSON.stringify(archive));
+      markProfileChanged();
       renderArchive();
     }
 
@@ -784,12 +733,14 @@ Genera EXACTAMENTE 4 preguntas de nivel examen.`;
       if (!schedule[day]) schedule[day] = [];
       schedule[day][rowIdx] = value;
       localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
+      markProfileChanged();
       renderTodaySubjects();
     }
 
     function resetSchedule() {
       schedule = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
       localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
+      markProfileChanged();
       renderSchedule();
       renderTodaySubjects();
     }
@@ -806,6 +757,7 @@ Genera EXACTAMENTE 4 preguntas de nivel examen.`;
       exams.push({ id: Date.now(), subject, topic, date });
       exams.sort((a, b) => new Date(a.date) - new Date(b.date));
       localStorage.setItem(userKey('eso_exams'), JSON.stringify(exams));
+      markProfileChanged();
       document.getElementById('examTopic').value = '';
       renderExams();
     }
@@ -813,6 +765,7 @@ Genera EXACTAMENTE 4 preguntas de nivel examen.`;
     function deleteExam(id) {
       exams = exams.filter(e => e.id !== id);
       localStorage.setItem(userKey('eso_exams'), JSON.stringify(exams));
+      markProfileChanged();
       renderExams();
     }
 
@@ -882,6 +835,7 @@ Genera EXACTAMENTE 4 preguntas de nivel examen.`;
       if (confirm(`¿Seguro que quieres borrar todo el archivo de resúmenes de ${currentUser}?`)) {
         archive = [];
         localStorage.removeItem(userKey('eso_archive'));
+        markProfileChanged();
         renderArchive();
       }
     }
@@ -959,66 +913,53 @@ Genera EXACTAMENTE 4 preguntas de nivel examen.`;
     }
 
     async function runGeminiSearch() {
-      const apiKey = localStorage.getItem('gemini_api_key');
-      if (!apiKey) {
-        openApiKeyModal();
-        return;
-      }
-
-      const input = document.getElementById('geminiSearchInput');
-      const query = input.value.trim();
-      if (!query) {
-        input.focus();
-        return;
-      }
-
-      const panel = document.getElementById('geminiSearchPanel');
-      const body = document.getElementById('searchResultBody');
-      const btn = document.getElementById('geminiSearchBtn');
-      const statusEl = document.getElementById('voiceSearchStatus');
-
-      document.getElementById('searchUserBadge').textContent = currentUser;
-      document.getElementById('searchQueryTitle').textContent = query;
-      panel.classList.remove('hidden');
-      body.textContent = 'Consultando a Gemini 3.8 Flash...';
-      btn.disabled = true;
-      btn.classList.add('opacity-60');
-
-      const lower = query.toLowerCase();
-      const fqRule = (lower.includes('física y química') || lower.includes('fisica y quimica'))
-        ? 'IMPORTANTE: Si la consulta trata sobre Física y Química, responde SIEMPRE 100% en ESPAÑOL (unidades S.I. y formulación IUPAC en español). '
-        : '';
-
-      const prompt = `Eres un asistente académico de excelencia para ${currentUser} (4º ESO Científico de Sección Bilingüe y Matemáticas B, IES Los Castillos, Alcorcón). ${fqRule}Responde de forma clara, precisa y bien estructurada a esta búsqueda:
-
-${query}`;
-
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error?.message || 'Error al conectar con Gemini');
-        }
-        const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No se recibió respuesta.';
-        body.textContent = answer.trim();
-        statusEl.classList.add('hidden');
-      } catch (err) {
-        body.textContent = 'No se pudo completar la búsqueda: ' + err.message;
-      } finally {
-        btn.disabled = false;
-        btn.classList.remove('opacity-60');
-      }
+      const input=document.getElementById('geminiSearchInput'),query=input.value.trim();if(!query){input.focus();return;}
+      if(!supabaseClient||!cloudUser){switchTab('nube');cloudMessage('Configura Supabase e inicia sesión para utilizar el asistente de IA.');return;}
+      const panel=document.getElementById('geminiSearchPanel'),body=document.getElementById('searchResultBody'),btn=document.getElementById('geminiSearchBtn');
+      document.getElementById('searchUserBadge').textContent=currentUser;document.getElementById('searchQueryTitle').textContent=query;panel.classList.remove('hidden');body.textContent='Consultando al asistente…';btn.disabled=true;
+      try{const {data,error}=await supabaseClient.functions.invoke('ai-study',{body:{action:'search',profile:currentUser,query}});if(error)throw error;body.textContent=data?.answer||'No se recibió una respuesta.';}
+      catch(err){body.textContent='No se pudo completar la consulta: '+(err.message||'comprueba la configuración.');}finally{btn.disabled=false;}
     }
 
-  </script>
-  <script>
+    let supabaseClient=null,cloudUser=null,cloudTimer=null;
+    const CLOUD_CONFIG_KEY='excelencia_supabase_config';
+    function cloudMessage(message){const el=document.getElementById('cloudMessage');if(el)el.textContent=message;}
+    function cloudStatus(message){const el=document.getElementById('cloudStatus');if(el)el.textContent=message;}
+    function readCloudConfig(){try{return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'{}');}catch(e){return {};}}
+    function initCloud(){
+      localStorage.removeItem('gemini_api_key');
+      const cfg=readCloudConfig(),urlEl=document.getElementById('supabaseUrl'),keyEl=document.getElementById('supabaseAnonKey');
+      if(urlEl)urlEl.value=cfg.url||'';if(keyEl)keyEl.value=cfg.key||'';
+      if(!cfg.url||!cfg.key||!window.supabase){cloudStatus('Sin configurar');return;}
+      supabaseClient=window.supabase.createClient(cfg.url,cfg.key);
+      supabaseClient.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;cloudStatus(cloudUser?'Conectada · '+cloudUser.email:'Configurada · sin sesión');if(cloudUser)setTimeout(syncNow,250);});
+      supabaseClient.auth.getSession().then(({data})=>{cloudUser=data.session?.user||null;cloudStatus(cloudUser?'Conectada · '+cloudUser.email:'Configurada · inicia sesión');});
+    }
+    function saveCloudConfig(){const url=document.getElementById('supabaseUrl').value.trim(),key=document.getElementById('supabaseAnonKey').value.trim();if(!url.startsWith('https://')||!key){cloudMessage('Introduce la URL HTTPS y la clave pública de Supabase.');return;}localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify({url,key}));supabaseClient=null;cloudUser=null;initCloud();cloudMessage('Configuración guardada en este navegador.');}
+    async function cloudSignIn(){try{if(!supabaseClient)throw new Error('Guarda primero la configuración de Supabase.');const email=document.getElementById('cloudEmail').value.trim();if(!email)throw new Error('Escribe tu correo electrónico.');const {error}=await supabaseClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.href}});if(error)throw error;cloudMessage('Te hemos enviado un enlace de acceso. Ábrelo desde tu correo.');}catch(e){cloudMessage(e.message||String(e));}}
+    async function cloudSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();cloudUser=null;cloudStatus('Sesión cerrada');cloudMessage(error?'No se pudo cerrar la sesión: '+error.message:'Has cerrado la sesión de la nube.');}
+    function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||'{}'),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
+    function hasLocalProfileData(){return ['eso_schedule','eso_exams','eso_archive'].some(key=>localStorage.getItem(userKey(key))!==null);}
+    function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
+    function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());if(cloudUser&&supabaseClient){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncNow,1200);}}
+    async function syncNow(){
+      if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
+      cloudMessage('Sincronizando '+currentUser+'…');
+      try{
+        const local=profilePayload(),hasLocal=hasLocalProfileData(),hasLocalTimestamp=!!localStorage.getItem(userKey('eso_sync_updated_at'));
+        const {data:remote,error}=await supabaseClient.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',currentUser).maybeSingle();if(error)throw error;
+        const remoteTime=remote?Date.parse(remote.updated_at||0):0,localTime=Date.parse(local.updatedAt||0);
+        if(remote&&remoteTime>localTime&&(!hasLocal||hasLocalTimestamp)){writeProfilePayload({...remote.payload,updatedAt:remote.updated_at});cloudMessage('Se ha descargado la versión más reciente de '+currentUser+'.');}
+        else{const updatedAt=new Date().toISOString(),payload={...local,updatedAt};const {error:saveError}=await supabaseClient.from('excelencia_profiles').upsert({user_id:cloudUser.id,profile_name:currentUser,payload,updated_at:updatedAt},{onConflict:'user_id,profile_name'});if(saveError)throw saveError;localStorage.setItem(userKey('eso_sync_updated_at'),updatedAt);cloudMessage('Perfil '+currentUser+' sincronizado correctamente.');}
+        cloudStatus('Conectada · '+cloudUser.email);
+      }catch(e){cloudMessage('Error de sincronización: '+(e.message||String(e))+' · Comprueba schema.sql y la configuración de Supabase.');}
+    }
+    function scheduleCloudSave(){markProfileChanged();}
+
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('No se pudo activar el modo instalable:', err)));
     }
+
   </script>
 </body>
 </html>
