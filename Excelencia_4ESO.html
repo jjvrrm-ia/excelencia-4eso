@@ -36,9 +36,13 @@
   
 /* Identidad visual EXCELENCIA · 4.º ESO */
 body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b46!important;color:#fff!important;border:0!important;border-radius:0 0 22px 22px}header .text-slate-500,header .text-slate-600{color:#d5e0e9!important}header .border-slate-200,header .border-slate-300{border-color:#38536a!important}header .bg-slate-100{background:#23445e!important;color:#fff!important}header .tab-active{background:#c5a059!important;color:#102b46!important;box-shadow:none!important}header .tab-btn:not(.tab-active){color:#d5e0e9!important}header .navy-gradient{background:#183d5c!important}header .gold-gradient{background:#c5a059!important;color:#102b46!important}main .bg-white{background:#fffefa!important;border-color:#e7e2d7!important;border-radius:17px!important;box-shadow:0 12px 35px #102b4610}main h2,main h3{font-family:Georgia,serif!important;color:#102b46!important}#cloudStatus{display:inline-block;padding:7px 12px;border-radius:99px;background:#eaf1f7;color:#34516a;font-size:12px;font-weight:700}@media(max-width:760px){header.bg-white{border-radius:0 0 17px 17px}}
+
+/* Identidad visual recuperada de EXCELENCIA v1 */
+body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b46!important;color:#fff!important;border:0!important;border-radius:0 0 22px 22px}header h1{color:#fff!important}header .text-slate-500,header .text-slate-600{color:#d5e0e9!important}header .border-slate-200,header .border-slate-300{border-color:#38536a!important}header .bg-slate-100{background:#23445e!important;color:#fff!important}header .tab-active{background:#c5a059!important;color:#102b46!important;box-shadow:none!important}header .tab-btn:not(.tab-active){color:#d5e0e9!important}header .navy-gradient{background:#183d5c!important}header .gold-gradient{background:#c5a059!important;color:#102b46!important}main .bg-white{background:#fffefa!important;border-color:#e7e2d7!important;border-radius:17px!important;box-shadow:0 12px 35px #102b4610}main h2,main h3{font-family:Georgia,serif!important;color:#102b46!important}#cloudStatus{display:inline-block;padding:7px 12px;border-radius:99px;background:#eaf1f7;color:#34516a;font-size:12px;font-weight:700}@media(max-width:760px){header.bg-white{border-radius:0 0 17px 17px}}
 </style>
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="mobile-web-app-capable" content="yes" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -117,7 +121,7 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
       <button onclick="switchTab('archivo')" id="tab-archivo" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
         <i data-lucide="trophy" class="w-4 h-4"></i> Camino al 10
       </button>
-    <button onclick="switchTab('nube')" id="tab-nube" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all"><i data-lucide="cloud" class="w-4 h-4"></i> Nube e IA</button></nav>
+    <button onclick="switchTab('nube')" id="tab-nube" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all"><i data-lucide="cloud" class="w-4 h-4"></i> Nube e IA</button><button onclick="switchTab('nube')" id="tab-nube" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all"><i data-lucide="cloud" class="w-4 h-4"></i> Nube e IA</button></nav>
   </header>
 
   <!-- Gemini Search Result Drawer/Panel -->
@@ -303,6 +307,18 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
 <p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p>
 <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Para activarlo:</strong> crea el proyecto Supabase, ejecuta <code>supabase/schema.sql</code> y despliega la función <code>ai-study</code>. La guía está en el README del repositorio. La clave Gemini debe guardarse como secreto del servidor.</div>
 <p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
+</div></section><section id="view-nube" class="hidden space-y-6"><div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+<h2 class="font-serif-title text-xl font-bold text-[#0f2942] mb-2">Sincronización en la nube e inteligencia artificial</h2>
+<p class="text-sm text-slate-500 mb-4">Conecta un proyecto Supabase para sincronizar cada perfil entre dispositivos. La IA analiza tus fotos mediante una función privada; la clave secreta nunca se guarda en esta página.</p>
+<div class="grid md:grid-cols-2 gap-4">
+<div><label class="block text-xs font-semibold text-slate-500 mb-1.5">URL del proyecto Supabase</label><input id="supabaseUrl" type="url" placeholder="https://tu-proyecto.supabase.co" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
+<div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Clave pública anon / publishable</label><input id="supabaseAnonKey" type="password" placeholder="Clave pública de Supabase" autocomplete="off" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
+<div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Correo para iniciar sesión</label><input id="cloudEmail" type="email" placeholder="Tu correo electrónico" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
+<div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label><div id="cloudStatus">Sin configurar</div></div></div>
+<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
+<p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p>
+<div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Para activarlo:</strong> crea el proyecto Supabase, ejecuta <code>supabase/schema.sql</code> y despliega la función <code>ai-study</code>. La guía está en el README del repositorio. La clave Gemini debe guardarse como secreto del servidor.</div>
+<p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
 </div></section></main>
 
   <!-- MODAL: ACTUALIZAR E INSTALAR APP -->
@@ -484,6 +500,7 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
       loadUserData();
       updateApiKeyButton();
       populateSubjectDropdowns();
+      initCloud();
       initCloud();
       setTodayDay();
       renderSchedule();
@@ -712,6 +729,7 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
       });
       localStorage.setItem(userKey('eso_archive'), JSON.stringify(archive));
       markProfileChanged();
+      markProfileChanged();
       renderArchive();
     }
 
@@ -739,12 +757,14 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
       schedule[day][rowIdx] = value;
       localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
       markProfileChanged();
+      markProfileChanged();
       renderTodaySubjects();
     }
 
     function resetSchedule() {
       schedule = {};
       localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
+      markProfileChanged();
       markProfileChanged();
       renderSchedule();
       renderTodaySubjects();
@@ -763,6 +783,7 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
       exams.sort((a, b) => new Date(a.date) - new Date(b.date));
       localStorage.setItem(userKey('eso_exams'), JSON.stringify(exams));
       markProfileChanged();
+      markProfileChanged();
       document.getElementById('examTopic').value = '';
       renderExams();
     }
@@ -770,6 +791,7 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
     function deleteExam(id) {
       exams = exams.filter(e => e.id !== id);
       localStorage.setItem(userKey('eso_exams'), JSON.stringify(exams));
+      markProfileChanged();
       markProfileChanged();
       renderExams();
     }
@@ -840,6 +862,7 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
       if (confirm(`¿Seguro que quieres borrar todo el archivo de resúmenes de ${currentUser}?`)) {
         archive = [];
         localStorage.removeItem(userKey('eso_archive'));
+        markProfileChanged();
         markProfileChanged();
         renderArchive();
       }
@@ -928,7 +951,6 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
 
 
 
-    // Supabase: autenticación y sincronización segura
     let supabaseClient=null,cloudUser=null,cloudTimer=null;
     const CLOUD_CONFIG_KEY='excelencia_supabase_config';
     function cloudMessage(message){const el=document.getElementById('cloudMessage');if(el)el.textContent=message;}
@@ -953,10 +975,7 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
     }
     async function cloudSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();cloudUser=null;cloudStatus('Sesión cerrada');cloudMessage(error?'No se pudo cerrar la sesión: '+error.message:'Has cerrado la sesión de la nube.');}
     function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||'{}'),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
-    function writeProfilePayload(payload){
-      localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());
-      loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();
-    }
+    function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
     function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());if(cloudUser&&supabaseClient){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncNow,1200);}}
     async function syncNow(){
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
@@ -975,6 +994,307 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
         cloudStatus('Conectada · '+cloudUser.email);
       }catch(e){cloudMessage('Error de sincronización: '+(e.message||String(e))+' · Comprueba schema.sql y la configuración de Supabase.');}
     }
+
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('No se pudo activar el modo instalable:', err)));
+    }
+  </script>
+</body>
+</html>    function updateApiKeyButton(){const txt=document.getElementById('apiKeyBtnText');if(txt)txt.textContent='Nube e IA';}
+
+    // ======= FOTOS Y ANÁLISIS CON IA =======
+    function previewPhotos(event) {
+      const files = Array.from(event.target.files || []);
+      const container = document.getElementById('photoPreview');
+      container.innerHTML = '';
+      selectedFilesBase64 = [];
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const dataUrl = e.target.result;
+          const base64 = dataUrl.split(',')[1];
+          selectedFilesBase64.push({ mimeType: file.type || 'image/jpeg', data: base64 });
+
+          const img = document.createElement('img');
+          img.src = dataUrl;
+          img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
+          container.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function analyzeNotes() {
+      const subject=document.getElementById('subjectSelect').value;
+      const notesText=document.getElementById('notesText').value.trim();
+      if(!selectedFilesBase64.length&&!notesText){alert('Sube al menos una foto de tus apuntes o escribe el tema visto en clase.');return;}
+      if(!supabaseClient||!cloudUser){document.getElementById('analyzeStatus').textContent='Configura Supabase e inicia sesión en la pestaña Nube e IA.';switchTab('nube');return;}
+      const btn=document.getElementById('analyzeBtn'),status=document.getElementById('analyzeStatus');
+      btn.disabled=true;btn.classList.add('opacity-60');status.textContent='Analizando las fotografías y preparando cuatro preguntas…';
+      try{
+        const {data:parsed,error}=await supabaseClient.functions.invoke('ai-study',{body:{action:'analyze',profile:currentUser,subject,notes:notesText,images:selectedFilesBase64.map(img=>({mimeType:img.mimeType,data:img.data}))}});
+        if(error)throw error;
+        if(!parsed||!parsed.resumen||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)throw new Error('La IA no devolvió un resumen y cuatro preguntas válidas.');
+        displayResult(subject,parsed);saveToArchive(subject,parsed);status.textContent='¡Listo! Resumen y examen guardados en Camino al 10.';
+      }catch(err){console.error(err);status.textContent='No se pudo analizar: '+(err.message||'comprueba la configuración de Supabase.');}
+      finally{btn.disabled=false;btn.classList.remove('opacity-60');}
+    }
+
+    function displayResult(subject, parsed) {
+      document.getElementById('resultContainer').classList.remove('hidden');
+      document.getElementById('resultSubjectBadge').textContent = subject;
+      document.getElementById('summaryContent').textContent = parsed.resumen || '';
+
+      const list = document.getElementById('questionsList');
+      list.innerHTML = '';
+      (parsed.preguntas || []).forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2.5';
+        card.innerHTML = `
+          <div class="font-semibold text-sm text-[#0f2942]">Pregunta ${idx + 1}: ${escapeHtml(q.pregunta)}</div>
+          <textarea rows="2" placeholder="Escribe tu respuesta antes de ver la rúbrica..." class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:border-[#0f2942]"></textarea>
+          <details class="text-sm">
+            <summary class="cursor-pointer font-semibold text-amber-700 hover:underline">Ver respuesta modelo / rúbrica del 10</summary>
+            <div class="mt-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 whitespace-pre-line">${escapeHtml(q.rubrica)}</div>
+          </details>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function saveToArchive(subject, parsed) {
+      archive.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleDateString('es-ES'),
+        subject,
+        resumen: parsed.resumen,
+        preguntas: parsed.preguntas
+      });
+      localStorage.setItem(userKey('eso_archive'), JSON.stringify(archive));
+      markProfileChanged();
+      markProfileChanged();
+      renderArchive();
+    }
+
+    // ======= HORARIO =======
+    function renderSchedule() {
+      const tbody = document.getElementById('scheduleBody');
+      tbody.innerHTML = '';
+      HOURS.forEach((hour, rowIdx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="p-2.5 border border-slate-200 font-semibold text-xs text-[#0f2942] bg-slate-50">${hour}</td>`;
+        DAYS.forEach(day => {
+          const val = (schedule[day] && schedule[day][rowIdx]) || '— Libre —';
+          const options = SUBJECTS.map(s => `<option value="${s.id}" ${s.id === val ? 'selected' : ''}>${s.id}</option>`).join('');
+          const td = document.createElement('td');
+          td.className = 'p-1.5 border border-slate-200 bg-white';
+          td.innerHTML = `<select onchange="updateScheduleCell('${day}', ${rowIdx}, this.value)" class="w-full text-xs p-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-[#0f2942] bg-white outline-none">${options}</select>`;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateScheduleCell(day, rowIdx, value) {
+      if (!schedule[day]) schedule[day] = [];
+      schedule[day][rowIdx] = value;
+      localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
+      markProfileChanged();
+      markProfileChanged();
+      renderTodaySubjects();
+    }
+
+    function resetSchedule() {
+      schedule = {};
+      localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
+      markProfileChanged();
+      markProfileChanged();
+      renderSchedule();
+      renderTodaySubjects();
+    }
+
+    // ======= EXÁMENES =======
+    function addExam() {
+      const subject = document.getElementById('examSubject').value;
+      const topic = document.getElementById('examTopic').value.trim();
+      const date = document.getElementById('examDate').value;
+      if (!topic || !date) {
+        alert('Introduce el tema y la fecha del examen.');
+        return;
+      }
+      exams.push({ id: Date.now(), subject, topic, date });
+      exams.sort((a, b) => new Date(a.date) - new Date(b.date));
+      localStorage.setItem(userKey('eso_exams'), JSON.stringify(exams));
+      markProfileChanged();
+      markProfileChanged();
+      document.getElementById('examTopic').value = '';
+      renderExams();
+    }
+
+    function deleteExam(id) {
+      exams = exams.filter(e => e.id !== id);
+      localStorage.setItem(userKey('eso_exams'), JSON.stringify(exams));
+      markProfileChanged();
+      markProfileChanged();
+      renderExams();
+    }
+
+    function renderExams() {
+      const list = document.getElementById('examsList');
+      if (!exams.length) {
+        list.innerHTML = `<div class="col-span-full text-center text-sm text-slate-400 py-8 bg-white rounded-2xl border border-dashed border-slate-300">${currentUser} no tiene exámenes guardados todavía.</div>`;
+        return;
+      }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      list.innerHTML = exams.map(e => {
+        const diff = Math.ceil((new Date(e.date + 'T00:00:00') - today) / (1000 * 60 * 60 * 24));
+        const urgent = diff >= 0 && diff <= 7;
+        const badge = diff < 0
+          ? '<span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Pasado</span>'
+          : urgent
+            ? `<span class="text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold">¡En ${diff} días!</span>`
+            : `<span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-medium">En ${diff} días</span>`;
+
+        return `
+          <div class="bg-white rounded-2xl border ${urgent ? 'border-rose-300' : 'border-slate-200/80'} p-4 shadow-sm flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-xs font-bold text-slate-500 uppercase">${escapeHtml(e.subject)}</span>
+                ${badge}
+              </div>
+              <div class="font-bold text-[#0f2942] text-sm">${escapeHtml(e.topic)}</div>
+              <div class="text-xs text-slate-500 mt-1">Fecha: ${new Date(e.date + 'T00:00:00').toLocaleDateString('es-ES')}</div>
+            </div>
+            <button onclick="deleteExam(${e.id})" class="self-end text-xs text-rose-600 hover:underline font-medium">Eliminar</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ======= ARCHIVO =======
+    function renderArchive() {
+      const list = document.getElementById('archiveList');
+      if (!archive.length) {
+        list.innerHTML = `<div class="text-center text-sm text-slate-400 py-8 bg-white rounded-2xl border border-dashed border-slate-300">${currentUser} aún no ha guardado ningún resumen. Analiza tus primeros apuntes en "Hoy".</div>`;
+        return;
+      }
+      list.innerHTML = archive.map(item => `
+        <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <summary class="cursor-pointer font-bold text-sm text-[#0f2942] flex items-center justify-between">
+            <span>${escapeHtml(item.subject)} — ${item.date}</span>
+            <span class="text-xs font-semibold text-amber-700">Ver resumen y 4 preguntas</span>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-slate-100 space-y-3 text-sm">
+            <div class="whitespace-pre-line text-slate-700">${escapeHtml(item.resumen)}</div>
+            <div class="space-y-2">
+              ${(item.preguntas || []).map((q, i) => `
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                  <div class="font-semibold text-[#0f2942]">${i + 1}. ${escapeHtml(q.pregunta)}</div>
+                  <div class="text-xs text-emerald-800 mt-1 whitespace-pre-line"><b>Rúbrica:</b> ${escapeHtml(q.rubrica)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </details>
+      `).join('');
+    }
+
+    function clearArchive() {
+      if (confirm(`¿Seguro que quieres borrar todo el archivo de resúmenes de ${currentUser}?`)) {
+        archive = [];
+        localStorage.removeItem(userKey('eso_archive'));
+        markProfileChanged();
+        markProfileChanged();
+        renderArchive();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ======= BUSCADOR GEMINI + VOZ =======
+    let speechRecognition = null;
+    let isListeningVoice = false;
+
+    function closeSearchPanel() {
+      document.getElementById('geminiSearchPanel').classList.add('hidden');
+    }
+
+    function toggleVoiceSearch() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const statusEl = document.getElementById('voiceSearchStatus');
+      const btn = document.getElementById('voiceSearchBtn');
+
+      if (!SpeechRec) {
+        statusEl.textContent = 'Tu navegador no soporta dictado por voz. Prueba con Chrome o Edge.';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+
+      if (isListeningVoice && speechRecognition) {
+        speechRecognition.stop();
+        return;
+      }
+
+      speechRecognition = new SpeechRec();
+      speechRecognition.lang = 'es-ES';
+      speechRecognition.interimResults = true;
+      speechRecognition.maxAlternatives = 1;
+
+      speechRecognition.onstart = () => {
+        isListeningVoice = true;
+        btn.classList.add('bg-rose-100', 'text-rose-700', 'border-rose-300', 'animate-pulse');
+        statusEl.textContent = 'Escuchando... habla ahora y al terminar se buscará automáticamente.';
+        statusEl.classList.remove('hidden');
+      };
+
+      speechRecognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        document.getElementById('geminiSearchInput').value = transcript.trim();
+      };
+
+      speechRecognition.onerror = (event) => {
+        statusEl.textContent = 'Error de micrófono: ' + (event.error || 'no se pudo capturar audio');
+        statusEl.classList.remove('hidden');
+      };
+
+      speechRecognition.onend = () => {
+        isListeningVoice = false;
+        btn.classList.remove('bg-rose-100', 'text-rose-700', 'border-rose-300', 'animate-pulse');
+        const query = document.getElementById('geminiSearchInput').value.trim();
+        if (query) {
+          statusEl.textContent = 'Búsqueda por voz capturada. Consultando a Gemini 3.8 Flash...';
+          runGeminiSearch();
+        } else {
+          statusEl.classList.add('hidden');
+        }
+      };
+
+      speechRecognition.start();
+    }
+
+    async function runGeminiSearch() {
+      const input=document.getElementById('geminiSearchInput'),query=input.value.trim();if(!query){input.focus();return;}
+      if(!supabaseClient||!cloudUser){switchTab('nube');cloudMessage('Configura Supabase e inicia sesión para utilizar el asistente de IA.');return;}
+      const panel=document.getElementById('geminiSearchPanel'),body=document.getElementById('searchResultBody'),btn=document.getElementById('geminiSearchBtn');
+      document.getElementById('searchUserBadge').textContent=currentUser;document.getElementById('searchQueryTitle').textContent=query;panel.classList.remove('hidden');body.textContent='Consultando al asistente…';btn.disabled=true;
+      try{const {data,error}=await supabaseClient.functions.invoke('ai-study',{body:{action:'search',profile:currentUser,query}});if(error)throw error;body.textContent=data?.answer||'No se recibió una respuesta.';}
+      catch(err){body.textContent='No se pudo completar la consulta: '+(err.message||'comprueba la configuración.');}finally{btn.disabled=false;}
+    }
+
 
   </script>
   <script>
