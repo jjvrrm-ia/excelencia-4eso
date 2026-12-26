@@ -1,6 +1,6 @@
 # EXCELENCIA · 4.º ESO — versión 3.0
 
-Recupera el diseño de azul marino, dorado y marfil, con emblema «10», manteniendo perfiles, horario, asignaturas, radar de exámenes, archivo y análisis de apuntes.
+Recupera el diseño de azul marino, dorado y marfil, con emblema «10», manteniendo perfiles, horario, asignaturas, radar de exámenes, análisis de apuntes y archivo.
 
 ## Activar sincronización e IA
 
