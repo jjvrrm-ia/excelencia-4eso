@@ -953,6 +953,10 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
     }
     function scheduleCloudSave(){markProfileChanged();}
 
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('No se pudo activar el modo instalable:', err)));
+    }
+
   </script>
 </body>
 </html>
