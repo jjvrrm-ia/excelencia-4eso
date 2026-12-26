@@ -639,6 +639,9 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
     // ======= FOTOS Y ANÁLISIS CON IA =======
     function previewPhotos(event) {
       const files = Array.from(event.target.files || []);
+      if (files.length > 6) { alert('Puedes subir un máximo de 6 fotografías por análisis.'); event.target.value = ''; return; }
+      if (files.some(file => !['image/jpeg','image/png','image/webp'].includes(file.type))) { alert('Utiliza imágenes JPG, PNG o WEBP.'); event.target.value = ''; return; }
+      if (files.some(file => file.size > 5 * 1024 * 1024)) { alert('Cada fotografía debe ocupar como máximo 5 MB.'); event.target.value = ''; return; }
       const container = document.getElementById('photoPreview');
       container.innerHTML = '';
       selectedFilesBase64 = [];
