@@ -34,6 +34,8 @@
       background: linear-gradient(135deg, #0f2942 0%, #1a3b5c 100%);
     }
   </style>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -1012,6 +1014,11 @@ ${query}`;
       }
     }
 
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('No se pudo activar el modo instalable:', err)));
+    }
   </script>
 </body>
 </html>
