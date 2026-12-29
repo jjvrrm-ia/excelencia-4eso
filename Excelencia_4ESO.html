@@ -36,6 +36,26 @@
   
 /* Identidad visual recuperada: EXCELENCIA v1 */
 body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b46!important;color:#fff!important;border:0!important;border-radius:0 0 22px 22px}header h1{color:#fff!important}header .text-slate-500,header .text-slate-600{color:#d5e0e9!important}header .border-slate-200,header .border-slate-300{border-color:#38536a!important}header .bg-slate-100{background:#23445e!important;color:#fff!important}header .tab-active{background:#c5a059!important;color:#102b46!important;box-shadow:none!important}header .tab-btn:not(.tab-active){color:#d5e0e9!important}header .navy-gradient{background:#183d5c!important}header .gold-gradient{background:#c5a059!important;color:#102b46!important}main .bg-white{background:#fffefa!important;border-color:#e7e2d7!important;border-radius:17px!important;box-shadow:0 12px 35px #102b4610}main h2,main h3{font-family:Georgia,serif!important;color:#102b46!important}#cloudStatus{display:inline-block;padding:7px 12px;border-radius:99px;background:#eaf1f7;color:#34516a;font-size:12px;font-weight:700}@media(max-width:760px){header.bg-white{border-radius:0 0 17px 17px}}
+
+/* Selector de perfiles: verde flúor de alto contraste */
+header .profile-switcher{
+  background:#39ff14!important;
+  border:1px solid #b6ff9f!important;
+  box-shadow:0 0 0 2px rgba(57,255,20,.18),0 3px 12px rgba(57,255,20,.18)!important;
+}
+header .profile-switcher [data-lucide="user-circle"]{color:#102b46!important}
+header #userSelect{
+  color:#102b46!important;
+  background:transparent!important;
+  font-weight:800!important;
+  border:0!important;
+  border-radius:7px!important;
+  padding:4px 6px!important;
+  color-scheme:light;
+}
+header #userSelect option{background:#39ff14;color:#102b46;font-weight:700}
+header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-offset:2px}
+
 </style>
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -58,7 +78,7 @@ body{background:#f7f5ef!important;color:#203247}header.bg-white{background:#102b
 
       <div class="flex items-center gap-2 flex-wrap">
         <!-- User Switcher -->
-        <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5">
+        <div class="profile-switcher flex items-center gap-1.5 rounded-xl px-2.5 py-1.5">
           <i data-lucide="user-circle" class="w-4 h-4 text-[#0f2942]"></i>
           <select id="userSelect" onchange="switchUser(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-[#0f2942] outline-none cursor-pointer">
             <option value="GEMA RECIO">GEMA RECIO</option>
