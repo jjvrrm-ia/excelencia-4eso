@@ -1467,7 +1467,15 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         }
       });
     }
-    window.addEventListener('DOMContentLoaded', refreshInstallButton);
+    window.addEventListener('DOMContentLoaded', () => {
+      refreshInstallButton();
+      checkPublishedVersion({ silent: true });
+    });
+    window.addEventListener('focus', () => checkPublishedVersion({ silent: true }));
+    window.addEventListener('online', () => checkPublishedVersion({ silent: true }));
+    setInterval(() => {
+      if (document.visibilityState === 'visible') checkPublishedVersion({ silent: true });
+    }, 10 * 60 * 1000);
 
   </script>
 </body>
