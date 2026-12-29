@@ -3,6 +3,7 @@
   "name": "EXCELENCIA · 4.º ESO",
   "short_name": "EXCELENCIA",
   "description": "Organización, estudio inteligente y preparación para el 10.",
+  "prefer_related_applications": false,
   "start_url": "./Excelencia_4ESO.html",
   "scope": "./",
   "display": "standalone",
