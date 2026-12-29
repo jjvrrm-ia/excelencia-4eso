@@ -722,7 +722,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         const request = 'Prepara una previsión orientativa para la asignatura "' + subject + '" en 4.º ESO de la Comunidad de Madrid para ' + (period === 'quincena' ? 'las próximas dos semanas' : 'la próxima semana') + '. Devuelve SOLO un objeto JSON válido con las propiedades forecast (texto), sourceLevel (usa "Previsión probable basada en apuntes previos" o "Previsión curricular; confirmar con el profesor"), prerequisites (lista), essential (lista de aprendizajes imprescindibles), plus (lista de ampliaciones PLUS++), plan (lista de pasos de estudio). Basa la priorización en competencias específicas, criterios de evaluación y saberes básicos de 4.º ESO. No inventes una lista oficial de imprescindibles ni afirmes conocer la programación real del profesor. Si los apuntes no permiten anticipar el siguiente tema, dilo expresamente como previsión curricular. Resúmenes previos: ' + JSON.stringify(previous).slice(0, 7000);
         const { data, error } = await supabaseClient.functions.invoke('ai-study', { body: { action: 'search', profile: currentUser, query: request } });
         if (error) throw error;
-        let answer = String(data?.answer || '').replace(/^\\x60{3}json\\s*/i, '').replace(/\\x60{3}$/i, '').trim();
+        let answer = String(data?.answer || '').replace(/^\x60{3}json\s*/i, '').replace(/\x60{3}$/i, '').trim();
         let parsed = parsePreviewPayload(answer);
         const hasPreviewStructure = value => Boolean(value && typeof value.forecast === 'string' && value.forecast.trim() && Array.isArray(value.essential) && Array.isArray(value.plus));
         if (!hasPreviewStructure(parsed)) {
