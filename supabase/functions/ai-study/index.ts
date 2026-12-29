@@ -13,8 +13,7 @@ Deno.serve(async req=>{
 
   const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY");
   const geminiKey=Deno.env.get("GEMINI_API_KEY");
-  const openaiKey=Deno.env.get("OPENAI_API_KEY");
-  if(!url||!anon||(!geminiKey&&!openaiKey))return reply({error:"Falta la configuración de Supabase o de al menos un proveedor de IA."},500);
+  if(!url||!anon||!geminiKey)return reply({error:"Falta la configuración de Supabase o de Gemini."},500);
 
   const sb=createClient(url,anon,{global:{headers:{Authorization:auth}}});
   const {data:userData,error:userError}=await sb.auth.getUser();
@@ -48,14 +47,14 @@ Deno.serve(async req=>{
   const geminiModels=[];
   if(geminiKey){
    const primary=Deno.env.get("GEMINI_MODEL")||"gemini-3.5-flash-lite";
-   const alternates=(Deno.env.get("GEMINI_FALLBACK_MODELS")||"").split(",").map(x=>x.trim()).filter(Boolean);
+   const alternates=(Deno.env.get("GEMINI_FALLBACK_MODELS")||"gemini-3.1-flash-lite").split(",").map(x=>x.trim()).filter(Boolean);
    for(const candidate of [primary,...alternates])if(!geminiModels.includes(candidate))geminiModels.push(candidate);
   }
 
   let raw="",providerUsed="",lastFailure="";
   for(let i=0;i<geminiModels.length&&!raw;i++){
    const model=geminiModels[i];
-   const attempts=i===0?2:1;
+   const attempts=2;
    for(let attempt=0;attempt<attempts&&!raw;attempt++){
     try{
      const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(geminiKey),{
@@ -88,34 +87,9 @@ Deno.serve(async req=>{
    }
   }
 
-  if(!raw&&openaiKey){
-   try{
-    const openaiModel=Deno.env.get("OPENAI_MODEL")||"gpt-6-luna";
-    const content=[{type:"input_text",text:prompt},...images.map(img=>({type:"input_image",image_url:"data:"+img.mimeType+";base64,"+img.data,detail:"auto"}))];
-    const response=await fetch("https://api.openai.com/v1/responses",{
-     method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+openaiKey},
-     body:JSON.stringify({model:openaiModel,input:[{role:"user",content}],text:{format:{type:"json_object"}},store:false}),
-     signal:AbortSignal.timeout(60000)
-    });
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok){
-     const detail=String(result?.error?.message||"Error desconocido").slice(0,250);
-     lastFailure="Proveedor alternativo HTTP "+response.status+": "+detail;
-     console.error(lastFailure);
-    }else{
-     raw=(result?.output||[]).flatMap(item=>item.content||[]).filter(item=>item.type==="output_text").map(item=>item.text||"").join("").trim();
-     if(!raw)lastFailure="El proveedor alternativo no devolvió texto.";
-     else providerUsed="Proveedor alternativo";
-    }
-   }catch(error){
-    lastFailure="Proveedor alternativo: "+String(error?.message||error).slice(0,180);
-    console.error(lastFailure);
-   }
-  }
-
   if(!raw){
    console.error("Todos los proveedores han fallado:",lastFailure);
-   return reply({error:"Ahora mismo los servicios de IA no están disponibles. Hemos realizado reintentos automáticos. Vuelve a intentarlo en unos minutos. "+(lastFailure?"Detalle: "+lastFailure:"")},503);
+   return reply({error:"Gemini no está disponible tras probar el modelo principal, el modelo gratuito alternativo y los reintentos automáticos. Vuelve a intentarlo en unos minutos. "+(lastFailure?"Detalle: "+lastFailure:"")},503);
   }
 
   let parsed=null;
