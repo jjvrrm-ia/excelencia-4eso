@@ -68,8 +68,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Header -->
   <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3.5">
+    <div class="max-w-6xl mx-auto px-4 py-3.6 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.6">
         <div class="w-11 h-11 rounded-xl navy-gradient text-amber-300 flex items-center justify-center font-serif-title font-bold text-xl shadow-md border border-amber-400/30">
           10
         </div>
@@ -127,7 +127,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <i data-lucide="mic" class="w-4 h-4"></i>
         </button>
         <button id="geminiSearchBtn" type="button" onclick="runGeminiSearch()"
-          class="navy-gradient hover:opacity-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-xl transition-all shrink-0">
+          class="navy-gradient hover:opacity-95 text-white text-xs sm:text-sm font-semibold px-3.6 py-1.5 rounded-xl transition-all shrink-0">
           Buscar
         </button>
       </div>
@@ -136,19 +136,19 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
     <!-- Navigation Tabs -->
     <nav class="max-w-6xl mx-auto px-4 pb-2.5 flex gap-2 overflow-x-auto">
-      <button onclick="switchTab('hoy')" id="tab-hoy" class="tab-btn tab-active px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-all">
+      <button onclick="switchTab('hoy')" id="tab-hoy" class="tab-btn tab-active px-3.6 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-all">
         <i data-lucide="camera" class="w-4 h-4"></i> Hoy / Apuntes
       </button>
-      <button onclick="switchTab('horario')" id="tab-horario" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
+      <button onclick="switchTab('horario')" id="tab-horario" class="tab-btn px-3.6 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
         <i data-lucide="calendar-days" class="w-4 h-4"></i> Horario Semanal
       </button>
-      <button onclick="switchTab('examenes')" id="tab-examenes" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
+      <button onclick="switchTab('examenes')" id="tab-examenes" class="tab-btn px-3.6 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
         <i data-lucide="target" class="w-4 h-4"></i> Radar de Exámenes
       </button>
-      <button onclick="switchTab('archivo')" id="tab-archivo" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
+      <button onclick="switchTab('archivo')" id="tab-archivo" class="tab-btn px-3.6 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
         <i data-lucide="trophy" class="w-4 h-4"></i> Camino al 10
       </button>
-    <button onclick="switchTab('nube')" id="tab-nube" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all"><i data-lucide="cloud" class="w-4 h-4"></i> Nube e IA</button>
+    <button onclick="switchTab('nube')" id="tab-nube" class="tab-btn px-3.6 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all"><i data-lucide="cloud" class="w-4 h-4"></i> Nube e IA</button>
       </nav>
   </header>
 
@@ -180,7 +180,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <span class="text-xs sm:text-sm text-slate-600">Sesión activa de: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
       </div>
       <span class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-        Versión <span id="appVersionBadge">3.5</span> · Espacio independiente por usuario
+        Versión <span id="appVersionBadge">3.6</span> · Espacio independiente por usuario
       </span>
     </div>
 
@@ -192,7 +192,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
             <h2 class="font-serif-title text-xl font-bold text-[#0f2942]" id="todayTitle">Estudio de hoy</h2>
             <p class="text-sm text-slate-500">Sube fotos de tus apuntes y obtén un resumen de matrícula + 4 preguntas tipo examen.</p>
           </div>
-          <select id="dayOverride" onchange="renderTodaySubjects()" class="text-sm font-medium border border-slate-300 rounded-xl px-3.5 py-2 bg-slate-50 text-[#0f2942] outline-none focus:ring-2 focus:ring-[#0f2942]/20">
+          <select id="dayOverride" onchange="renderTodaySubjects()" class="text-sm font-medium border border-slate-300 rounded-xl px-3.6 py-2 bg-slate-50 text-[#0f2942] outline-none focus:ring-2 focus:ring-[#0f2942]/20">
             <option value="Lunes">Lunes</option>
             <option value="Martes">Martes</option>
             <option value="Miércoles">Miércoles</option>
@@ -204,12 +204,13 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <div class="grid md:grid-cols-2 gap-5">
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Asignatura</label>
-            <select id="subjectSelect" onchange="renderSubjectWorkspace()" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></select>
+            <select id="subjectSelect" onchange="renderSubjectWorkspace()" class="w-full border border-slate-300 rounded-xl px-3.6 py-2.5 text-sm bg-white focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></select>
           </div>
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Fotos de tus apuntes</label>
-            <input id="photoInput" type="file" accept="image/*" multiple onchange="previewPhotos(event)"
+            <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="previewPhotos(event)"
               class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0f2942]/10 file:text-[#0f2942] hover:file:bg-[#0f2942]/20 cursor-pointer" />
+            <p class="text-xs text-slate-500 mt-1">Puedes seleccionar hasta 7 fotos a la vez o añadirlas en varias selecciones.</p>
           </div>
         </div>
 
@@ -217,8 +218,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
         <div class="mt-5">
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">O escribe/pega apuntes (opcional)</label>
-          <textarea id="notesText" rows="3" placeholder="Puedes añadir aquí texto de tus apuntes o el tema visto hoy en clase..."
-            class="w-full border border-slate-300 rounded-xl p-3.5 text-sm focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></textarea>
+          <textarea id="notesText" rows="3" onpaste="handleNotesPaste(event)" placeholder="Escribe o pega texto. También puedes pegar aquí una imagen copiada (Ctrl+V)..."
+            class="w-full border border-slate-300 rounded-xl p-3.6 text-sm focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></textarea>
         </div>
 
         <div id="subjectWorkspace" class="mt-5 space-y-4"></div>
@@ -265,8 +266,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
             <p class="text-sm text-slate-500">Haz clic en cualquier casilla para cambiar la asignatura. Lunes y martes incluyen 7ª hora.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="alignProfileSchedules()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[#0f2942]">Alinear horarios de los 3 perfiles</button>
-            <button onclick="resetSchedule()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-[#0f2942]">Restaurar horario ejemplo</button>
+            <button onclick="alignProfileSchedules()" class="text-xs font-semibold px-3.6 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[#0f2942]">Alinear horarios de los 3 perfiles</button>
+            <button onclick="resetSchedule()" class="text-xs font-semibold px-3.6 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-[#0f2942]">Restaurar horario ejemplo</button>
           </div>
         </div>
 
@@ -312,7 +313,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <h2 class="font-serif-title text-xl font-bold text-[#0f2942]">Camino al 10 — <span id="archiveUserTitle">GEMA RECIO</span></h2>
           <p class="text-sm text-slate-500">Todos tus resúmenes y preguntas guardados en este dispositivo.</p>
         </div>
-        <button onclick="clearArchive()" class="text-xs text-rose-700 hover:bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-200 font-semibold">
+        <button onclick="clearArchive()" class="text-xs text-rose-700 hover:bg-rose-50 px-3.6 py-2 rounded-xl border border-rose-200 font-semibold">
           Borrar archivo
         </button>
       </div>
@@ -347,39 +348,39 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         </button>
       </div>
       <p class="text-sm text-slate-600 mb-4">
-        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.5</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
+        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.6</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
       </p>
       <div class="space-y-3">
-        <button onclick="installApp()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
+        <button onclick="installApp()" class="w-full flex items-center justify-between p-3.6 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
           <span>
             <span class="block font-semibold text-sm text-[#0f2942]">1. Descargar / instalar EXCELENCIA</span>
             <span class="block text-xs text-slate-600 mt-1">Añade el icono a tu ordenador, tablet o móvil.</span>
           </span>
           <i data-lucide="download" class="w-5 h-5 text-amber-700 shrink-0"></i>
         </button>
-        <button onclick="downloadDataBackup()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-left transition-colors">
+        <button onclick="downloadDataBackup()" class="w-full flex items-center justify-between p-3.6 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-left transition-colors">
           <span><span class="block font-semibold text-sm text-[#0f2946]">3. Descargar copia de seguridad</span><span class="block text-xs text-slate-600 mt-1">Guarda horarios, exámenes y resúmenes de los tres perfiles.</span></span>
           <i data-lucide="shield-check" class="w-5 h-5 text-emerald-700 shrink-0"></i>
         </button>
-        <label class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer">
+        <label class="w-full flex items-center justify-between p-3.6 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer">
           <span><span class="block font-semibold text-sm text-[#0f2946]">4. Recuperar datos de una copia</span><span class="block text-xs text-slate-600 mt-1">Selecciona un archivo de copia de seguridad anterior.</span></span>
           <span class="text-xs font-semibold text-[#102b46]">Elegir archivo</span>
           <input type="file" accept="application/json,.json" class="hidden" onchange="restoreDataBackup(this.files[0]); this.value='';">
         </label>
-        <button id="checkUpdateBtn" onclick="checkForAppUpdates()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-left transition-colors">
+        <button id="checkUpdateBtn" onclick="checkForAppUpdates()" class="w-full flex items-center justify-between p-3.6 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-left transition-colors">
           <span>
             <span class="block font-semibold text-sm text-[#0f2942]">2. Buscar e instalar actualizaciones</span>
             <span class="block text-xs text-slate-600 mt-1">Comprueba si hemos publicado mejoras y activa la versión nueva.</span>
           </span>
           <i data-lucide="refresh-cw" class="w-5 h-5 text-indigo-700 shrink-0"></i>
         </button>
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.6">
           <p class="text-xs text-slate-700 font-semibold mb-1">¿Cómo instalar en iPhone o iPad?</p>
           <p class="text-xs text-slate-600">Abre la aplicación en Safari, pulsa Compartir y selecciona «Añadir a pantalla de inicio».</p>
           <p class="text-xs text-slate-700 font-semibold mt-3 mb-1">¿Y en Android?</p>
           <p class="text-xs text-slate-600">Abre la aplicación en Chrome y selecciona «Instalar aplicación» o «Añadir a pantalla de inicio».</p>
         </div>
-        <button onclick="openPreviousVersion()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-left transition-colors">
+        <button onclick="openPreviousVersion()" class="w-full flex items-center justify-between p-3.6 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-left transition-colors">
           <span><span class="block font-semibold text-sm text-[#0f2946]">5. Abrir VERSION ANTERIOR</span><span class="block text-xs text-slate-600 mt-1">Abre la copia anterior sin borrar los datos actuales.</span></span>
           <i data-lucide="history" class="w-5 h-5 text-slate-600 shrink-0"></i>
         </button>
@@ -412,7 +413,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <li>Pulsa en <b>Create API key</b> y copia la clave (empieza por <code>AIza...</code>).</li>
         <li>Pégala aquí abajo y pulsa <b>Guardar Clave</b>.</li>
       </ol>
-      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm mb-4 focus:ring-2 focus:ring-[#0f2942]/20 outline-none" />
+      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-xl px-3.6 py-2.5 text-sm mb-4 focus:ring-2 focus:ring-[#0f2942]/20 outline-none" />
       <div class="flex justify-end gap-2">
         <button onclick="closeApiKeyModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancelar</button>
         <button onclick="saveApiKey()" class="px-4 py-2 text-sm font-semibold navy-gradient hover:opacity-95 text-white rounded-xl">Guardar Clave</button>
@@ -422,12 +423,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
-    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.5</span>
+    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.6</span>
   </footer>
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '3.5';
+    const APP_VERSION = '3.6';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
@@ -692,6 +693,18 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       return null;
     }
 
+    async function functionErrorMessage(error) {
+      let message = error?.message || 'Error al llamar al servicio de IA.';
+      const response = error?.context;
+      if (response && typeof response.clone === 'function') {
+        try {
+          const payload = await response.clone().json();
+          if (payload?.error) message = payload.error;
+        } catch (_) {}
+      }
+      return message;
+    }
+
     async function generateSubjectPreview() {
       const subject = document.getElementById('subjectSelect').value;
       const period = document.getElementById('previewPeriod').value;
@@ -948,29 +961,90 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function updateApiKeyButton(){const txt=document.getElementById('apiKeyBtnText');if(txt)txt.textContent='Nube e IA';}
 
     // ======= FOTOS Y ANÁLISIS CON IA =======
-    function previewPhotos(event) {
-      const files = Array.from(event.target.files || []);
-      if (files.length > 6) { alert('Puedes subir un máximo de 6 fotografías por análisis.'); event.target.value = ''; return; }
-      if (files.some(file => !['image/jpeg','image/png','image/webp'].includes(file.type))) { alert('Utiliza imágenes JPG, PNG o WEBP.'); event.target.value = ''; return; }
-      if (files.some(file => file.size > 5 * 1024 * 1024)) { alert('Cada fotografía debe ocupar como máximo 5 MB.'); event.target.value = ''; return; }
-      const container = document.getElementById('photoPreview');
-      container.innerHTML = '';
-      selectedFilesBase64 = [];
+    // ======= FOTOS Y ANÁLISIS CON IA =======
+    async function previewPhotos(event) {
+      await addImageFiles(event.target.files);
+      event.target.value = '';
+    }
 
-      files.forEach(file => {
+    async function handleNotesPaste(event) {
+      const items = Array.from(event.clipboardData?.items || []);
+      const images = items.filter(item => item.kind === 'file' && item.type.startsWith('image/'))
+        .map(item => item.getAsFile()).filter(Boolean);
+      if (!images.length) return;
+      event.preventDefault();
+      await addImageFiles(images);
+    }
+
+    function readBlobAsDataURL(blob) {
+      return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = e => {
-          const dataUrl = e.target.result;
-          const base64 = dataUrl.split(',')[1];
-          selectedFilesBase64.push({ mimeType: file.type || 'image/jpeg', data: base64 });
-
-          const img = document.createElement('img');
-          img.src = dataUrl;
-          img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
-          container.appendChild(img);
-        };
-        reader.readAsDataURL(file);
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('No se pudo leer una fotografía.'));
+        reader.readAsDataURL(blob);
       });
+    }
+
+    async function optimizeNoteImage(file) {
+      if (file.size > 12 * 1024 * 1024) throw new Error('Cada foto original debe ocupar menos de 12 MB.');
+      if (!file.type.startsWith('image/')) throw new Error('El archivo seleccionado no es una imagen.');
+      if (!window.createImageBitmap) {
+        const dataUrl = await readBlobAsDataURL(file);
+        return { mimeType: file.type, data: dataUrl.split(',')[1], previewUrl: dataUrl };
+      }
+      const bitmap = await createImageBitmap(file);
+      const maxSide = 1800;
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close?.();
+      let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+      if (!blob) throw new Error('No se pudo preparar una fotografía.');
+      if (blob.size > 1800000) {
+        const smaller = document.createElement('canvas');
+        const factor = 1500 / Math.max(canvas.width, canvas.height);
+        smaller.width = Math.max(1, Math.round(canvas.width * Math.min(1, factor)));
+        smaller.height = Math.max(1, Math.round(canvas.height * Math.min(1, factor)));
+        smaller.getContext('2d').drawImage(canvas, 0, 0, smaller.width, smaller.height);
+        blob = await new Promise(resolve => smaller.toBlob(resolve, 'image/jpeg', 0.68));
+      }
+      if (!blob || blob.size > 1800000) throw new Error('No se ha podido reducir la foto lo suficiente. Prueba con una imagen más pequeña.');
+      const dataUrl = await readBlobAsDataURL(blob);
+      return { mimeType: 'image/jpeg', data: dataUrl.split(',')[1], previewUrl: dataUrl };
+    }
+
+    async function addImageFiles(fileList) {
+      const files = Array.from(fileList || []).filter(file => file.type.startsWith('image/'));
+      if (!files.length) return;
+      const remaining = 7 - selectedFilesBase64.length;
+      if (remaining <= 0) { alert('Ya has añadido las 7 fotografías permitidas.'); return; }
+      if (files.length > remaining) alert('Solo se añadirán las primeras ' + remaining + ' fotografías para completar el máximo de 7.');
+      const container = document.getElementById('photoPreview');
+      const status = document.getElementById('analyzeStatus');
+      for (const file of files.slice(0, remaining)) {
+        try {
+          const image = await optimizeNoteImage(file);
+          const totalSize = selectedFilesBase64.reduce((sum, item) => sum + item.data.length, 0) + image.data.length;
+          if (totalSize > 18000000) {
+            alert('El conjunto supera el límite seguro de tamaño. Reduce el número de fotos.');
+            break;
+          }
+          selectedFilesBase64.push(image);
+          const wrapper = document.createElement('div');
+          wrapper.className = 'relative';
+          const img = document.createElement('img');
+          img.src = image.previewUrl;
+          img.alt = 'Foto de apuntes ' + selectedFilesBase64.length;
+          img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
+          wrapper.appendChild(img);
+          container.appendChild(wrapper);
+        } catch (error) {
+          alert(error.message || 'No se pudo añadir una fotografía.');
+        }
+      }
+      if (status && selectedFilesBase64.length) status.textContent = selectedFilesBase64.length + ' de 7 fotografías preparadas.';
     }
 
     async function analyzeNotes() {
@@ -980,7 +1054,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const btn=document.getElementById('analyzeBtn'),status=document.getElementById('analyzeStatus');btn.disabled=true;btn.classList.add('opacity-60');status.textContent='Analizando las fotografías y preparando cuatro preguntas…';
       try{
         const {data:parsed,error}=await supabaseClient.functions.invoke('ai-study',{body:{action:'analyze',profile:currentUser,subject,notes:notesText,images:selectedFilesBase64.map(img=>({mimeType:img.mimeType,data:img.data}))}});
-        if(error)throw error;if(!parsed||!parsed.resumen||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)throw new Error('La IA no devolvió un resumen y cuatro preguntas válidas.');
+        if(error)throw new Error(await functionErrorMessage(error));if(!parsed||!parsed.resumen||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)throw new Error('La IA no devolvió un resumen y cuatro preguntas válidas.');
         displayResult(subject,parsed);saveToArchive(subject,parsed);status.textContent='¡Listo! Resumen y examen guardados en Camino al 10.';
       }catch(err){console.error(err);status.textContent='No se pudo analizar: '+(err.message||'comprueba la configuración de Supabase.');}
       finally{btn.disabled=false;btn.classList.remove('opacity-60');}
