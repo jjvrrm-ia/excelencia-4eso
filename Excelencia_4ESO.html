@@ -837,7 +837,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       document.getElementById('updateStatus').textContent = 'Comprobando si hay una versión nueva…';
       document.getElementById('reloadUpdatedAppBtn').classList.add('hidden');
       lucide.createIcons();
-      checkPublishedVersion({ silent: true });
+      checkPublishedVersion({ silent: false });
     }
 
     function closeUpdateModal() {
@@ -940,6 +940,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       status.textContent = '1/2 · Consultando la versión publicada…';
       try {
         const published = await checkPublishedVersion({ silent: true });
+        if (published.error) status.textContent = 'No se pudo leer version.json. Se comprobará igualmente si el navegador tiene una actualización pendiente…';
         if (!('serviceWorker' in navigator)) {
           status.textContent = published.newer
             ? 'Hay una versión nueva (v' + published.latest + '). Recarga la página oficial para instalarla.'
