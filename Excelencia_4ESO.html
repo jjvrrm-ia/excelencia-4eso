@@ -64,7 +64,11 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     body.update-modal-open{overflow:hidden!important}
     #updateModal{overscroll-behavior:contain;touch-action:pan-y}
     #updateModal>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-    #updateAppBtn.update-available{background:linear-gradient(110deg,#ff1744,#ff6d00)!important;color:#fff!important;border:2px solid #fff!important;box-shadow:0 0 0 2px #ff1744,0 0 18px rgba(255,23,68,.65)!important;animation:excelenciaUpdatePulse 1.15s ease-in-out infinite}
+    #updateAppBtn.update-available{position:relative;isolation:isolate;white-space:normal;line-height:1.15;max-width:min(100%,360px);background:linear-gradient(110deg,#e60035,#ff1744 55%,#ff6d00)!important;color:#fff!important;border:2px solid #fff!important;box-shadow:0 0 0 2px #e60035,0 0 22px rgba(255,23,68,.72)!important;animation:excelenciaUpdatePulse 1.05s ease-in-out infinite}
+    #updateAppBtn.update-available span{font-weight:900;letter-spacing:.01em}
+    #updateAppBtn.update-available::after{content:"";position:absolute;inset:-5px;border:2px solid rgba(255,23,68,.6);border-radius:14px;animation:excelenciaUpdateRing 1.5s ease-out infinite;pointer-events:none}
+    @keyframes excelenciaUpdateRing{0%{transform:scale(.96);opacity:.85}100%{transform:scale(1.12);opacity:0}}
+    @media(prefers-reduced-motion:reduce){#updateAppBtn.update-available,#updateAppBtn.update-available::after{animation:none}}
     #updateAppBtn.update-available span{font-weight:900}
     @keyframes excelenciaUpdatePulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22);transform:translateY(-1px)}}
 </style>
@@ -356,7 +360,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         </button>
       </div>
       <p class="text-sm text-slate-600 mb-4">
-        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.9</span></strong>. Gestiona las actualizaciones y copias de seguridad de EXCELENCIA.
+        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.10</span></strong>. Gestiona las actualizaciones y copias de seguridad de EXCELENCIA.
       </p>
       <div class="space-y-3">
         <button id="checkUpdateBtn" onclick="checkForAppUpdates()" class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 border-rose-300 bg-rose-50 hover:bg-rose-100 text-left transition-colors">
@@ -431,12 +435,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
-    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.9</span>
+    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.10</span>
   </footer>
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '3.9';
+    const APP_VERSION = '3.10';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
@@ -911,12 +915,18 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           part > (currentParts[index] || 0) && latestParts.slice(0, index).every((v, j) => v === (currentParts[j] || 0))
         );
         publishedVersionCheckedAt = Date.now();
-        if (newer) {
+        const registration = appServiceWorkerRegistration || await navigator.serviceWorker?.getRegistration('./').catch(() => null);
+        if (registration) appServiceWorkerRegistration = registration;
+        const waitingWorker = !!registration?.waiting;
+        const installingWorker = !!registration?.installing && !!registration?.active;
+        const updatePending = !!newer || waitingWorker || installingWorker;
+        if (updatePending) {
           button?.classList.add('update-available');
           const label = button?.querySelector('span');
           if (label) label.textContent = '¡ACTUALIZACIÓN DISPONIBLE!';
           if (button) button.setAttribute('aria-label', 'Hay una actualización disponible para EXCELENCIA');
-          if (status) status.textContent = '¡Hay una nueva versión disponible: v' + latest + '! Pulsa «Buscar e instalar actualizaciones».';
+          const detail = newer ? 'versión publicada v' + latest : 'actualización del navegador pendiente';
+          if (status) status.textContent = '¡Hay una ' + detail + '! Pulsa «Buscar e instalar actualizaciones».';
         } else {
           button?.classList.remove('update-available');
           const label = button?.querySelector('span');
@@ -924,7 +934,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           if (button) button.removeAttribute('aria-label');
           if (status && !silent) status.textContent = 'EXCELENCIA está actualizada (v' + APP_VERSION + ').';
         }
-        return { newer: !!newer, latest };
+        return { newer: !!newer, waiting: waitingWorker, installing: installingWorker, pending: updatePending, latest };
       } catch (error) {
         if (status && !silent) status.textContent = 'No se pudo consultar la versión publicada. Puedes intentar la comprobación del navegador.';
         return { newer: false, error };
@@ -1462,7 +1472,28 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         try {
           appServiceWorkerRegistration = await navigator.serviceWorker.register('./sw.js');
           refreshInstallButton();
-          appServiceWorkerRegistration.update().catch(() => {});
+          const registration = appServiceWorkerRegistration;
+          const reflectPendingWorker = () => {
+            if (registration.waiting || (registration.installing && registration.active)) {
+              const button = document.getElementById('updateAppBtn');
+              const label = button?.querySelector('span');
+              button?.classList.add('update-available');
+              if (label) label.textContent = '¡ACTUALIZACIÓN DISPONIBLE!';
+              button?.setAttribute('aria-label', 'Hay una actualización del navegador pendiente para EXCELENCIA');
+            }
+          };
+          reflectPendingWorker();
+          registration.addEventListener('updatefound', () => {
+            const worker = registration.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && registration.active) reflectPendingWorker();
+            });
+          });
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            checkPublishedVersion({ silent: true });
+          });
+          registration.update().then(() => checkPublishedVersion({ silent: true })).catch(() => {});
         } catch (err) {
           console.warn('No se pudo activar el modo instalable:', err);
         }
