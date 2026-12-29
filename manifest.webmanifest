@@ -1,19 +1,22 @@
 {
   "id": "./Excelencia_4ESO.html",
   "name": "EXCELENCIA · 4.º ESO",
-  "short_name": "Excelencia",
+  "short_name": "EXCELENCIA",
   "description": "Organización, estudio inteligente y preparación para el 10.",
   "start_url": "./Excelencia_4ESO.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#f7f5ef",
   "theme_color": "#102b46",
+  "categories": ["education", "productivity"],
   "icons": [
     {
       "src": "./icon.svg",
-      "sizes": "any",
+      "sizes": "any 192x192 512x512",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
