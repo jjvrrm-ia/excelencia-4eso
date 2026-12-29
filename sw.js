@@ -1,4 +1,4 @@
-const CACHE_NAME = 'excelencia-pwa-v3-5';
+const CACHE_NAME = 'excelencia-pwa-v3-6';
 const APP_FILES = ['./Excelencia_4ESO.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
