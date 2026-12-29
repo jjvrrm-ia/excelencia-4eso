@@ -723,17 +723,31 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         const { data, error } = await supabaseClient.functions.invoke('ai-study', { body: { action: 'search', profile: currentUser, query: request } });
         if (error) throw error;
         let answer = String(data?.answer || '').replace(/^\x60{3}json\s*/i, '').replace(/\x60{3}$/i, '').trim();
-        const parsed = parsePreviewPayload(answer);
-        if (!parsed) {
-          result.innerHTML = '<div><b>Respuesta orientativa de la IA:</b><p class="mt-2 whitespace-pre-line">' + escapeHtml(answer || 'La IA no ha devuelto contenido.') + '</p></div><p class="text-xs text-slate-500">La respuesta ha llegado en texto libre, no en el formato estructurado. Puedes utilizar esta orientación, pero todavía no se han generado las listas IMPRESCINDIBLE y PLUS++.</p>';
-          result.classList.remove('hidden');
-          status.textContent = 'La IA respondió en texto libre. No se ha perdido ningún dato; vuelve a intentarlo más tarde para obtener las listas estructuradas.';
-          return;
+        let parsed = parsePreviewPayload(answer);
+        const hasPreviewStructure = value => Boolean(value && typeof value.forecast === 'string' && value.forecast.trim() && Array.isArray(value.essential) && Array.isArray(value.plus));
+        if (!hasPreviewStructure(parsed)) {
+          // Recuperación limitada: convierte una respuesta libre en el esquema esperado.
+          // No sustituye ni borra la respuesta original si la conversión vuelve a fallar.
+          const originalAnswer = answer;
+          const repairRequest = 'Convierte el texto de orientación que aparece al final en un único objeto JSON válido, sin Markdown ni explicaciones fuera del JSON. Debe contener exactamente estas propiedades: forecast (texto), sourceLevel (texto), prerequisites (lista de textos), essential (lista de textos), plus (lista de textos), plan (lista de textos). Mantén las ideas del texto original, no inventes una programación confirmada del profesor y, si faltan datos, indícalo como previsión curricular. Texto que debes estructurar: ' + originalAnswer.slice(0, 3500);
+          try {
+            const { data: repairData, error: repairError } = await supabaseClient.functions.invoke('ai-study', { body: { action: 'search', profile: currentUser, query: repairRequest } });
+            if (!repairError) {
+              const repairedAnswer = String(repairData?.answer || '').trim();
+              const repaired = parsePreviewPayload(repairedAnswer);
+              if (hasPreviewStructure(repaired)) {
+                parsed = repaired;
+                answer = repairedAnswer;
+              }
+            }
+          } catch (repairError) {
+            console.warn('No se pudo estructurar la previsión en el segundo intento:', repairError);
+          }
         }
-        if (!parsed.forecast || !Array.isArray(parsed.essential) || !Array.isArray(parsed.plus)) {
-          result.innerHTML = '<div><b>Respuesta de la IA:</b><p class="mt-2 whitespace-pre-line">' + escapeHtml(answer) + '</p></div><p class="text-xs text-slate-500">La respuesta no contiene todos los apartados necesarios para crear las listas de estudio.</p>';
+        if (!hasPreviewStructure(parsed)) {
+          result.innerHTML = '<div><b>Respuesta orientativa de la IA:</b><p class="mt-2 whitespace-pre-line">' + escapeHtml(answer || 'La IA no ha devuelto contenido.') + '</p></div><p class="text-xs text-slate-500">La IA respondió en texto libre. Se ha conservado la orientación original; puedes volver a intentarlo más tarde para generar las listas estructuradas.</p>';
           result.classList.remove('hidden');
-          status.textContent = 'La IA ha respondido, pero faltan apartados. Inténtalo de nuevo más tarde.';
+          status.textContent = 'La IA respondió en texto libre. Se ha conservado la respuesta original; no se ha perdido ningún dato.';
           return;
         }
         const safeList = value => Array.isArray(value) ? value.map(x => String(x)) : [];
