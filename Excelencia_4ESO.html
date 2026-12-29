@@ -499,7 +499,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       renderSchedule();
       renderExams();
       renderArchive();
-      document.getElementById('updateUrlInput').value = localStorage.getItem('eso_update_url') || DEFAULT_OFFICIAL_UPDATE_URL;
     });
 
     function switchTab(tabId) {
@@ -578,21 +577,25 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     async function installApp() {
-      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
-        document.getElementById('updateStatus').textContent = 'EXCELENCIA ya está instalada en este dispositivo. Puedes buscar actualizaciones desde este mismo menú.';
+      const status = document.getElementById('updateStatus');
+      const installed = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (installed) {
+        openUpdateModal();
+        status.textContent = 'EXCELENCIA ya está instalada en este dispositivo. Puedes buscar actualizaciones desde este mismo menú.';
         return;
       }
       if (deferredInstallPrompt) {
+        openUpdateModal();
         deferredInstallPrompt.prompt();
         const choice = await deferredInstallPrompt.userChoice;
         deferredInstallPrompt = null;
         refreshInstallButton();
-        document.getElementById('updateStatus').textContent = choice && choice.outcome === 'accepted'
+        status.textContent = choice && choice.outcome === 'accepted'
           ? 'Instalación aceptada. Busca el nuevo icono de EXCELENCIA en tu dispositivo.'
           : 'La instalación no se ha completado. Puedes volver a intentarlo cuando quieras.';
         return;
       }
-      const status = document.getElementById('updateStatus');
+      openUpdateModal();
       const isAppleMobile = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       status.textContent = isAppleMobile
