@@ -7,8 +7,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Excelencia 4º ESO" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f2942'/%3E%3Crect x='6' y='6' width='116' height='116' rx='22' fill='none' stroke='%23c5a059' stroke-width='4'/%3E%3Ctext x='64' y='82' font-family='Georgia, serif' font-size='56' font-weight='bold' fill='%23fcd34d' text-anchor='middle'%3E10%3C/text%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f2942'/%3E%3Crect x='6' y='6' width='116' height='116' rx='22' fill='none' stroke='%23c5a059' stroke-width='4'/%3E%3Ctext x='64' y='82' font-family='Georgia, serif' font-size='56' font-weight='bold' fill='%23fcd34d' text-anchor='middle'%3E10%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="shortcut icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <meta name="msapplication-TileImage" content="./icon-192.png" />
+  <meta name="msapplication-TileColor" content="#102b46" />
   <title>Excelencia 4º ESO — Familia Recio | IES Los Castillos</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -177,7 +180,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <span class="text-xs sm:text-sm text-slate-600">Sesión activa de: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
       </div>
       <span class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-        Versión <span id="appVersionBadge">3.4</span> · Espacio independiente por usuario
+        Versión <span id="appVersionBadge">3.5</span> · Espacio independiente por usuario
       </span>
     </div>
 
@@ -344,7 +347,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         </button>
       </div>
       <p class="text-sm text-slate-600 mb-4">
-        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.4</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
+        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.5</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
       </p>
       <div class="space-y-3">
         <button onclick="installApp()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
@@ -419,12 +422,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
-    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.4</span>
+    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.5</span>
   </footer>
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '3.4';
+    const APP_VERSION = '3.5';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
