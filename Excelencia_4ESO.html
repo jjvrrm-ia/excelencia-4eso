@@ -180,7 +180,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <span class="text-xs sm:text-sm text-slate-600">Sesión activa de: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
       </div>
       <span class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-        Versión <span id="appVersionBadge">3.6</span> · Espacio independiente por usuario
+        Versión <span id="appVersionBadge">3.7</span> · Espacio independiente por usuario
       </span>
     </div>
 
@@ -210,7 +210,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Fotos de tus apuntes</label>
             <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="previewPhotos(event)"
               class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0f2942]/10 file:text-[#0f2942] hover:file:bg-[#0f2942]/20 cursor-pointer" />
-            <p class="text-xs text-slate-500 mt-1">Puedes seleccionar hasta 7 fotos a la vez o añadirlas en varias selecciones.</p>
+            <p class="text-xs text-slate-500 mt-1">Puedes seleccionar hasta 10 fotos a la vez o añadirlas en varias selecciones.</p>
           </div>
         </div>
 
@@ -348,7 +348,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         </button>
       </div>
       <p class="text-sm text-slate-600 mb-4">
-        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.6</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
+        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.7</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
       </p>
       <div class="space-y-3">
         <button onclick="installApp()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
@@ -423,12 +423,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
-    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.6</span>
+    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.7</span>
   </footer>
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '3.6';
+    const APP_VERSION = '3.7';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
@@ -1017,9 +1017,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function addImageFiles(fileList) {
       const files = Array.from(fileList || []).filter(file => file.type.startsWith('image/'));
       if (!files.length) return;
-      const remaining = 7 - selectedFilesBase64.length;
-      if (remaining <= 0) { alert('Ya has añadido las 7 fotografías permitidas.'); return; }
-      if (files.length > remaining) alert('Solo se añadirán las primeras ' + remaining + ' fotografías para completar el máximo de 7.');
+      const remaining = 10 - selectedFilesBase64.length;
+      if (remaining <= 0) { alert('Ya has añadido las 10 fotografías permitidas.'); return; }
+      if (files.length > remaining) alert('Solo se añadirán las primeras ' + remaining + ' fotografías para completar el máximo de 10.');
       const container = document.getElementById('photoPreview');
       const status = document.getElementById('analyzeStatus');
       for (const file of files.slice(0, remaining)) {
@@ -1043,7 +1043,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           alert(error.message || 'No se pudo añadir una fotografía.');
         }
       }
-      if (status && selectedFilesBase64.length) status.textContent = selectedFilesBase64.length + ' de 7 fotografías preparadas.';
+      if (status && selectedFilesBase64.length) status.textContent = selectedFilesBase64.length + ' de 10 fotografías preparadas.';
     }
 
     async function analyzeNotes() {
