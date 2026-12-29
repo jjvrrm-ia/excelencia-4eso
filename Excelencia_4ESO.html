@@ -93,6 +93,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <i data-lucide="download" class="w-4 h-4"></i>
           <span>Instalar app</span>
         </button>
+        <button id="previousVersionBtn" onclick="openPreviousVersion()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#102b46] bg-slate-100 border border-slate-300 hover:bg-slate-200 shadow-sm transition-all">
+          <i data-lucide="history" class="w-4 h-4"></i><span>Versión anterior</span>
+        </button>
         <button id="updateAppBtn" onclick="openUpdateModal()"
           class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white gold-gradient hover:opacity-95 shadow-sm transition-all">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
@@ -256,9 +259,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
             <h2 class="font-serif-title text-xl font-bold text-[#0f2942]">Horario Semanal — <span id="scheduleUserTitle">GEMA RECIO</span></h2>
             <p class="text-sm text-slate-500">Haz clic en cualquier casilla para cambiar la asignatura. Lunes y martes incluyen 7ª hora.</p>
           </div>
-          <button onclick="resetSchedule()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-[#0f2942]">
-            Restaurar horario ejemplo
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="alignProfileSchedules()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[#0f2942]">Alinear horarios de los 3 perfiles</button>
+            <button onclick="resetSchedule()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-[#0f2942]">Restaurar horario ejemplo</button>
+          </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -348,6 +352,15 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           </span>
           <i data-lucide="download" class="w-5 h-5 text-amber-700 shrink-0"></i>
         </button>
+        <button onclick="downloadDataBackup()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-left transition-colors">
+          <span><span class="block font-semibold text-sm text-[#0f2946]">3. Descargar copia de seguridad</span><span class="block text-xs text-slate-600 mt-1">Guarda horarios, exámenes y resúmenes de los tres perfiles.</span></span>
+          <i data-lucide="shield-check" class="w-5 h-5 text-emerald-700 shrink-0"></i>
+        </button>
+        <label class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer">
+          <span><span class="block font-semibold text-sm text-[#0f2946]">4. Recuperar datos de una copia</span><span class="block text-xs text-slate-600 mt-1">Selecciona un archivo de copia de seguridad anterior.</span></span>
+          <span class="text-xs font-semibold text-[#102b46]">Elegir archivo</span>
+          <input type="file" accept="application/json,.json" class="hidden" onchange="restoreDataBackup(this.files[0]); this.value='';">
+        </label>
         <button id="checkUpdateBtn" onclick="checkForAppUpdates()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-left transition-colors">
           <span>
             <span class="block font-semibold text-sm text-[#0f2942]">2. Buscar e instalar actualizaciones</span>
@@ -361,6 +374,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <p class="text-xs text-slate-700 font-semibold mt-3 mb-1">¿Y en Android?</p>
           <p class="text-xs text-slate-600">Abre la aplicación en Chrome y selecciona «Instalar aplicación» o «Añadir a pantalla de inicio».</p>
         </div>
+        <button onclick="openPreviousVersion()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-left transition-colors">
+          <span><span class="block font-semibold text-sm text-[#0f2946]">5. Abrir VERSION ANTERIOR</span><span class="block text-xs text-slate-600 mt-1">Abre la copia anterior sin borrar los datos actuales.</span></span>
+          <i data-lucide="history" class="w-5 h-5 text-slate-600 shrink-0"></i>
+        </button>
         <p id="updateStatus" class="text-xs text-slate-600 min-h-5" role="status" aria-live="polite"></p>
         <button id="reloadUpdatedAppBtn" onclick="location.reload()" class="hidden w-full navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Abrir la versión actualizada</button>
       </div>
@@ -400,12 +417,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
-    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">2.3</span>
+    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.2</span>
   </footer>
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '3.1';
+    const APP_VERSION = '3.2';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
@@ -419,6 +436,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       { id: 'Geografía e Historia (EN)', lang: 'en', label: 'Geografía e Historia (Inglés)' },
       { id: 'Educación Física', lang: 'es', label: 'Educación Física (Español)' },
       { id: 'Debate', lang: 'es', label: 'Debate (Español)' },
+      { id: 'ERASMUS PARIS', lang: 'en', label: 'ERASMUS PARIS' },
+      { id: 'CONTROL', lang: 'es', label: 'CONTROL' },
       { id: 'Plástica', lang: 'es', label: 'Plástica (Español)' },
       { id: 'Atención Educativa', lang: 'es', label: 'Atención Educativa (Español)' },
       { id: '— Libre —', lang: 'es', label: '— Libre —' }
@@ -551,6 +570,52 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     let deferredInstallPrompt = null;
     let appServiceWorkerRegistration = null;
     let manualUpdateRequested = false;
+
+    function openPreviousVersion() {
+      if (!confirm('Se abrirá la copia de la versión anterior de EXCELENCIA. Tus datos actuales no se borrarán. ¿Continuar?')) return;
+      window.location.href = './Excelencia_4ESO_anterior.html';
+    }
+
+    function collectDataBackup() {
+      const data = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (/^eso_(schedule|exams|archive|sync_updated_at)_/.test(key) || key === 'eso_active_user')) data[key] = localStorage.getItem(key);
+      }
+      return { app: 'EXCELENCIA 4.º ESO', format: 'excelencia-backup-v1', createdAt: new Date().toISOString(), data };
+    }
+
+    function downloadDataBackup() {
+      try {
+        const backup = collectDataBackup();
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'EXCELENCIA_copia_seguridad_' + new Date().toISOString().slice(0,10) + '.json';
+        document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+        const status = document.getElementById('updateStatus');
+        if (status) status.textContent = 'Copia de seguridad descargada. Guárdala en un lugar seguro.';
+      } catch (error) { alert('No se pudo crear la copia: ' + (error.message || error)); }
+    }
+
+    async function restoreDataBackup(file) {
+      if (!file) return;
+      try {
+        const backup = JSON.parse(await file.text());
+        if (backup.format !== 'excelencia-backup-v1' || !backup.data || typeof backup.data !== 'object') throw new Error('El archivo no es una copia válida de EXCELENCIA.');
+        if (!confirm('Los datos actuales incluidos en la copia serán sustituidos. ¿Has descargado antes una copia del estado actual?')) return;
+        Object.entries(backup.data).forEach(([key, value]) => {
+          if ((/^eso_(schedule|exams|archive|sync_updated_at)_/.test(key) || key === 'eso_active_user') && typeof value === 'string') localStorage.setItem(key, value);
+        });
+        currentUser = localStorage.getItem('eso_active_user') || currentUser;
+        if (!USERS.includes(currentUser)) currentUser = USERS[0];
+        updateUserLabels(); loadUserData(); renderTodaySubjects(); renderSchedule(); renderExams(); renderArchive();
+        const status = document.getElementById('updateStatus');
+        if (status) status.textContent = 'Datos restaurados en este dispositivo. Comprueba los perfiles y sincroniza cuando estés preparado.';
+        alert('Copia restaurada correctamente.');
+      } catch (error) { alert('No se pudo restaurar la copia: ' + (error.message || error)); }
+    }
 
     function openUpdateModal() {
       const modal = document.getElementById('updateModal');
@@ -804,6 +869,44 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
       markProfileChanged();
       renderTodaySubjects();
+    }
+
+    function profileStorageKey(base, profile) {
+      const slug = profile.toLowerCase().replace(/[^a-z0-9]/g, '_');
+      return base + '_' + slug;
+    }
+
+    function alignProfileSchedules() {
+      if (!confirm('Se descargará primero una copia de seguridad. Se tomará el horario guardado de Gema como modelo y se aplicarán las excepciones de Sofía y Javier. ¿Continuar?')) return;
+      const backup = collectDataBackup();
+      try {
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'EXCELENCIA_antes_de_alinear_horarios_' + new Date().toISOString().slice(0,10) + '.json';
+        document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+      } catch (error) { alert('No se pudo descargar la copia. No se han modificado los horarios.'); return; }
+
+      const gemaKey = profileStorageKey('eso_schedule', 'GEMA RECIO');
+      let base;
+      try { base = JSON.parse(localStorage.getItem(gemaKey) || 'null'); } catch (_) { base = null; }
+      if (!base || !DAYS.some(day => Array.isArray(base[day]) && base[day].some(v => v && v !== '— Libre —'))) base = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+      else base = JSON.parse(JSON.stringify(base));
+      DAYS.forEach(day => {
+        if (!Array.isArray(base[day])) base[day] = Array(7).fill('— Libre —');
+        while (base[day].length < 7) base[day].push('— Libre —');
+        base[day] = base[day].slice(0, 7);
+      });
+      base.Jueves[6] = 'ERASMUS PARIS';
+      ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'].forEach(profile => {
+        const next = JSON.parse(JSON.stringify(base));
+        if (profile === 'SOFÍA RECIO') next.Jueves[6] = '— Libre —';
+        if (profile === 'JAVIER RECIO') next.Viernes[6] = 'CONTROL';
+        localStorage.setItem(profileStorageKey('eso_schedule', profile), JSON.stringify(next));
+      });
+      loadUserData(); renderSchedule(); renderTodaySubjects();
+      alert('Horarios alineados en este dispositivo. La copia de seguridad se ha descargado. Sincroniza Gema, Sofía y Javier desde Nube e IA para enviar los cambios a los demás dispositivos.');
     }
 
     function resetSchedule() {
