@@ -653,7 +653,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     function parsePreviewPayload(raw) {
-      const text = String(raw || '').trim().replace(/^\`\`\`(?:json)?\\s*/i, '').replace(/\`\`\`$/i, '').trim();
+      const text = String(raw || '').trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\x60{3}$/i, '').trim();
       const tryParse = candidate => {
         try {
           const value = JSON.parse(candidate);
@@ -674,7 +674,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         }
         if (inString) {
           if (escaped) escaped = false;
-          else if (ch === '\\\\') escaped = true;
+          else if (ch === '\\') escaped = true;
           else if (ch === '"') inString = false;
           continue;
         }
@@ -706,7 +706,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         const request = 'Prepara una previsión orientativa para la asignatura "' + subject + '" en 4.º ESO de la Comunidad de Madrid para ' + (period === 'quincena' ? 'las próximas dos semanas' : 'la próxima semana') + '. Devuelve SOLO un objeto JSON válido con las propiedades forecast (texto), sourceLevel (usa "Previsión probable basada en apuntes previos" o "Previsión curricular; confirmar con el profesor"), prerequisites (lista), essential (lista de aprendizajes imprescindibles), plus (lista de ampliaciones PLUS++), plan (lista de pasos de estudio). Basa la priorización en competencias específicas, criterios de evaluación y saberes básicos de 4.º ESO. No inventes una lista oficial de imprescindibles ni afirmes conocer la programación real del profesor. Si los apuntes no permiten anticipar el siguiente tema, dilo expresamente como previsión curricular. Resúmenes previos: ' + JSON.stringify(previous).slice(0, 7000);
         const { data, error } = await supabaseClient.functions.invoke('ai-study', { body: { action: 'search', profile: currentUser, query: request } });
         if (error) throw error;
-        let answer = String(data?.answer || '').replace(/^\`\`\`json\\s*/i, '').replace(/\`\`\`$/i, '').trim();
+        let answer = String(data?.answer || '').replace(/^\x60{3}json\s*/i, '').replace(/\x60{3}$/i, '').trim();
         const parsed = parsePreviewPayload(answer);
         if (!parsed) {
           result.innerHTML = '<div><b>Respuesta orientativa de la IA:</b><p class="mt-2 whitespace-pre-line">' + escapeHtml(answer || 'La IA no ha devuelto contenido.') + '</p></div><p class="text-xs text-slate-500">La respuesta ha llegado en texto libre, no en el formato estructurado. Puedes utilizar esta orientación, pero todavía no se han generado las listas IMPRESCINDIBLE y PLUS++.</p>';
