@@ -87,11 +87,16 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           </select>
         </div>
 
-        <!-- Actualizar e Instalar App Button -->
+        <!-- Accesos permanentes para instalar y actualizar la PWA -->
+        <button id="installAppBtn" onclick="installApp()"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#102b46] bg-amber-100 border border-amber-300 hover:bg-amber-200 shadow-sm transition-all">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Instalar app</span>
+        </button>
         <button id="updateAppBtn" onclick="openUpdateModal()"
           class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white gold-gradient hover:opacity-95 shadow-sm transition-all">
-          <i data-lucide="download-cloud" class="w-4 h-4"></i>
-          <span>Actualizar e instalar app</span>
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Actualizar app</span>
         </button>
 
         <!-- API Key Button -->
@@ -320,55 +325,45 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 </div></section>
 </main>
 
-  <!-- MODAL: ACTUALIZAR E INSTALAR APP -->
+  <!-- MODAL: INSTALAR Y ACTUALIZAR APP -->
   <div id="updateModal" class="fixed inset-0 bg-[#0f2942]/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-serif-title font-bold text-xl text-[#0f2942] flex items-center gap-2">
-          <i data-lucide="download-cloud" class="w-5 h-5 text-amber-600"></i>
-          Actualizar e instalar app
+          <i data-lucide="smartphone" class="w-5 h-5 text-amber-600"></i>
+          EXCELENCIA · Tu aplicación
         </h3>
-        <button onclick="closeUpdateModal()" class="text-slate-400 hover:text-slate-600">
+        <button onclick="closeUpdateModal()" class="text-slate-400 hover:text-slate-600" aria-label="Cerrar">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <p class="text-sm text-slate-600 mb-4">
-        Versión actual instalada: <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">2.3</span></strong>. Desde aquí puedes instalar la app con las últimas mejoras en un solo clic o aplicar un archivo/enlace de actualización sin perder los datos de <strong>Gema, Sofía y Javier Recio</strong>.
+        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.1</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
       </p>
-
       <div class="space-y-3">
-        <!-- Opción 1: Descargar copia actualizada -->
-        <button onclick="downloadInstalledCopy()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
-          <div>
-            <div class="font-semibold text-sm text-[#0f2942]">1. Descargar e instalar esta versión</div>
-            <div class="text-xs text-slate-600">Guarda el archivo actualizado <code>Excelencia_4ESO.html</code> en tu dispositivo.</div>
-          </div>
+        <button onclick="installApp()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
+          <span>
+            <span class="block font-semibold text-sm text-[#0f2942]">1. Descargar / instalar EXCELENCIA</span>
+            <span class="block text-xs text-slate-600 mt-1">Añade el icono a tu ordenador, tablet o móvil.</span>
+          </span>
           <i data-lucide="download" class="w-5 h-5 text-amber-700 shrink-0"></i>
         </button>
-
-        <!-- Opción 2: Crear icono de escritorio en Windows -->
-        <button onclick="downloadDesktopShortcut()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-left transition-colors">
-          <div>
-            <div class="font-semibold text-sm text-[#0f2942]">2. Crear icono para el Escritorio (Windows)</div>
-            <div class="text-xs text-slate-600">Descarga el acceso directo <code>Abrir_Excelencia_4ESO.url</code> para abrirla con un doble clic desde el escritorio.</div>
-          </div>
-          <i data-lucide="monitor" class="w-5 h-5 text-indigo-700 shrink-0"></i>
+        <button id="checkUpdateBtn" onclick="checkForAppUpdates()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-left transition-colors">
+          <span>
+            <span class="block font-semibold text-sm text-[#0f2942]">2. Buscar e instalar actualizaciones</span>
+            <span class="block text-xs text-slate-600 mt-1">Comprueba si hemos publicado mejoras y activa la versión nueva.</span>
+          </span>
+          <i data-lucide="refresh-cw" class="w-5 h-5 text-indigo-700 shrink-0"></i>
         </button>
-
-        <!-- Opción 3: Enlace oficial vinculado -->
-        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
-          <div class="font-semibold text-sm text-[#0f2942]">3. Actualizar desde tu enlace oficial (GitHub Pages / Web)</div>
-          <p class="text-xs text-slate-500">Pega una sola vez la dirección web donde alojes la app (por ejemplo, GitHub Pages o Netlify). Quedará vinculada permanentemente para que solo tengas que pulsar <b>Comprobar e instalar</b>:</p>
-          <div class="flex gap-2">
-            <input id="updateUrlInput" type="url" placeholder="https://tu-usuario.github.io/excelencia-4eso/Excelencia_4ESO.html" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-[#0f2942]" />
-            <button onclick="checkAndInstallUpdate()" class="px-3.5 py-2 rounded-xl text-xs font-semibold navy-gradient text-white hover:opacity-95 whitespace-nowrap">
-              Comprobar e instalar
-            </button>
-          </div>
-          <div id="updateStatus" class="text-xs text-slate-600"></div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <p class="text-xs text-slate-700 font-semibold mb-1">¿Cómo instalar en iPhone o iPad?</p>
+          <p class="text-xs text-slate-600">Abre la aplicación en Safari, pulsa Compartir y selecciona «Añadir a pantalla de inicio».</p>
+          <p class="text-xs text-slate-700 font-semibold mt-3 mb-1">¿Y en Android?</p>
+          <p class="text-xs text-slate-600">Abre la aplicación en Chrome y selecciona «Instalar aplicación» o «Añadir a pantalla de inicio».</p>
         </div>
+        <p id="updateStatus" class="text-xs text-slate-600 min-h-5" role="status" aria-live="polite"></p>
+        <button id="reloadUpdatedAppBtn" onclick="location.reload()" class="hidden w-full navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Abrir la versión actualizada</button>
       </div>
-
       <div class="flex justify-end mt-5">
         <button onclick="closeUpdateModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cerrar</button>
       </div>
@@ -410,9 +405,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '3.0';
+    const APP_VERSION = '3.1';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
-    const DEFAULT_OFFICIAL_UPDATE_URL = '';
+    const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
 
     const SUBJECTS = [
@@ -504,7 +499,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       renderSchedule();
       renderExams();
       renderArchive();
-      document.getElementById('updateUrlInput').value = localStorage.getItem('eso_update_url') || DEFAULT_OFFICIAL_UPDATE_URL;
     });
 
     function switchTab(tabId) {
@@ -553,12 +547,17 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       sel.innerHTML = html;
     }
 
-    // ======= ACTUALIZAR E INSTALAR APP =======
+    // ======= INSTALAR Y ACTUALIZAR LA PWA =======
+    let deferredInstallPrompt = null;
+    let appServiceWorkerRegistration = null;
+    let manualUpdateRequested = false;
+
     function openUpdateModal() {
       const modal = document.getElementById('updateModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       document.getElementById('updateStatus').textContent = '';
+      document.getElementById('reloadUpdatedAppBtn').classList.add('hidden');
       lucide.createIcons();
     }
 
@@ -568,65 +567,115 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       modal.classList.remove('flex');
     }
 
-    function downloadDesktopShortcut() {
-      const targetUrl = (localStorage.getItem('eso_update_url') || DEFAULT_OFFICIAL_UPDATE_URL || window.location.href).trim();
-      const shortcutContent = `[InternetShortcut]\r\nURL=${targetUrl}\r\n`;
-      const blob = new Blob([shortcutContent], { type: 'application/octet-stream' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Excelencia 4º ESO.url';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      document.getElementById('updateStatus').textContent = '✓ Icono "Excelencia 4º ESO.url" descargado. Muévelo al Escritorio para abrir la app con un doble clic.';
+    function refreshInstallButton() {
+      const btn = document.getElementById('installAppBtn');
+      if (!btn) return;
+      const installed = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const label = btn.querySelector('span');
+      if (label) label.textContent = installed ? 'App instalada' : 'Instalar app';
+      btn.title = installed ? 'EXCELENCIA ya está instalada en este dispositivo' : 'Instalar EXCELENCIA en este dispositivo';
     }
 
-    function downloadInstalledCopy() {
-      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Excelencia_4ESO.html';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      document.getElementById('updateStatus').textContent = '✓ Descarga iniciada: Excelencia_4ESO.html. Sustituye tu archivo anterior para instalarla.';
-    }
-
-    async function checkAndInstallUpdate() {
-      const url = document.getElementById('updateUrlInput').value.trim();
+    async function installApp() {
       const status = document.getElementById('updateStatus');
-      if (!url) {
-        status.textContent = 'Introduce un enlace válido para comprobar actualizaciones.';
+      const installed = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (installed) {
+        openUpdateModal();
+        status.textContent = 'EXCELENCIA ya está instalada en este dispositivo. Puedes buscar actualizaciones desde este mismo menú.';
         return;
       }
-      localStorage.setItem('eso_update_url', url);
-      status.textContent = 'Comprobando última versión...';
+      if (deferredInstallPrompt) {
+        openUpdateModal();
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        refreshInstallButton();
+        status.textContent = choice && choice.outcome === 'accepted'
+          ? 'Instalación aceptada. Busca el nuevo icono de EXCELENCIA en tu dispositivo.'
+          : 'La instalación no se ha completado. Puedes volver a intentarlo cuando quieras.';
+        return;
+      }
+      openUpdateModal();
+      const isAppleMobile = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      status.textContent = isAppleMobile
+        ? 'Para instalarla: abre esta página en Safari, pulsa Compartir y después «Añadir a pantalla de inicio».'
+        : 'Si no aparece la instalación automática, abre el menú del navegador y selecciona «Instalar aplicación» o «Añadir a pantalla de inicio».';
+    }
+
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      refreshInstallButton();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      refreshInstallButton();
+      const status = document.getElementById('updateStatus');
+      if (status) status.textContent = '¡EXCELENCIA se ha instalado correctamente!';
+    });
+
+    async function checkForAppUpdates() {
+      const status = document.getElementById('updateStatus');
+      const button = document.getElementById('checkUpdateBtn');
+      const reloadButton = document.getElementById('reloadUpdatedAppBtn');
+      status.textContent = 'Buscando actualizaciones...';
+      reloadButton.classList.add('hidden');
+      if (button) button.disabled = true;
       try {
-        const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) throw new Error('No se pudo descargar el archivo desde ese enlace.');
-        const html = await res.text();
-        if (!html.includes('<!DOCTYPE html>') && !html.includes('<html')) {
-          throw new Error('El enlace no devuelve un archivo HTML válido de la app.');
+        if (!('serviceWorker' in navigator)) {
+          status.textContent = 'Este navegador no permite actualizaciones automáticas. Cierra y vuelve a abrir la página oficial.';
+          return;
         }
-        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-        const dlUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = dlUrl;
-        a.download = 'Excelencia_4ESO.html';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(dlUrl);
-        status.textContent = '✓ Actualización descargada correctamente. Ábrela para usar la nueva versión (tus datos se conservan).';
-      } catch (err) {
-        status.textContent = 'Error: ' + err.message;
+        const registration = appServiceWorkerRegistration || await navigator.serviceWorker.getRegistration('./');
+        if (!registration) {
+          status.textContent = 'No se ha encontrado la instalación web. Comprueba tu conexión y vuelve a cargar la página oficial.';
+          return;
+        }
+        appServiceWorkerRegistration = registration;
+        manualUpdateRequested = true;
+        await registration.update();
+        if (registration.installing) {
+          status.textContent = 'Nueva versión encontrada. Instalando mejoras...';
+          await new Promise(resolve => {
+            const worker = registration.installing;
+            if (!worker) return resolve();
+            const finish = () => {
+              if (worker.state === 'installed' || worker.state === 'activated' || worker.state === 'redundant') {
+                worker.removeEventListener('statechange', finish);
+                resolve();
+              }
+            };
+            worker.addEventListener('statechange', finish);
+            finish();
+            setTimeout(resolve, 12000);
+          });
+        }
+        if (registration.waiting) {
+          registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+        }
+        status.textContent = 'Comprobación terminada. Si había una versión nueva, se está activando. Tus datos guardados no se eliminan.';
+        reloadButton.classList.remove('hidden');
+        setTimeout(() => {
+          if (manualUpdateRequested) {
+            status.textContent = 'Si la aplicación no se ha recargado automáticamente, pulsa «Abrir la versión actualizada».';
+          }
+        }, 1800);
+      } catch (error) {
+        status.textContent = 'No se pudo comprobar la actualización. Comprueba tu conexión e inténtalo de nuevo.';
+        manualUpdateRequested = false;
+      } finally {
+        if (button) button.disabled = false;
       }
     }
+
+    navigator.serviceWorker?.addEventListener('controllerchange', () => {
+      if (manualUpdateRequested) {
+        manualUpdateRequested = false;
+        window.location.reload();
+      }
+    });
 
     // ======= API KEY MODAL =======
     function openApiKeyModal() {
@@ -979,8 +1028,17 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function scheduleCloudSave(){markProfileChanged();}
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('No se pudo activar el modo instalable:', err)));
+      window.addEventListener('load', async () => {
+        try {
+          appServiceWorkerRegistration = await navigator.serviceWorker.register('./sw.js');
+          refreshInstallButton();
+          appServiceWorkerRegistration.update().catch(() => {});
+        } catch (err) {
+          console.warn('No se pudo activar el modo instalable:', err);
+        }
+      });
     }
+    window.addEventListener('DOMContentLoaded', refreshInstallButton);
 
   </script>
 </body>
