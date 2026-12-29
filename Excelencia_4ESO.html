@@ -180,7 +180,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <span class="text-xs sm:text-sm text-slate-600">Sesión activa de: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
       </div>
       <span class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-        Versión <span id="appVersionBadge">3.5</span> · Espacio independiente por usuario
+        Versión <span id="appVersionBadge">3.6</span> · Espacio independiente por usuario
       </span>
     </div>
 
@@ -208,8 +208,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           </div>
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Fotos de tus apuntes</label>
-            <input id="photoInput" type="file" accept="image/*" multiple onchange="previewPhotos(event)"
+            <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="previewPhotos(event)"
               class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0f2942]/10 file:text-[#0f2942] hover:file:bg-[#0f2942]/20 cursor-pointer" />
+            <p class="text-xs text-slate-500 mt-1">Puedes seleccionar hasta 7 fotos a la vez o añadirlas en varias selecciones.</p>
           </div>
         </div>
 
@@ -217,7 +218,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
         <div class="mt-5">
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">O escribe/pega apuntes (opcional)</label>
-          <textarea id="notesText" rows="3" placeholder="Puedes añadir aquí texto de tus apuntes o el tema visto hoy en clase..."
+          <textarea id="notesText" rows="3" onpaste="handleNotesPaste(event)" placeholder="Escribe o pega texto. También puedes pegar aquí una imagen copiada (Ctrl+V)..."
             class="w-full border border-slate-300 rounded-xl p-3.5 text-sm focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></textarea>
         </div>
 
@@ -347,7 +348,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         </button>
       </div>
       <p class="text-sm text-slate-600 mb-4">
-        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.5</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
+        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.6</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
       </p>
       <div class="space-y-3">
         <button onclick="installApp()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
@@ -422,12 +423,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
-    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.5</span>
+    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.6</span>
   </footer>
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '3.5';
+    const APP_VERSION = '3.6';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
@@ -692,6 +693,18 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       return null;
     }
 
+    async function functionErrorMessage(error) {
+      let message = error?.message || 'Error al llamar al servicio de IA.';
+      const response = error?.context;
+      if (response && typeof response.clone === 'function') {
+        try {
+          const payload = await response.clone().json();
+          if (payload?.error) message = payload.error;
+        } catch (_) {}
+      }
+      return message;
+    }
+
     async function generateSubjectPreview() {
       const subject = document.getElementById('subjectSelect').value;
       const period = document.getElementById('previewPeriod').value;
@@ -948,29 +961,89 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function updateApiKeyButton(){const txt=document.getElementById('apiKeyBtnText');if(txt)txt.textContent='Nube e IA';}
 
     // ======= FOTOS Y ANÁLISIS CON IA =======
-    function previewPhotos(event) {
-      const files = Array.from(event.target.files || []);
-      if (files.length > 6) { alert('Puedes subir un máximo de 6 fotografías por análisis.'); event.target.value = ''; return; }
-      if (files.some(file => !['image/jpeg','image/png','image/webp'].includes(file.type))) { alert('Utiliza imágenes JPG, PNG o WEBP.'); event.target.value = ''; return; }
-      if (files.some(file => file.size > 5 * 1024 * 1024)) { alert('Cada fotografía debe ocupar como máximo 5 MB.'); event.target.value = ''; return; }
-      const container = document.getElementById('photoPreview');
-      container.innerHTML = '';
-      selectedFilesBase64 = [];
+    async function previewPhotos(event) {
+      await addImageFiles(event.target.files);
+      event.target.value = '';
+    }
 
-      files.forEach(file => {
+    async function handleNotesPaste(event) {
+      const items = Array.from(event.clipboardData?.items || []);
+      const images = items.filter(item => item.kind === 'file' && item.type.startsWith('image/'))
+        .map(item => item.getAsFile()).filter(Boolean);
+      if (!images.length) return;
+      event.preventDefault();
+      await addImageFiles(images);
+    }
+
+    function readBlobAsDataURL(blob) {
+      return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = e => {
-          const dataUrl = e.target.result;
-          const base64 = dataUrl.split(',')[1];
-          selectedFilesBase64.push({ mimeType: file.type || 'image/jpeg', data: base64 });
-
-          const img = document.createElement('img');
-          img.src = dataUrl;
-          img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
-          container.appendChild(img);
-        };
-        reader.readAsDataURL(file);
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('No se pudo leer una fotografía.'));
+        reader.readAsDataURL(blob);
       });
+    }
+
+    async function optimizeNoteImage(file) {
+      if (file.size > 12 * 1024 * 1024) throw new Error('Cada foto original debe ocupar menos de 12 MB.');
+      if (!file.type.startsWith('image/')) throw new Error('El archivo seleccionado no es una imagen.');
+      if (!window.createImageBitmap) {
+        const dataUrl = await readBlobAsDataURL(file);
+        return { mimeType: file.type, data: dataUrl.split(',')[1], previewUrl: dataUrl };
+      }
+      const bitmap = await createImageBitmap(file);
+      const maxSide = 1800;
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close?.();
+      let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+      if (!blob) throw new Error('No se pudo preparar una fotografía.');
+      if (blob.size > 1800000) {
+        const smaller = document.createElement('canvas');
+        const factor = 1500 / Math.max(canvas.width, canvas.height);
+        smaller.width = Math.max(1, Math.round(canvas.width * Math.min(1, factor)));
+        smaller.height = Math.max(1, Math.round(canvas.height * Math.min(1, factor)));
+        smaller.getContext('2d').drawImage(canvas, 0, 0, smaller.width, smaller.height);
+        blob = await new Promise(resolve => smaller.toBlob(resolve, 'image/jpeg', 0.68));
+      }
+      if (!blob || blob.size > 1800000) throw new Error('No se ha podido reducir la foto lo suficiente. Prueba con una imagen más pequeña.');
+      const dataUrl = await readBlobAsDataURL(blob);
+      return { mimeType: 'image/jpeg', data: dataUrl.split(',')[1], previewUrl: dataUrl };
+    }
+
+    async function addImageFiles(fileList) {
+      const files = Array.from(fileList || []).filter(file => file.type.startsWith('image/'));
+      if (!files.length) return;
+      const remaining = 7 - selectedFilesBase64.length;
+      if (remaining <= 0) { alert('Ya has añadido las 7 fotografías permitidas.'); return; }
+      if (files.length > remaining) alert('Solo se añadirán las primeras ' + remaining + ' fotografías para completar el máximo de 7.');
+      const container = document.getElementById('photoPreview');
+      const status = document.getElementById('analyzeStatus');
+      for (const file of files.slice(0, remaining)) {
+        try {
+          const image = await optimizeNoteImage(file);
+          const totalSize = selectedFilesBase64.reduce((sum, item) => sum + item.data.length, 0) + image.data.length;
+          if (totalSize > 18000000) {
+            alert('El conjunto supera el límite seguro de tamaño. Reduce el número de fotos.');
+            break;
+          }
+          selectedFilesBase64.push(image);
+          const wrapper = document.createElement('div');
+          wrapper.className = 'relative';
+          const img = document.createElement('img');
+          img.src = image.previewUrl;
+          img.alt = 'Foto de apuntes ' + selectedFilesBase64.length;
+          img.className = 'w-20 h-20 object-cover rounded-xl border border-slate-200 shadow-sm';
+          wrapper.appendChild(img);
+          container.appendChild(wrapper);
+        } catch (error) {
+          alert(error.message || 'No se pudo añadir una fotografía.');
+        }
+      }
+      if (status && selectedFilesBase64.length) status.textContent = selectedFilesBase64.length + ' de 7 fotografías preparadas.';
     }
 
     async function analyzeNotes() {
@@ -980,7 +1053,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const btn=document.getElementById('analyzeBtn'),status=document.getElementById('analyzeStatus');btn.disabled=true;btn.classList.add('opacity-60');status.textContent='Analizando las fotografías y preparando cuatro preguntas…';
       try{
         const {data:parsed,error}=await supabaseClient.functions.invoke('ai-study',{body:{action:'analyze',profile:currentUser,subject,notes:notesText,images:selectedFilesBase64.map(img=>({mimeType:img.mimeType,data:img.data}))}});
-        if(error)throw error;if(!parsed||!parsed.resumen||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)throw new Error('La IA no devolvió un resumen y cuatro preguntas válidas.');
+        if(error)throw new Error(await functionErrorMessage(error));if(!parsed||!parsed.resumen||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)throw new Error('La IA no devolvió un resumen y cuatro preguntas válidas.');
         displayResult(subject,parsed);saveToArchive(subject,parsed);status.textContent='¡Listo! Resumen y examen guardados en Camino al 10.';
       }catch(err){console.error(err);status.textContent='No se pudo analizar: '+(err.message||'comprueba la configuración de Supabase.');}
       finally{btn.disabled=false;btn.classList.remove('opacity-60');}
