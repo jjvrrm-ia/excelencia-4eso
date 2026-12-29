@@ -180,7 +180,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <span class="text-xs sm:text-sm text-slate-600">Sesión activa de: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
       </div>
       <span class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-        Versión <span id="appVersionBadge">3.7</span> · Espacio independiente por usuario
+        Versión <span id="appVersionBadge">3.8</span> · Espacio independiente por usuario
       </span>
     </div>
 
@@ -348,7 +348,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         </button>
       </div>
       <p class="text-sm text-slate-600 mb-4">
-        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.7</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
+        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.8</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
       </p>
       <div class="space-y-3">
         <button onclick="installApp()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
@@ -423,12 +423,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
-    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.7</span>
+    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.8</span>
   </footer>
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '3.7';
+    const APP_VERSION = '3.8';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
@@ -987,31 +987,45 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function optimizeNoteImage(file) {
       if (file.size > 12 * 1024 * 1024) throw new Error('Cada foto original debe ocupar menos de 12 MB.');
       if (!file.type.startsWith('image/')) throw new Error('El archivo seleccionado no es una imagen.');
-      if (!window.createImageBitmap) {
-        const dataUrl = await readBlobAsDataURL(file);
-        return { mimeType: file.type, data: dataUrl.split(',')[1], previewUrl: dataUrl };
+      let bitmap, release = () => {};
+      if (window.createImageBitmap) {
+        bitmap = await createImageBitmap(file);
+        release = () => bitmap.close?.();
+      } else {
+        const objectUrl = URL.createObjectURL(file);
+        release = () => URL.revokeObjectURL(objectUrl);
+        const image = new Image();
+        image.src = objectUrl;
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = () => reject(new Error('No se pudo abrir la fotografía.'));
+        });
+        bitmap = image;
       }
-      const bitmap = await createImageBitmap(file);
-      const maxSide = 1800;
-      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close?.();
-      let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
-      if (!blob) throw new Error('No se pudo preparar una fotografía.');
-      if (blob.size > 1800000) {
-        const smaller = document.createElement('canvas');
-        const factor = 1500 / Math.max(canvas.width, canvas.height);
-        smaller.width = Math.max(1, Math.round(canvas.width * Math.min(1, factor)));
-        smaller.height = Math.max(1, Math.round(canvas.height * Math.min(1, factor)));
-        smaller.getContext('2d').drawImage(canvas, 0, 0, smaller.width, smaller.height);
-        blob = await new Promise(resolve => smaller.toBlob(resolve, 'image/jpeg', 0.68));
+      try {
+        let maxSide = 1600;
+        let quality = 0.76;
+        let blob = null;
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext('2d');
+          if (!context) throw new Error('No se pudo preparar el espacio para la fotografía.');
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+          if (!blob) throw new Error('No se pudo comprimir la fotografía.');
+          if (blob.size <= 1050000) break;
+          maxSide = Math.round(maxSide * 0.84);
+          quality = Math.max(0.48, quality - 0.06);
+        }
+        if (!blob || blob.size > 1050000) throw new Error('Esta foto no se ha podido comprimir lo suficiente. Prueba con una imagen más pequeña.');
+        const dataUrl = await readBlobAsDataURL(blob);
+        return { mimeType: 'image/jpeg', data: dataUrl.split(',')[1], previewUrl: dataUrl };
+      } finally {
+        release();
       }
-      if (!blob || blob.size > 1800000) throw new Error('No se ha podido reducir la foto lo suficiente. Prueba con una imagen más pequeña.');
-      const dataUrl = await readBlobAsDataURL(blob);
-      return { mimeType: 'image/jpeg', data: dataUrl.split(',')[1], previewUrl: dataUrl };
     }
 
     async function addImageFiles(fileList) {
@@ -1026,7 +1040,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         try {
           const image = await optimizeNoteImage(file);
           const totalSize = selectedFilesBase64.reduce((sum, item) => sum + item.data.length, 0) + image.data.length;
-          if (totalSize > 18000000) {
+          if (totalSize > 15000000) {
             alert('El conjunto supera el límite seguro de tamaño. Reduce el número de fotos.');
             break;
           }
