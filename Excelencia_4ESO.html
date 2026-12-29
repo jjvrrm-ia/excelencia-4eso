@@ -68,8 +68,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Header -->
   <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 py-3.6 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3.6">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
         <div class="w-11 h-11 rounded-xl navy-gradient text-amber-300 flex items-center justify-center font-serif-title font-bold text-xl shadow-md border border-amber-400/30">
           10
         </div>
@@ -127,7 +127,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <i data-lucide="mic" class="w-4 h-4"></i>
         </button>
         <button id="geminiSearchBtn" type="button" onclick="runGeminiSearch()"
-          class="navy-gradient hover:opacity-95 text-white text-xs sm:text-sm font-semibold px-3.6 py-1.5 rounded-xl transition-all shrink-0">
+          class="navy-gradient hover:opacity-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-xl transition-all shrink-0">
           Buscar
         </button>
       </div>
@@ -136,19 +136,19 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
     <!-- Navigation Tabs -->
     <nav class="max-w-6xl mx-auto px-4 pb-2.5 flex gap-2 overflow-x-auto">
-      <button onclick="switchTab('hoy')" id="tab-hoy" class="tab-btn tab-active px-3.6 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-all">
+      <button onclick="switchTab('hoy')" id="tab-hoy" class="tab-btn tab-active px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-all">
         <i data-lucide="camera" class="w-4 h-4"></i> Hoy / Apuntes
       </button>
-      <button onclick="switchTab('horario')" id="tab-horario" class="tab-btn px-3.6 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
+      <button onclick="switchTab('horario')" id="tab-horario" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
         <i data-lucide="calendar-days" class="w-4 h-4"></i> Horario Semanal
       </button>
-      <button onclick="switchTab('examenes')" id="tab-examenes" class="tab-btn px-3.6 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
+      <button onclick="switchTab('examenes')" id="tab-examenes" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
         <i data-lucide="target" class="w-4 h-4"></i> Radar de Exámenes
       </button>
-      <button onclick="switchTab('archivo')" id="tab-archivo" class="tab-btn px-3.6 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
+      <button onclick="switchTab('archivo')" id="tab-archivo" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all">
         <i data-lucide="trophy" class="w-4 h-4"></i> Camino al 10
       </button>
-    <button onclick="switchTab('nube')" id="tab-nube" class="tab-btn px-3.6 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all"><i data-lucide="cloud" class="w-4 h-4"></i> Nube e IA</button>
+    <button onclick="switchTab('nube')" id="tab-nube" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all"><i data-lucide="cloud" class="w-4 h-4"></i> Nube e IA</button>
       </nav>
   </header>
 
@@ -192,7 +192,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
             <h2 class="font-serif-title text-xl font-bold text-[#0f2942]" id="todayTitle">Estudio de hoy</h2>
             <p class="text-sm text-slate-500">Sube fotos de tus apuntes y obtén un resumen de matrícula + 4 preguntas tipo examen.</p>
           </div>
-          <select id="dayOverride" onchange="renderTodaySubjects()" class="text-sm font-medium border border-slate-300 rounded-xl px-3.6 py-2 bg-slate-50 text-[#0f2942] outline-none focus:ring-2 focus:ring-[#0f2942]/20">
+          <select id="dayOverride" onchange="renderTodaySubjects()" class="text-sm font-medium border border-slate-300 rounded-xl px-3.5 py-2 bg-slate-50 text-[#0f2942] outline-none focus:ring-2 focus:ring-[#0f2942]/20">
             <option value="Lunes">Lunes</option>
             <option value="Martes">Martes</option>
             <option value="Miércoles">Miércoles</option>
@@ -204,7 +204,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <div class="grid md:grid-cols-2 gap-5">
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Asignatura</label>
-            <select id="subjectSelect" onchange="renderSubjectWorkspace()" class="w-full border border-slate-300 rounded-xl px-3.6 py-2.5 text-sm bg-white focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></select>
+            <select id="subjectSelect" onchange="renderSubjectWorkspace()" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></select>
           </div>
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Fotos de tus apuntes</label>
@@ -219,7 +219,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <div class="mt-5">
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">O escribe/pega apuntes (opcional)</label>
           <textarea id="notesText" rows="3" onpaste="handleNotesPaste(event)" placeholder="Escribe o pega texto. También puedes pegar aquí una imagen copiada (Ctrl+V)..."
-            class="w-full border border-slate-300 rounded-xl p-3.6 text-sm focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></textarea>
+            class="w-full border border-slate-300 rounded-xl p-3.5 text-sm focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942] outline-none"></textarea>
         </div>
 
         <div id="subjectWorkspace" class="mt-5 space-y-4"></div>
@@ -266,8 +266,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
             <p class="text-sm text-slate-500">Haz clic en cualquier casilla para cambiar la asignatura. Lunes y martes incluyen 7ª hora.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="alignProfileSchedules()" class="text-xs font-semibold px-3.6 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[#0f2942]">Alinear horarios de los 3 perfiles</button>
-            <button onclick="resetSchedule()" class="text-xs font-semibold px-3.6 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-[#0f2942]">Restaurar horario ejemplo</button>
+            <button onclick="alignProfileSchedules()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[#0f2942]">Alinear horarios de los 3 perfiles</button>
+            <button onclick="resetSchedule()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-[#0f2942]">Restaurar horario ejemplo</button>
           </div>
         </div>
 
@@ -313,7 +313,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <h2 class="font-serif-title text-xl font-bold text-[#0f2942]">Camino al 10 — <span id="archiveUserTitle">GEMA RECIO</span></h2>
           <p class="text-sm text-slate-500">Todos tus resúmenes y preguntas guardados en este dispositivo.</p>
         </div>
-        <button onclick="clearArchive()" class="text-xs text-rose-700 hover:bg-rose-50 px-3.6 py-2 rounded-xl border border-rose-200 font-semibold">
+        <button onclick="clearArchive()" class="text-xs text-rose-700 hover:bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-200 font-semibold">
           Borrar archivo
         </button>
       </div>
@@ -351,36 +351,36 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.6</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
       </p>
       <div class="space-y-3">
-        <button onclick="installApp()" class="w-full flex items-center justify-between p-3.6 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
+        <button onclick="installApp()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
           <span>
             <span class="block font-semibold text-sm text-[#0f2942]">1. Descargar / instalar EXCELENCIA</span>
             <span class="block text-xs text-slate-600 mt-1">Añade el icono a tu ordenador, tablet o móvil.</span>
           </span>
           <i data-lucide="download" class="w-5 h-5 text-amber-700 shrink-0"></i>
         </button>
-        <button onclick="downloadDataBackup()" class="w-full flex items-center justify-between p-3.6 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-left transition-colors">
+        <button onclick="downloadDataBackup()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-left transition-colors">
           <span><span class="block font-semibold text-sm text-[#0f2946]">3. Descargar copia de seguridad</span><span class="block text-xs text-slate-600 mt-1">Guarda horarios, exámenes y resúmenes de los tres perfiles.</span></span>
           <i data-lucide="shield-check" class="w-5 h-5 text-emerald-700 shrink-0"></i>
         </button>
-        <label class="w-full flex items-center justify-between p-3.6 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer">
+        <label class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer">
           <span><span class="block font-semibold text-sm text-[#0f2946]">4. Recuperar datos de una copia</span><span class="block text-xs text-slate-600 mt-1">Selecciona un archivo de copia de seguridad anterior.</span></span>
           <span class="text-xs font-semibold text-[#102b46]">Elegir archivo</span>
           <input type="file" accept="application/json,.json" class="hidden" onchange="restoreDataBackup(this.files[0]); this.value='';">
         </label>
-        <button id="checkUpdateBtn" onclick="checkForAppUpdates()" class="w-full flex items-center justify-between p-3.6 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-left transition-colors">
+        <button id="checkUpdateBtn" onclick="checkForAppUpdates()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-left transition-colors">
           <span>
             <span class="block font-semibold text-sm text-[#0f2942]">2. Buscar e instalar actualizaciones</span>
             <span class="block text-xs text-slate-600 mt-1">Comprueba si hemos publicado mejoras y activa la versión nueva.</span>
           </span>
           <i data-lucide="refresh-cw" class="w-5 h-5 text-indigo-700 shrink-0"></i>
         </button>
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.6">
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
           <p class="text-xs text-slate-700 font-semibold mb-1">¿Cómo instalar en iPhone o iPad?</p>
           <p class="text-xs text-slate-600">Abre la aplicación en Safari, pulsa Compartir y selecciona «Añadir a pantalla de inicio».</p>
           <p class="text-xs text-slate-700 font-semibold mt-3 mb-1">¿Y en Android?</p>
           <p class="text-xs text-slate-600">Abre la aplicación en Chrome y selecciona «Instalar aplicación» o «Añadir a pantalla de inicio».</p>
         </div>
-        <button onclick="openPreviousVersion()" class="w-full flex items-center justify-between p-3.6 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-left transition-colors">
+        <button onclick="openPreviousVersion()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-left transition-colors">
           <span><span class="block font-semibold text-sm text-[#0f2946]">5. Abrir VERSION ANTERIOR</span><span class="block text-xs text-slate-600 mt-1">Abre la copia anterior sin borrar los datos actuales.</span></span>
           <i data-lucide="history" class="w-5 h-5 text-slate-600 shrink-0"></i>
         </button>
@@ -413,7 +413,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <li>Pulsa en <b>Create API key</b> y copia la clave (empieza por <code>AIza...</code>).</li>
         <li>Pégala aquí abajo y pulsa <b>Guardar Clave</b>.</li>
       </ol>
-      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-xl px-3.6 py-2.5 text-sm mb-4 focus:ring-2 focus:ring-[#0f2942]/20 outline-none" />
+      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm mb-4 focus:ring-2 focus:ring-[#0f2942]/20 outline-none" />
       <div class="flex justify-end gap-2">
         <button onclick="closeApiKeyModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancelar</button>
         <button onclick="saveApiKey()" class="px-4 py-2 text-sm font-semibold navy-gradient hover:opacity-95 text-white rounded-xl">Guardar Clave</button>
@@ -960,7 +960,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
     function updateApiKeyButton(){const txt=document.getElementById('apiKeyBtnText');if(txt)txt.textContent='Nube e IA';}
 
-    // ======= FOTOS Y ANÁLISIS CON IA =======
     // ======= FOTOS Y ANÁLISIS CON IA =======
     async function previewPhotos(event) {
       await addImageFiles(event.target.files);
