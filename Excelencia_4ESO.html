@@ -59,6 +59,14 @@ header #userSelect{
 header #userSelect option{background:#39ff14;color:#102b46;font-weight:700}
 header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-offset:2px}
 
+
+    /* Modal de actualización: scroll propio y bloqueo del fondo */
+    body.update-modal-open{overflow:hidden!important}
+    #updateModal{overscroll-behavior:contain;touch-action:pan-y}
+    #updateModal>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    #updateAppBtn.update-available{background:linear-gradient(110deg,#ff1744,#ff6d00)!important;color:#fff!important;border:2px solid #fff!important;box-shadow:0 0 0 2px #ff1744,0 0 18px rgba(255,23,68,.65)!important;animation:excelenciaUpdatePulse 1.15s ease-in-out infinite}
+    #updateAppBtn.update-available span{font-weight:900}
+    @keyframes excelenciaUpdatePulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22);transform:translateY(-1px)}}
 </style>
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -180,7 +188,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <span class="text-xs sm:text-sm text-slate-600">Sesión activa de: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
       </div>
       <span class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-        Versión <span id="appVersionBadge">3.8</span> · Espacio independiente por usuario
+        Versión <span id="appVersionBadge">3.9</span> · Espacio independiente por usuario
       </span>
     </div>
 
@@ -336,10 +344,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 </main>
 
   <!-- MODAL: INSTALAR Y ACTUALIZAR APP -->
-  <div id="updateModal" class="fixed inset-0 bg-[#0f2942]/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+  <div id="updateModal" class="fixed inset-0 bg-[#0f2942]/70 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain p-5 sm:p-6 shadow-2xl border border-slate-200 my-auto">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="font-serif-title font-bold text-xl text-[#0f2942] flex items-center gap-2">
+        <h3 id="updateModalTitle" class="font-serif-title font-bold text-xl text-[#0f2942] flex items-center gap-2">
           <i data-lucide="smartphone" class="w-5 h-5 text-amber-600"></i>
           EXCELENCIA · Tu aplicación
         </h3>
@@ -348,12 +356,19 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         </button>
       </div>
       <p class="text-sm text-slate-600 mb-4">
-        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.8</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
+        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.9</span></strong>. Gestiona las actualizaciones y copias de seguridad de EXCELENCIA.
       </p>
       <div class="space-y-3">
+        <button id="checkUpdateBtn" onclick="checkForAppUpdates()" class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 border-rose-300 bg-rose-50 hover:bg-rose-100 text-left transition-colors">
+          <span>
+            <span class="block font-bold text-sm text-rose-900">1. Buscar e instalar actualizaciones</span>
+            <span class="block text-xs text-rose-800 mt-1">Comprueba si hay una versión nueva y actívala.</span>
+          </span>
+          <i data-lucide="refresh-cw" class="w-5 h-5 text-rose-700 shrink-0"></i>
+        </button>
         <button onclick="installApp()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
           <span>
-            <span class="block font-semibold text-sm text-[#0f2942]">1. Descargar / instalar EXCELENCIA</span>
+            <span class="block font-semibold text-sm text-[#0f2942]">2. Descargar / instalar EXCELENCIA</span>
             <span class="block text-xs text-slate-600 mt-1">Añade el icono a tu ordenador, tablet o móvil.</span>
           </span>
           <i data-lucide="download" class="w-5 h-5 text-amber-700 shrink-0"></i>
@@ -367,12 +382,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <span class="text-xs font-semibold text-[#102b46]">Elegir archivo</span>
           <input type="file" accept="application/json,.json" class="hidden" onchange="restoreDataBackup(this.files[0]); this.value='';">
         </label>
-        <button id="checkUpdateBtn" onclick="checkForAppUpdates()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-left transition-colors">
-          <span>
-            <span class="block font-semibold text-sm text-[#0f2942]">2. Buscar e instalar actualizaciones</span>
-            <span class="block text-xs text-slate-600 mt-1">Comprueba si hemos publicado mejoras y activa la versión nueva.</span>
-          </span>
-          <i data-lucide="refresh-cw" class="w-5 h-5 text-indigo-700 shrink-0"></i>
+        <button onclick="openPreviousVersion()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-left transition-colors">
+          <span><span class="block font-semibold text-sm text-[#0f2946]">5. Abrir VERSIÓN ANTERIOR</span><span class="block text-xs text-slate-600 mt-1">Abre la copia anterior sin borrar los datos actuales.</span></span>
+          <i data-lucide="history" class="w-5 h-5 text-slate-600 shrink-0"></i>
         </button>
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
           <p class="text-xs text-slate-700 font-semibold mb-1">¿Cómo instalar en iPhone o iPad?</p>
@@ -380,11 +392,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <p class="text-xs text-slate-700 font-semibold mt-3 mb-1">¿Y en Android?</p>
           <p class="text-xs text-slate-600">Abre la aplicación en Chrome y selecciona «Instalar aplicación» o «Añadir a pantalla de inicio».</p>
         </div>
-        <button onclick="openPreviousVersion()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-left transition-colors">
-          <span><span class="block font-semibold text-sm text-[#0f2946]">5. Abrir VERSION ANTERIOR</span><span class="block text-xs text-slate-600 mt-1">Abre la copia anterior sin borrar los datos actuales.</span></span>
-          <i data-lucide="history" class="w-5 h-5 text-slate-600 shrink-0"></i>
-        </button>
-        <p id="updateStatus" class="text-xs text-slate-600 min-h-5" role="status" aria-live="polite"></p>
+        <p id="updateStatus" class="text-sm text-slate-700 min-h-8 rounded-lg bg-slate-50 p-3" role="status" aria-live="polite">Comprobando si hay actualizaciones…</p>
         <button id="reloadUpdatedAppBtn" onclick="location.reload()" class="hidden w-full navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Abrir la versión actualizada</button>
       </div>
       <div class="flex justify-end mt-5">
@@ -423,12 +431,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
-    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.8</span>
+    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.9</span>
   </footer>
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '3.8';
+    const APP_VERSION = '3.9';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
@@ -825,15 +833,18 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const modal = document.getElementById('updateModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      document.getElementById('updateStatus').textContent = '';
+      document.body.classList.add('update-modal-open');
+      document.getElementById('updateStatus').textContent = 'Comprobando si hay una versión nueva…';
       document.getElementById('reloadUpdatedAppBtn').classList.add('hidden');
       lucide.createIcons();
+      checkPublishedVersion({ silent: true });
     }
 
     function closeUpdateModal() {
       const modal = document.getElementById('updateModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      document.body.classList.remove('update-modal-open');
     }
 
     function refreshInstallButton() {
@@ -885,57 +896,94 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if (status) status.textContent = '¡EXCELENCIA se ha instalado correctamente!';
     });
 
+    let publishedVersionCheckedAt = 0;
+    async function checkPublishedVersion({ silent = false } = {}) {
+      const status = document.getElementById('updateStatus');
+      const button = document.getElementById('updateAppBtn');
+      try {
+        const response = await fetch('./version.json?check=' + Date.now(), { cache: 'no-store' });
+        if (!response.ok) throw new Error('No se pudo consultar el número de versión publicado.');
+        const info = await response.json();
+        const latest = String(info.version || '').trim();
+        const currentParts = APP_VERSION.split('.').map(Number);
+        const latestParts = latest.split('.').map(Number);
+        const newer = latestParts.length && latestParts.some((part, index) =>
+          part > (currentParts[index] || 0) && latestParts.slice(0, index).every((v, j) => v === (currentParts[j] || 0))
+        );
+        publishedVersionCheckedAt = Date.now();
+        if (newer) {
+          button?.classList.add('update-available');
+          const label = button?.querySelector('span');
+          if (label) label.textContent = '¡ACTUALIZACIÓN DISPONIBLE!';
+          if (button) button.setAttribute('aria-label', 'Hay una actualización disponible para EXCELENCIA');
+          if (status) status.textContent = '¡Hay una nueva versión disponible: v' + latest + '! Pulsa «Buscar e instalar actualizaciones».';
+        } else {
+          button?.classList.remove('update-available');
+          const label = button?.querySelector('span');
+          if (label) label.textContent = 'Actualizar app';
+          if (button) button.removeAttribute('aria-label');
+          if (status && !silent) status.textContent = 'EXCELENCIA está actualizada (v' + APP_VERSION + ').';
+        }
+        return { newer: !!newer, latest };
+      } catch (error) {
+        if (status && !silent) status.textContent = 'No se pudo consultar la versión publicada. Puedes intentar la comprobación del navegador.';
+        return { newer: false, error };
+      }
+    }
+
     async function checkForAppUpdates() {
       const status = document.getElementById('updateStatus');
       const button = document.getElementById('checkUpdateBtn');
       const reloadButton = document.getElementById('reloadUpdatedAppBtn');
-      status.textContent = 'Buscando actualizaciones...';
+      if (button) { button.disabled = true; button.classList.add('opacity-60'); }
       reloadButton.classList.add('hidden');
-      if (button) button.disabled = true;
+      status.textContent = '1/2 · Consultando la versión publicada…';
       try {
+        const published = await checkPublishedVersion({ silent: true });
         if (!('serviceWorker' in navigator)) {
-          status.textContent = 'Este navegador no permite actualizaciones automáticas. Cierra y vuelve a abrir la página oficial.';
+          status.textContent = published.newer
+            ? 'Hay una versión nueva (v' + published.latest + '). Recarga la página oficial para instalarla.'
+            : 'Este navegador no permite actualizaciones automáticas. Recarga la página oficial para comprobar cambios.';
+          reloadButton.classList.remove('hidden');
           return;
         }
-        const registration = appServiceWorkerRegistration || await navigator.serviceWorker.getRegistration('./');
-        if (!registration) {
-          status.textContent = 'No se ha encontrado la instalación web. Comprueba tu conexión y vuelve a cargar la página oficial.';
-          return;
-        }
+        status.textContent = '2/2 · Buscando e instalando la actualización del navegador…';
+        let registration = appServiceWorkerRegistration || await navigator.serviceWorker.getRegistration('./');
+        if (!registration) registration = await navigator.serviceWorker.register('./sw.js');
         appServiceWorkerRegistration = registration;
         manualUpdateRequested = true;
         await registration.update();
-        if (registration.installing) {
-          status.textContent = 'Nueva versión encontrada. Instalando mejoras...';
-          await new Promise(resolve => {
-            const worker = registration.installing;
-            if (!worker) return resolve();
-            const finish = () => {
-              if (worker.state === 'installed' || worker.state === 'activated' || worker.state === 'redundant') {
-                worker.removeEventListener('statechange', finish);
-                resolve();
-              }
-            };
-            worker.addEventListener('statechange', finish);
-            finish();
-            setTimeout(resolve, 12000);
-          });
-        }
+        const waitForWorker = worker => new Promise(resolve => {
+          if (!worker) return resolve('none');
+          if (worker.state === 'installed' || worker.state === 'activated') return resolve(worker.state);
+          const timeout = setTimeout(() => resolve(worker.state), 20000);
+          const onState = () => {
+            if (worker.state === 'installed' || worker.state === 'activated' || worker.state === 'redundant') {
+              clearTimeout(timeout);
+              worker.removeEventListener('statechange', onState);
+              resolve(worker.state);
+            }
+          };
+          worker.addEventListener('statechange', onState);
+        });
+        if (registration.installing) await waitForWorker(registration.installing);
         if (registration.waiting) {
           registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+          status.textContent = 'Nueva versión instalada. Activando…';
+          await new Promise(resolve => setTimeout(resolve, 900));
         }
-        status.textContent = 'Comprobación terminada. Si había una versión nueva, se está activando. Tus datos guardados no se eliminan.';
-        reloadButton.classList.remove('hidden');
-        setTimeout(() => {
-          if (manualUpdateRequested) {
-            status.textContent = 'Si la aplicación no se ha recargado automáticamente, pulsa «Abrir la versión actualizada».';
-          }
-        }, 1800);
+        if (published.newer) {
+          status.textContent = 'Se ha encontrado la versión v' + published.latest + '. Si no se ha recargado automáticamente, pulsa «Abrir la versión actualizada».';
+          reloadButton.classList.remove('hidden');
+        } else {
+          status.textContent = 'Comprobación terminada: no hay una versión posterior a v' + APP_VERSION + '. EXCELENCIA está actualizada.';
+          manualUpdateRequested = false;
+        }
       } catch (error) {
-        status.textContent = 'No se pudo comprobar la actualización. Comprueba tu conexión e inténtalo de nuevo.';
         manualUpdateRequested = false;
+        status.textContent = 'No se pudo completar la comprobación: ' + (error?.message || 'comprueba la conexión y vuelve a intentarlo.');
       } finally {
-        if (button) button.disabled = false;
+        if (button) { button.disabled = false; button.classList.remove('opacity-60'); }
       }
     }
 
