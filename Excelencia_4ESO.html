@@ -177,7 +177,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <span class="text-xs sm:text-sm text-slate-600">Sesión activa de: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
       </div>
       <span class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-        Versión <span id="appVersionBadge">3.3</span> · Espacio independiente por usuario
+        Versión <span id="appVersionBadge">3.4</span> · Espacio independiente por usuario
       </span>
     </div>
 
@@ -344,7 +344,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         </button>
       </div>
       <p class="text-sm text-slate-600 mb-4">
-        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.3</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
+        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.4</span></strong>. Instala EXCELENCIA en tu dispositivo y comprueba aquí las nuevas versiones.
       </p>
       <div class="space-y-3">
         <button onclick="installApp()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-colors">
@@ -419,12 +419,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
-    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.3</span>
+    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.4</span>
   </footer>
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '3.3';
+    const APP_VERSION = '3.4';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
@@ -652,6 +652,43 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         : `<h3 class="font-bold text-amber-900 mb-2">PLUS++ · ${escapeHtml(subject)}</h3><p>Ampliación, razonamiento avanzado, aplicaciones científicas, conexiones entre materias y retos de dificultad alta para profundizar.</p>${list.length ? '<ul class="list-disc pl-5 mt-3">'+list.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')+'</ul>' : '<p class="mt-3 text-xs text-slate-500">Genera la previsión para guardar aquí los retos PLUS++ de esta asignatura.</p>'}`;
     }
 
+    function parsePreviewPayload(raw) {
+      const text = String(raw || '').trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\x60{3}$/i, '').trim();
+      const tryParse = candidate => {
+        try {
+          const value = JSON.parse(candidate);
+          if (value && typeof value === 'object' && typeof value.answer === 'string' && !value.forecast) {
+            return parsePreviewPayload(value.answer);
+          }
+          return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+        } catch (_) { return null; }
+      };
+      const direct = tryParse(text);
+      if (direct) return direct;
+      let start = -1, depth = 0, inString = false, escaped = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (start < 0) {
+          if (ch === '{') { start = i; depth = 1; }
+          continue;
+        }
+        if (inString) {
+          if (escaped) escaped = false;
+          else if (ch === '\\') escaped = true;
+          else if (ch === '"') inString = false;
+          continue;
+        }
+        if (ch === '"') inString = true;
+        else if (ch === '{') depth++;
+        else if (ch === '}' && --depth === 0) {
+          const extracted = tryParse(text.slice(start, i + 1));
+          if (extracted) return extracted;
+          start = -1;
+        }
+      }
+      return null;
+    }
+
     async function generateSubjectPreview() {
       const subject = document.getElementById('subjectSelect').value;
       const period = document.getElementById('previewPeriod').value;
@@ -669,9 +706,20 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         const request = 'Prepara una previsión orientativa para la asignatura "' + subject + '" en 4.º ESO de la Comunidad de Madrid para ' + (period === 'quincena' ? 'las próximas dos semanas' : 'la próxima semana') + '. Devuelve SOLO un objeto JSON válido con las propiedades forecast (texto), sourceLevel (usa "Previsión probable basada en apuntes previos" o "Previsión curricular; confirmar con el profesor"), prerequisites (lista), essential (lista de aprendizajes imprescindibles), plus (lista de ampliaciones PLUS++), plan (lista de pasos de estudio). Basa la priorización en competencias específicas, criterios de evaluación y saberes básicos de 4.º ESO. No inventes una lista oficial de imprescindibles ni afirmes conocer la programación real del profesor. Si los apuntes no permiten anticipar el siguiente tema, dilo expresamente como previsión curricular. Resúmenes previos: ' + JSON.stringify(previous).slice(0, 7000);
         const { data, error } = await supabaseClient.functions.invoke('ai-study', { body: { action: 'search', profile: currentUser, query: request } });
         if (error) throw error;
-        let answer = String(data?.answer || '').replace(/^\`\`\`json\s*/i, '').replace(/\`\`\`$/i, '').trim();
-        const parsed = JSON.parse(answer);
-        if (!parsed || !parsed.forecast || !Array.isArray(parsed.essential) || !Array.isArray(parsed.plus)) throw new Error('La previsión recibida no tiene el formato esperado.');
+        let answer = String(data?.answer || '').replace(/^\x60{3}json\s*/i, '').replace(/\x60{3}$/i, '').trim();
+        const parsed = parsePreviewPayload(answer);
+        if (!parsed) {
+          result.innerHTML = '<div><b>Respuesta orientativa de la IA:</b><p class="mt-2 whitespace-pre-line">' + escapeHtml(answer || 'La IA no ha devuelto contenido.') + '</p></div><p class="text-xs text-slate-500">La respuesta ha llegado en texto libre, no en el formato estructurado. Puedes utilizar esta orientación, pero todavía no se han generado las listas IMPRESCINDIBLE y PLUS++.</p>';
+          result.classList.remove('hidden');
+          status.textContent = 'La IA respondió en texto libre. No se ha perdido ningún dato; vuelve a intentarlo más tarde para obtener las listas estructuradas.';
+          return;
+        }
+        if (!parsed.forecast || !Array.isArray(parsed.essential) || !Array.isArray(parsed.plus)) {
+          result.innerHTML = '<div><b>Respuesta de la IA:</b><p class="mt-2 whitespace-pre-line">' + escapeHtml(answer) + '</p></div><p class="text-xs text-slate-500">La respuesta no contiene todos los apartados necesarios para crear las listas de estudio.</p>';
+          result.classList.remove('hidden');
+          status.textContent = 'La IA ha respondido, pero faltan apartados. Inténtalo de nuevo más tarde.';
+          return;
+        }
         const safeList = value => Array.isArray(value) ? value.map(x => String(x)) : [];
         const prerequisites = safeList(parsed.prerequisites), essential = safeList(parsed.essential), plus = safeList(parsed.plus), plan = safeList(parsed.plan);
         result.innerHTML = `
