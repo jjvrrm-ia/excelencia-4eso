@@ -157,29 +157,10 @@ async function loadOfficialSources(subject){
  const terms=getSubjectTerms(subject);
  const sources=[];
  const diagnostics=[];
- const normalizedSubject=normalizeSourceText(subject);
- // Extracto curricular revisado contra el texto oficial del BOCM 26/07/2022.
- // Es una referencia normativa estática, no una programación del IES ni una secuencia temporal.
- if(normalizedSubject.includes("fisica")&&normalizedSubject.includes("quimica")){
-  const curriculumText="Decreto 65/2022, de 20 de julio, Anexo II, Física y Química, 4.º ESO. Bloque A: investigación científica, medida y error, análisis de datos, magnitudes y ecuaciones dimensionales. Bloque B: sistemas materiales, gases y disoluciones; modelos atómicos; configuración electrónica y tabla periódica; enlace químico iónico, covalente y metálico; cantidad de sustancia, mol y concentración molar; nomenclatura inorgánica y orgánica. Bloque C: ajuste de ecuaciones, estequiometría, rendimiento y velocidad de reacción. Bloque D: movimiento rectilíneo y circular, fuerzas, gravitación y presión en fluidos. Bloque E: energía cinética y potencial, conservación de energía, trabajo, calor, potencia, ondas, luz y sonido.";
-  const normalizedCurriculum=normalizeSourceText(curriculumText);
-  const matchedTerms=terms.filter(term=>normalizedCurriculum.includes(normalizeSourceText(term)));
-  sources.push({
-   kind:"curriculum",
-   title:"BOCM — Decreto 65/2022: Física y Química, 4.º ESO",
-   url:"https://www.bocm.es/boletin/CM_Orden_BOCM/2022/07/26/BOCM-20220726-2.PDF",
-   checkedAt:"BOCM 26/07/2022",
-   matchedTerms,
-   text:curriculumText,
-   subjectMatch:true,
-   courseMatch:true,
-   verification:"Extracto curricular incorporado desde el BOCM; no es una programación del centro"
-  });
-  diagnostics.push({title:"BOCM — Decreto 65/2022: Física y Química, 4.º ESO",url:"https://www.bocm.es/boletin/CM_Orden_BOCM/2022/07/26/BOCM-20220726-2.PDF",status:"referencia_incorporada",detail:"Extracto curricular oficial incluido en el código; no se ha descargado ni analizado el PDF en esta petición."});
- }
  const targets=[
   {kind:"institute",title:"IES Los Castillos — web oficial",url:"https://site.educa.madrid.org/ies.loscastillos.alcorcon/"},
   {kind:"mediateca",title:"IES Los Castillos — Mediateca pública de EducaMadrid",url:"https://mediateca.educa.madrid.org/centro/ies.loscastillos.alcorcon/resumen"},
+  {kind:"curriculum",title:"Comunidad de Madrid — Decreto 65/2022, texto oficial",url:"https://www.bocm.es/eli/es-md/d/2022/07/20/65/con"},
   {kind:"curriculum",title:"Comunidad de Madrid — regulación oficial de la ESO",url:"https://www.comunidad.madrid/educacion/regulacion-educacion-secundaria-obligatoria"}
  ];
  const results=await Promise.all(targets.map(async source=>{
@@ -189,10 +170,10 @@ async function loadOfficialSources(subject){
    const contentType=response.headers.get("content-type")||"";
    if(!/html|text/i.test(contentType))return {source,status:"unsupported_content_type",detail:"Tipo de contenido no compatible: "+contentType};
    let text=await response.text();
-   text=text.replace(/<script[^>]*>[\\s\\S]*?<\\/script>/gi," ").replace(/<style[^>]*>[\\s\\S]*?<\\/style>/gi," ").replace(/<noscript[^>]*>[\\s\\S]*?<\\/noscript>/gi," ").replace(/<svg[^>]*>[\\s\\S]*?<\\/svg>/gi," ");
-   text=text.replace(/<(br|\\/p|\\/div|\\/li|\\/h[1-6]|\\/tr)[^>]*>/gi,"\\n").replace(/<[^>]+>/g," ");
-   text=text.replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n)));
-   text=text.replace(/[\\t\\r ]+/g," ").replace(/\\n\\s*/g,"\\n").trim();
+   text=text.replace(/<script[^>]*>[\s\S]*?<\/script>/gi," ").replace(/<style[^>]*>[\s\S]*?<\/style>/gi," ").replace(/<noscript[^>]*>[\s\S]*?<\/noscript>/gi," ").replace(/<svg[^>]*>[\s\S]*?<\/svg>/gi," ");
+   text=text.replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr)[^>]*>/gi,"\n").replace(/<[^>]+>/g," ");
+   text=text.replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n)));
+   text=text.replace(/[\t\r ]+/g," ").replace(/\n\s*/g,"\n").trim();
    if(!text)return {source,status:"empty_content",detail:"La página no contiene texto extraíble."};
    const normalized=normalizeSourceText(text);
    const matchedTerms=terms.filter(term=>normalized.includes(normalizeSourceText(term)));
@@ -201,15 +182,16 @@ async function loadOfficialSources(subject){
    for(const term of matchedTerms.slice(0,6)){
     const needle=normalizeSourceText(term);let pos=0,count=0;
     while((pos=normalized.indexOf(needle,pos))>=0&&count<3){
-     matches.push(normalized.slice(Math.max(0,pos-350),Math.min(normalized.length,pos+900)));
+     matches.push(normalized.slice(Math.max(0,pos-700),Math.min(normalized.length,pos+1600)));
      pos+=needle.length;count++;
     }
    }
-   const selected=[...new Set(matches)].join("\\n…\\n").slice(0,6500);
+   const selected=[...new Set(matches)].join("\n…\n").slice(0,6500);
    if(!selected)return {source,status:"empty_match",detail:"Se encontraron términos, pero no se pudo extraer un fragmento útil."};
-   const courseMatch=/(4[ºo]\\s*eso|cuarto curso)/i.test(selected);
-   const record={kind:source.kind,title:source.title,url:source.url,checkedAt:new Date().toISOString(),matchedTerms,text:selected,subjectMatch:true,courseMatch,verification:"Página oficial recuperada en directo"};
-   return {source,status:"recovered",detail:"Coincidencias: "+matchedTerms.join(", "),record};
+   const subjectMatch=matchedTerms.some(term=>normalizeSourceText(term)==="fisica y quimica"||normalizeSourceText(term)==="lengua castellana y literatura"||normalizeSourceText(term)==="geografia e historia"||normalizeSourceText(term)==="biologia y geologia"||normalizeSourceText(term)==="educacion fisica"||normalizeSourceText(term)==="matematicas b"||normalizeSourceText(term)==="lengua extranjera ingles"||normalizeSourceText(term)==="english language");
+   const courseMatch=/(4[ºo]\s*eso|cuarto curso)/i.test(selected);
+   const record={kind:source.kind,title:source.title,url:source.url,checkedAt:new Date().toISOString(),matchedTerms,text:selected,subjectMatch,courseMatch,verification:"Página oficial recuperada en directo"};
+   return {source,status:"recovered",detail:"Coincidencias: "+matchedTerms.join(", ")+(courseMatch?"; curso 4.º ESO detectado en el fragmento":"; curso 4.º ESO no detectado en el fragmento"),record};
   }catch(error){
    return {source,status:"fetch_error",detail:String(error?.message||error).slice(0,180)};
   }
