@@ -22,7 +22,7 @@ Deno.serve(async req=>{
   const body=await req.json(),action=String(body.action||"analyze"),profile=String(body.profile||"");
   if(!profiles.has(profile))return reply({error:"Perfil no válido."},400);
 
-  let prompt="",images=[];
+  let prompt="",images=[],officialSources=[];
   if(action==="search"){
    const query=String(body.query||"").trim().slice(0,5000);
    if(!query)return reply({error:"Escribe una consulta."},400);
@@ -32,7 +32,7 @@ Deno.serve(async req=>{
    const period=String(body.period||"semana")==="quincena"?"las próximas dos semanas":"la próxima semana";
    const previous=Array.isArray(body.previous)?body.previous.slice(0,5):[];
    if(!subject)return reply({error:"Indica la asignatura para preparar la previsión."},400);
-   const officialSources=await loadOfficialSources(subject);
+   officialSources=await loadOfficialSources(subject);
    const sourceText=officialSources.map((s,i)=>"FUENTE "+(i+1)+" — "+s.title+"\nURL: "+s.url+"\nConsultada: "+s.checkedAt+"\nContenido recuperado: "+s.text).join("\n\n").slice(0,18000);
    prompt="Eres un orientador académico riguroso para 4.º ESO en el IES Los Castillos de Alcorcón. Prepara una previsión de estudio para "+subject+" para "+period+". Usa los apuntes previos y, cuando estén disponibles, las fuentes oficiales recuperadas que se incluyen más abajo. Distingue siempre: (1) confirmado por el profesor solo si aparece expresamente en los apuntes, exámenes o instrucciones aportados; (2) publicado por el instituto si consta en una fuente del centro; (3) previsión curricular si procede del currículo oficial. Nunca inventes una programación docente, una secuencia temporal ni un próximo tema. El currículo oficial orienta aprendizajes, pero no confirma qué impartirá el profesor la semana siguiente. IMPRESCINDIBLE debe contener aprendizajes fundamentales respaldados por los apuntes y/o criterios y saberes curriculares. PLUS++ debe contener ampliaciones y retos relacionados, claramente identificados como ampliación, no como exigencia oficial. Si las fuentes no contienen información específica de la asignatura, dilo expresamente y no finjas haberla consultado. Devuelve exclusivamente JSON válido con estas propiedades: forecast (texto breve), sourceLevel (una de: Confirmado por el profesor; Publicado por el instituto; Previsión curricular; Información insuficiente), prerequisites (lista de textos), essential (lista de textos), plus (lista de textos), plan (lista de textos). Incluye en forecast las limitaciones y el grado de certeza. No incluyas una propiedad sources: la función añadirá las fuentes verificadas.\nAPUNTES Y RESÚMENES PREVIOS: "+JSON.stringify(previous).slice(0,7000)+"\nFUENTES OFICIALES RECUPERADAS: "+(sourceText||"No se pudo recuperar contenido de las fuentes oficiales en esta consulta. No afirmes que las has consultado.");
   }else if(action==="analyze"){
