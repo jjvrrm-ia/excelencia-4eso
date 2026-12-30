@@ -1,0 +1,26 @@
+name: Validate forecast Edge Function
+
+on:
+  push:
+    branches:
+      - fix/forecast-curriculum-extract
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    name: Type-check forecast Edge Function
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check TypeScript and imports
+        run: deno check --no-lock supabase/functions/ai-study/index.ts
