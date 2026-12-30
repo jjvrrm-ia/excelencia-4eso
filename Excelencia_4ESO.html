@@ -731,7 +731,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       result.classList.add('hidden');
       try {
         const previous = archive.filter(item => item.subject === subject).slice(0, 5).map(item => ({ date: item.date, resumen: item.resumen }));
-        const { data, error } = await supabaseClient.functions.invoke('ai-study', { body: { action: 'forecast', profile: currentUser, subject, period, previous } });
+        const today = new Date().toISOString().slice(0, 10);
+        const upcomingExams = exams.filter(item => item.subject === subject && item.date >= today).slice(0, 6).map(item => ({ topic: item.topic, date: item.date }));
+        const { data, error } = await supabaseClient.functions.invoke('ai-study', { body: { action: 'forecast', profile: currentUser, subject, period, previous, upcomingExams } });
         if (error) throw error;
         let answer = JSON.stringify(data || {});
         let parsed = data;
