@@ -113,9 +113,9 @@ Deno.serve(async req=>{
    if(typeof parsed.forecast!=="string"||!parsed.forecast.trim()||lists.some(key=>!Array.isArray(parsed[key])))return reply({error:"La previsión no ha devuelto todas las listas estructuradas. Inténtalo de nuevo."},502);
    for(const key of lists)parsed[key]=parsed[key].slice(0,12).map(item=>String(item).slice(0,700));
    // La certeza se asigna en el servidor a partir de la procedencia verificada; nunca de una etiqueta generada por el modelo.
-   const hasInstituteEvidence=officialSources.some(source=>source.kind==="institute"||source.kind==="mediateca");
    const hasCurriculumEvidence=officialSources.some(source=>source.kind==="curriculum");
-   parsed.sourceLevel=hasInstituteEvidence?"Publicado por el instituto":hasCurriculumEvidence?"Previsión curricular":"Información insuficiente";
+   // La web general del centro o su Mediateca no prueban una programación de materia. Hasta disponer de una programación/guía identificable, no se etiqueta como publicación del instituto ni como confirmación docente.
+   parsed.sourceLevel=hasCurriculumEvidence?"Previsión curricular":"Información insuficiente";
    parsed.sources=officialSources.map(({title,url,checkedAt,kind,matchedTerms})=>({title,url,checkedAt,kind,matchedTerms}));
    parsed.sourcesStatus=officialSources.length?"Se han recuperado fuentes con contenido relacionado con la asignatura":"No se ha encontrado contenido oficial pertinente; no se presenta la previsión como confirmada";
    parsed.sourcesStatus=officialSources.length?"Fuentes oficiales consultadas":"No se pudieron recuperar fuentes oficiales; previsión basada en el contexto aportado y el currículo general";
