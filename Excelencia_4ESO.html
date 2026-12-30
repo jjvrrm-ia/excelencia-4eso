@@ -747,12 +747,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           status.textContent = 'La respuesta no superó la validación. Se muestra el contenido original sin clasificarlo ni guardarlo como previsión.';
           return;
         }
-        if (!hasPreviewStructure(parsed)) {
-          result.innerHTML = '<div><b>Respuesta orientativa de la IA:</b><p class="mt-2 whitespace-pre-line">' + escapeHtml(answer || 'La IA no ha devuelto contenido.') + '</p></div><p class="text-xs text-slate-500">La IA respondió en texto libre. Se ha conservado la orientación original; puedes volver a intentarlo más tarde para generar las listas estructuradas.</p>';
-          result.classList.remove('hidden');
-          status.textContent = 'La IA respondió en texto libre. Se ha conservado la respuesta original; no se ha perdido ningún dato.';
-          return;
-        }
         const safeList = value => Array.isArray(value) ? value.map(x => String(x)) : [];
         const prerequisites = safeList(parsed.prerequisites), essential = safeList(parsed.essential), plus = safeList(parsed.plus), plan = safeList(parsed.plan);
         result.innerHTML = `
@@ -776,7 +770,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         result.classList.remove('hidden');
         const previewKey = 'eso_learning_previews_' + currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_');
         let savedPreviews = {}; try { savedPreviews = JSON.parse(localStorage.getItem(previewKey) || '{}'); } catch (_) {}
-        savedPreviews[subject + '|' + period] = { forecast: parsed.forecast, sourceLevel: parsed.sourceLevel || 'Información insuficiente', prerequisites, essential, plus, plan, sources: Array.isArray(parsed.sources) ? parsed.sources : [], generatedAt: new Date().toISOString() };
+        savedPreviews[subject + '|' + period] = { forecast: parsed.forecast, sourceLevel: parsed.sourceLevel || 'Información insuficiente', prerequisites, essential, plus, plan, sources: Array.isArray(parsed.sources) ? parsed.sources : [], sourceDiagnostics: Array.isArray(parsed.sourceDiagnostics) ? parsed.sourceDiagnostics : [], sourcesStatus: parsed.sourcesStatus || '', generatedAt: new Date().toISOString() };
         localStorage.setItem(previewKey, JSON.stringify(savedPreviews));
         status.textContent = 'Previsión generada y guardada en este dispositivo. Contrástala con lo que indique el profesor.';
       } catch (error) {
