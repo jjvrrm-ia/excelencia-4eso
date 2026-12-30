@@ -178,7 +178,7 @@ async function loadOfficialSources(subject){
    for(const term of matchedTerms.slice(0,6)){
     const needle=normalizeSourceText(term);let pos=0,count=0;
     while((pos=normalized.indexOf(needle,pos))>=0&&count<3){
-     matches.push(text.slice(Math.max(0,pos-350),Math.min(text.length,pos+900)));
+     matches.push(normalized.slice(Math.max(0,pos-350),Math.min(normalized.length,pos+900)));
      pos+=needle.length;count++;
     }
    }
