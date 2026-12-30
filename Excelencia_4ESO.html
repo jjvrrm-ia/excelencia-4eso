@@ -757,7 +757,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         const prerequisites = safeList(parsed.prerequisites), essential = safeList(parsed.essential), plus = safeList(parsed.plus), plan = safeList(parsed.plan);
         result.innerHTML = `
           <div><b>Previsión:</b> ${escapeHtml(parsed.forecast)}</div>
-          <div><b>Tipo de previsión:</b> ${escapeHtml(parsed.sourceLevel || 'Previsión curricular')}</div>
+          <div><b>Tipo de previsión:</b> ${escapeHtml(parsed.sourceLevel || 'Información insuficiente')}</div>
           <div><b>Conviene repasar:</b><ul class="list-disc pl-5 mt-1">${prerequisites.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>
           <div><b>IMPRESCINDIBLE:</b><ul class="list-disc pl-5 mt-1">${essential.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>
           <div><b>PLUS++:</b><ul class="list-disc pl-5 mt-1">${plus.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>
