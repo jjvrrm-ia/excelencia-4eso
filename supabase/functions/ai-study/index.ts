@@ -22,7 +22,7 @@ Deno.serve(async req=>{
   const body=await req.json(),action=String(body.action||"analyze"),profile=String(body.profile||"");
   if(!profiles.has(profile))return reply({error:"Perfil no válido."},400);
 
-  let prompt="",images=[],officialSources=[],sourceDiagnostics=[];
+  let prompt = "";\n  const images: any[] = [];\n  let officialSources: any[] = [];\n  let sourceDiagnostics: any[] = [];
   if(action==="search"){
    const query=String(body.query||"").trim().slice(0,5000);
    if(!query)return reply({error:"Escribe una consulta."},400);
@@ -58,7 +58,7 @@ Deno.serve(async req=>{
    prompt="Eres un profesor excelente para 4.º ESO del IES Los Castillos. Asignatura: "+subject+". "+(english?"Responde en inglés claro y apropiado para 4.º ESO.":"Responde en español de España, nivel 4.º ESO LOMLOE.")+" Analiza las fotos y el texto sin inventar contenido. Crea resumen organizado con ideas clave, definiciones, fórmulas o fechas, ejemplos y errores frecuentes. Genera exactamente cuatro preguntas basadas en los apuntes, de dificultad creciente (Básica, Media, Alta, Reto), cada una con respuesta modelo. Texto adicional: "+notes+" Devuelve JSON con formato exacto: {\"resumen\":\"...\",\"preguntas\":[{\"pregunta\":\"...\",\"dificultad\":\"Básica\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Media\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Alta\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Reto\",\"rubrica\":\"...\"}]}";
   }else return reply({error:"Acción desconocida."},400);
 
-  const geminiModels=[];
+  const geminiModels: string[] = [];
   if(geminiKey){
    const primary=Deno.env.get("GEMINI_MODEL")||"gemini-3.5-flash-lite";
    const alternates=(Deno.env.get("GEMINI_FALLBACK_MODELS")||"gemini-3.1-flash-lite").split(",").map(x=>x.trim()).filter(Boolean);
@@ -73,7 +73,7 @@ Deno.serve(async req=>{
     try{
      const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(geminiKey),{
       method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({contents:[{parts:[{text:prompt},...images.map(img=>({inline_data:{mime_type:img.mimeType,data:img.data}}))]}],generationConfig:{responseMimeType:"application/json",temperature:0.35}}),
+      body:JSON.stringify({contents:[{parts:[{text:prompt},...images.map((img: any)=>({inline_data:{mime_type:img.mimeType,data:img.data}}))]}],generationConfig:{responseMimeType:"application/json",temperature:0.35}}),
       signal:AbortSignal.timeout(45000)
      });
      const result=await response.json().catch(()=>({}));
@@ -84,7 +84,7 @@ Deno.serve(async req=>{
       if(!retryableStatuses.has(response.status))break;
      }else{
       const candidate=result?.candidates?.[0];
-      raw=candidate?.content?.parts?.map(p=>p.text||"").join("").trim()||"";
+      raw=candidate?.content?.parts?.map((p: any)=>p.text||"").join("").trim()||"";
       if(raw)providerUsed="Gemini ("+model+")";
       else{
        const reason=candidate?.finishReason||result?.promptFeedback?.blockReason||"sin contenido";
@@ -94,7 +94,7 @@ Deno.serve(async req=>{
       }
      }
     }catch(error){
-     lastFailure="Gemini "+model+": "+String(error?.message||error).slice(0,180);
+     lastFailure="Gemini "+model+": "+String(error instanceof Error ? error.message : error).slice(0,180);
      console.error(lastFailure);
     }
     if(!raw&&attempt<attempts-1)await delay(800*(2**attempt));
@@ -116,32 +116,32 @@ Deno.serve(async req=>{
   if(action==="forecast"){
    const lists=["prerequisites","essential","plus","plan"];
    if(typeof parsed.forecast!=="string"||!parsed.forecast.trim()||lists.some(key=>!Array.isArray(parsed[key])))return reply({error:"La previsión no ha devuelto todas las listas estructuradas. Inténtalo de nuevo."},502);
-   for(const key of lists)parsed[key]=parsed[key].slice(0,12).map(item=>String(item).slice(0,700));
+   for(const key of lists)parsed[key]=parsed[key].slice(0,12).map((item: unknown)=>String(item).slice(0,700));
    // La certeza se asigna en el servidor a partir de la procedencia verificada; nunca de una etiqueta generada por el modelo.
    const hasCurriculumEvidence=officialSources.some(source=>source.kind==="curriculum"&&source.subjectMatch===true&&source.courseMatch===true);
    // La web general del centro o su Mediateca no prueban una programación de materia. Hasta disponer de una programación/guía identificable, no se etiqueta como publicación del instituto ni como confirmación docente.
    parsed.sourceLevel=hasCurriculumEvidence?"Previsión curricular":"Información insuficiente";
-   parsed.sources=officialSources.map(({title,url,checkedAt,reviewedAt,publicationDate,kind,matchedTerms,subjectMatch,courseMatch,verification})=>({title,url,checkedAt,reviewedAt,publicationDate,kind,matchedTerms,subjectMatch,courseMatch,verification}));
+   parsed.sources=officialSources.map(source=>({title:source.title,url:source.url,checkedAt:"checkedAt" in source?source.checkedAt:undefined,reviewedAt:"reviewedAt" in source?source.reviewedAt:undefined,publicationDate:"publicationDate" in source?source.publicationDate:undefined,kind:source.kind,matchedTerms:source.matchedTerms,subjectMatch:source.subjectMatch,courseMatch:source.courseMatch,verification:source.verification}));
    parsed.sourceDiagnostics=sourceDiagnostics;
    parsed.sourcesStatus=officialSources.length?"Se han utilizado referencias oficiales pertinentes; consulta el estado de recuperación para distinguir extractos incorporados y páginas recuperadas en directo":"No se ha encontrado contenido oficial pertinente; no se presenta la previsión como confirmada";
    parsed.provider=providerUsed;
    return reply(parsed,200);
   }
   if(typeof parsed.resumen!=="string"||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)return reply({error:"La IA no ha devuelto cuatro preguntas válidas. Inténtalo de nuevo."},502);
-  parsed.preguntas=parsed.preguntas.map((q,i)=>({pregunta:String(q.pregunta||""),dificultad:String(q.dificultad||["Básica","Media","Alta","Reto"][i]),rubrica:String(q.rubrica||"")}));
+  parsed.preguntas=parsed.preguntas.map((q: any,i: number)=>({pregunta:String(q.pregunta||""),dificultad:String(q.dificultad||["Básica","Media","Alta","Reto"][i]),rubrica:String(q.rubrica||"")}));
   parsed.provider=providerUsed;
   return reply(parsed,200);
  }catch(e){
   console.error(e);
-  return reply({error:"No se pudo completar la petición: "+String(e?.message||e).slice(0,300)},500);
+  return reply({error:"No se pudo completar la petición: "+String(e instanceof Error ? e.message : e).slice(0,300)},500);
  }
 });
 
 
-function normalizeSourceText(value){
+function normalizeSourceText(value: unknown): string {
  return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");
 }
-function getSubjectTerms(subject){
+function getSubjectTerms(subject: string): string[] {
  const s=normalizeSourceText(subject);
  if(s.includes("educacion fisica"))return ["educacion fisica","actividad fisica","deporte","condicion fisica"];
  if(s.includes("fisica")||s.includes("quimica"))return ["fisica y quimica","reacciones quimicas","enlace quimico","formulacion inorganica","quimica organica","estequiometria"];
@@ -156,7 +156,7 @@ function getSubjectTerms(subject){
  if(s.includes("atencion educativa"))return ["atencion educativa","proyecto educativo","convivencia"];
  return s.split(/[^a-z0-9]+/).filter(word=>word.length>3);
 }
-async function loadOfficialSources(subject){
+async function loadOfficialSources(subject: string): Promise<{sources: any[]; diagnostics: any[]}> {
  const terms=getSubjectTerms(subject);
  const sources=[];
  const diagnostics=[];
@@ -196,7 +196,7 @@ async function loadOfficialSources(subject){
    const record={kind:source.kind,title:source.title,url:source.url,checkedAt:new Date().toISOString(),matchedTerms,text:selected,subjectMatch,courseMatch,verification:"Página oficial recuperada en directo"};
    return {source,status:"recovered",detail:"Coincidencias: "+matchedTerms.join(", ")+(courseMatch?"; curso 4.º ESO detectado en el fragmento":"; curso 4.º ESO no detectado en el fragmento"),record};
   }catch(error){
-   return {source,status:"fetch_error",detail:String(error?.message||error).slice(0,180)};
+   return {source,status:"fetch_error",detail:String(error instanceof Error ? error.message : error).slice(0,180)};
   }
  }));
  for(const result of results){
@@ -213,7 +213,7 @@ async function loadOfficialSources(subject){
  }
  return {sources,diagnostics};
 }
-function getCuratedCurriculumSource(subject){
+function getCuratedCurriculumSource(subject: string): any | null {
  const normalized=normalizeSourceText(subject);
  const isFyQ=normalized.includes("fisica y quimica")||normalized==="fisica-quimica"||normalized==="fyq";
  if(!isFyQ)return null;
@@ -232,5 +232,5 @@ function getCuratedCurriculumSource(subject){
   verification:"Extracto curricular revisado del documento oficial BOCM; no es una programación docente ni una secuencia temporal."
  };
 }
-function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
-function reply(data,status){return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
+function delay(ms: number): Promise<void> {return new Promise(resolve=>setTimeout(resolve,ms));}
+function reply(data: unknown,status: number): Response {return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
