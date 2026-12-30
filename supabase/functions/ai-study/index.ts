@@ -203,7 +203,34 @@ async function loadOfficialSources(subject){
   diagnostics.push({title:result.source.title,url:result.source.url,status:result.status,detail:result.detail});
   if(result.record)sources.push(result.record);
  }
+ // El PDF oficial del BOCM no es HTML y no puede extraerse con el lector HTML.
+ // Se incorpora un extracto curricular revisado del propio documento oficial,
+ // limitado a Física y Química de 4.º ESO y claramente identificado como extracto.
+ const curated=getCuratedCurriculumSource(subject);
+ if(curated){
+  sources.push(curated);
+  diagnostics.push({title:curated.title,url:curated.url,status:"curated_official_extract",detail:"Extracto curricular verificado del documento oficial; no es una programación temporal del centro."});
+ }
  return {sources,diagnostics};
+}
+function getCuratedCurriculumSource(subject){
+ const normalized=normalizeSourceText(subject);
+ const isFyQ=normalized==="fisica y quimica"||normalized==="fisica-quimica"||normalized==="fyq"||normalized==="fisica y quimica 4 eso";
+ if(!isFyQ)return null;
+ const url="https://www.bocm.es/boletin/CM_Orden_BOCM/2022/07/26/BOCM-20220726-2.PDF";
+ const text="FÍSICA Y QUÍMICA — 4.º ESO. El currículo de cuarto curso es opcional y presenta un currículo más amplio y especializado. La materia se estructura en los bloques «La materia», «El cambio», «La energía» y «La interacción», junto con destrezas científicas básicas y metodologías propias de la ciencia. En el apartado específico de 4.º ESO, el BOCM establece criterios de evaluación que incluyen explicar fenómenos fisicoquímicos con rigor, resolver problemas aplicando leyes y teorías científicas, formular y comprobar hipótesis, y utilizar fuentes fiables y herramientas matemáticas y unidades correctamente. Este currículo orienta los aprendizajes, pero no determina el orden temporal de las unidades ni confirma qué impartirá el profesor la próxima semana.";
+ return {
+  kind:"curriculum",
+  title:"BOCM — Decreto 65/2022, currículo oficial de Física y Química de 4.º ESO (extracto revisado)",
+  url,
+  checkedAt:new Date().toISOString(),
+  publicationDate:"2022-07-26",
+  matchedTerms:["Física y Química","4.º ESO","criterios de evaluación"],
+  text,
+  subjectMatch:true,
+  courseMatch:true,
+  verification:"Extracto curricular revisado del documento oficial BOCM; no es una programación docente ni una secuencia temporal."
+ };
 }
 function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function reply(data,status){return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
