@@ -22,7 +22,10 @@ Deno.serve(async req=>{
   const body=await req.json(),action=String(body.action||"analyze"),profile=String(body.profile||"");
   if(!profiles.has(profile))return reply({error:"Perfil no válido."},400);
 
-  let prompt = "";\n  const images: any[] = [];\n  let officialSources: any[] = [];\n  let sourceDiagnostics: any[] = [];
+  let prompt = "";
+  const images: any[] = [];
+  let officialSources: any[] = [];
+  let sourceDiagnostics: any[] = [];
   if(action==="search"){
    const query=String(body.query||"").trim().slice(0,5000);
    if(!query)return reply({error:"Escribe una consulta."},400);
