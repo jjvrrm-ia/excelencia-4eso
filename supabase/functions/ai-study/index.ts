@@ -23,7 +23,7 @@ Deno.serve(async req=>{
   if(!profiles.has(profile))return reply({error:"Perfil no válido."},400);
 
   let prompt = "";
-  const images: any[] = [];
+  let images: any[] = [];
   let officialSources: any[] = [];
   let sourceDiagnostics: any[] = [];
   if(action==="search"){
