@@ -27,6 +27,14 @@ Deno.serve(async req=>{
    const query=String(body.query||"").trim().slice(0,5000);
    if(!query)return reply({error:"Escribe una consulta."},400);
    prompt="Eres profesor de apoyo de 4.º ESO en España. Responde con rigor, claridad y ejemplos apropiados. Devuelve exclusivamente JSON con la propiedad answer como texto. Consulta: "+query;
+  }else if(action==="forecast"){
+   const subject=String(body.subject||"").trim().slice(0,100);
+   const period=String(body.period||"semana")==="quincena"?"las próximas dos semanas":"la próxima semana";
+   const previous=Array.isArray(body.previous)?body.previous.slice(0,5):[];
+   if(!subject)return reply({error:"Indica la asignatura para preparar la previsión."},400);
+   const officialSources=await loadOfficialSources(subject);
+   const sourceText=officialSources.map((s,i)=>"FUENTE "+(i+1)+" — "+s.title+"\nURL: "+s.url+"\nConsultada: "+s.checkedAt+"\nContenido recuperado: "+s.text).join("\n\n").slice(0,18000);
+   prompt="Eres un orientador académico riguroso para 4.º ESO en el IES Los Castillos de Alcorcón. Prepara una previsión de estudio para "+subject+" para "+period+". Usa los apuntes previos y, cuando estén disponibles, las fuentes oficiales recuperadas que se incluyen más abajo. Distingue siempre: (1) confirmado por el profesor solo si aparece expresamente en los apuntes, exámenes o instrucciones aportados; (2) publicado por el instituto si consta en una fuente del centro; (3) previsión curricular si procede del currículo oficial. Nunca inventes una programación docente, una secuencia temporal ni un próximo tema. El currículo oficial orienta aprendizajes, pero no confirma qué impartirá el profesor la semana siguiente. IMPRESCINDIBLE debe contener aprendizajes fundamentales respaldados por los apuntes y/o criterios y saberes curriculares. PLUS++ debe contener ampliaciones y retos relacionados, claramente identificados como ampliación, no como exigencia oficial. Si las fuentes no contienen información específica de la asignatura, dilo expresamente y no finjas haberla consultado. Devuelve exclusivamente JSON válido con estas propiedades: forecast (texto breve), sourceLevel (una de: Confirmado por el profesor; Publicado por el instituto; Previsión curricular; Información insuficiente), prerequisites (lista de textos), essential (lista de textos), plus (lista de textos), plan (lista de textos). Incluye en forecast las limitaciones y el grado de certeza. No incluyas una propiedad sources: la función añadirá las fuentes verificadas.\nAPUNTES Y RESÚMENES PREVIOS: "+JSON.stringify(previous).slice(0,7000)+"\nFUENTES OFICIALES RECUPERADAS: "+(sourceText||"No se pudo recuperar contenido de las fuentes oficiales en esta consulta. No afirmes que las has consultado.");
   }else if(action==="analyze"){
    const subject=String(body.subject||"").slice(0,100),notes=String(body.notes||"").slice(0,12000);
    images=Array.isArray(body.images)?body.images:[];
@@ -99,6 +107,16 @@ Deno.serve(async req=>{
    return reply({error:"El servicio de IA respondió, pero no generó el formato esperado. Inténtalo de nuevo."},502);
   }
   if(action==="search")return reply({answer:String(parsed.answer||raw),provider:providerUsed},200);
+  if(action==="forecast"){
+   const lists=["prerequisites","essential","plus","plan"];
+   if(typeof parsed.forecast!=="string"||!parsed.forecast.trim()||lists.some(key=>!Array.isArray(parsed[key])))return reply({error:"La previsión no ha devuelto todas las listas estructuradas. Inténtalo de nuevo."},502);
+   for(const key of lists)parsed[key]=parsed[key].slice(0,12).map(item=>String(item).slice(0,700));
+   parsed.sourceLevel=String(parsed.sourceLevel||"Previsión curricular");
+   parsed.sources=officialSources.map(({title,url,checkedAt})=>({title,url,checkedAt}));
+   parsed.sourcesStatus=officialSources.length?"Fuentes oficiales consultadas":"No se pudieron recuperar fuentes oficiales; previsión basada en el contexto aportado y el currículo general";
+   parsed.provider=providerUsed;
+   return reply(parsed,200);
+  }
   if(typeof parsed.resumen!=="string"||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)return reply({error:"La IA no ha devuelto cuatro preguntas válidas. Inténtalo de nuevo."},502);
   parsed.preguntas=parsed.preguntas.map((q,i)=>({pregunta:String(q.pregunta||""),dificultad:String(q.dificultad||["Básica","Media","Alta","Reto"][i]),rubrica:String(q.rubrica||"")}));
   parsed.provider=providerUsed;
@@ -109,5 +127,37 @@ Deno.serve(async req=>{
  }
 });
 
-function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+
+async function loadOfficialSources(subject){
+ const targets=[
+  {title:"IES Los Castillos — web oficial",url:"https://site.educa.madrid.org/ies.loscastillos.alcorcon/"},
+  {title:"IES Los Castillos — Mediateca pública de EducaMadrid",url:"https://mediateca.educa.madrid.org/centro/ies.loscastillos.alcorcon/resumen"},
+  {title:"Comunidad de Madrid — regulación oficial de la ESO",url:"https://www.comunidad.madrid/educacion/regulacion-educacion-secundaria-obligatoria"},
+  {title:"Decreto 65/2022 — currículo de ESO de la Comunidad de Madrid",url:"https://gestiona.comunidad.madrid/wleg_pub/servlet/Servidor?nmnorma=12793&opcion=VerHtml"}
+ ];
+ const results=await Promise.all(targets.map(async source=>{
+  try{
+   const response=await fetch(source.url,{headers:{"Accept":"text/html,application/xhtml+xml","User-Agent":"EXCELENCIA-4ESO educational source reader"},signal:AbortSignal.timeout(9000)});
+   if(!response.ok)return null;
+   const contentType=response.headers.get("content-type")||"";
+   if(!/html|text/i.test(contentType))return null;
+   let text=await response.text();
+   text=text.replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<style[\\s\\S]*?<\\/style>/gi," ").replace(/<noscript[\\s\\S]*?<\\/noscript>/gi," ").replace(/<svg[\\s\\S]*?<\\/svg>/gi," ");
+   text=text.replace(/<(br|\\/p|\\/div|\\/li|\\/h[1-6]|\\/tr)[^>]*>/gi,"\\n").replace(/<[^>]+>/g," ");
+   text=text.replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n)));
+   text=text.replace(/[\\t\\r ]+/g," ").replace(/\\n\\s*/g,"\\n").trim();
+   if(!text)return null;
+   const words=subject.toLocaleLowerCase("es").split(/[^a-záéíóúüñ0-9]+/).filter(w=>w.length>3);
+   let selected=text;
+   if(words.length){
+    const lower=text.toLocaleLowerCase("es"),matches=[];
+    for(const word of words){let pos=0,count=0;while((pos=lower.indexOf(word,pos))>=0&&count<8){matches.push(text.slice(Math.max(0,pos-450),Math.min(text.length,pos+1100)));pos+=word.length;count++;}}
+    if(matches.length)selected=[text.slice(0,1800),...matches].join("\\n").slice(0,6500);
+   }
+   return {title:source.title,url:source.url,checkedAt:new Date().toISOString(),text:selected.slice(0,6500)};
+  }catch(error){console.warn("Fuente oficial no disponible:",source.url,String(error?.message||error));return null;}
+ }));
+ return results.filter(Boolean);
+}
+\nfunction delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function reply(data,status){return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
