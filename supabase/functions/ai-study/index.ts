@@ -142,22 +142,23 @@ async function loadOfficialSources(subject){
    const contentType=response.headers.get("content-type")||"";
    if(!/html|text/i.test(contentType))return null;
    let text=await response.text();
-   text=text.replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<style[\\s\\S]*?<\\/style>/gi," ").replace(/<noscript[\\s\\S]*?<\\/noscript>/gi," ").replace(/<svg[\\s\\S]*?<\\/svg>/gi," ");
-   text=text.replace(/<(br|\\/p|\\/div|\\/li|\\/h[1-6]|\\/tr)[^>]*>/gi,"\\n").replace(/<[^>]+>/g," ");
-   text=text.replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n)));
-   text=text.replace(/[\\t\\r ]+/g," ").replace(/\\n\\s*/g,"\\n").trim();
+   text=text.replace(/<script[^>]*>[\s\S]*?<\/script>/gi," ").replace(/<style[^>]*>[\s\S]*?<\/style>/gi," ").replace(/<noscript[^>]*>[\s\S]*?<\/noscript>/gi," ").replace(/<svg[^>]*>[\s\S]*?<\/svg>/gi," ");
+   text=text.replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr)[^>]*>/gi,"\n").replace(/<[^>]+>/g," ");
+   text=text.replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n)));
+   text=text.replace(/[\t\r ]+/g," ").replace(/\n\s*/g,"\n").trim();
    if(!text)return null;
    const words=subject.toLocaleLowerCase("es").split(/[^a-záéíóúüñ0-9]+/).filter(w=>w.length>3);
-   let selected=text;
+   let selected=text.slice(0,1800);
    if(words.length){
     const lower=text.toLocaleLowerCase("es"),matches=[];
     for(const word of words){let pos=0,count=0;while((pos=lower.indexOf(word,pos))>=0&&count<8){matches.push(text.slice(Math.max(0,pos-450),Math.min(text.length,pos+1100)));pos+=word.length;count++;}}
-    if(matches.length)selected=[text.slice(0,1800),...matches].join("\\n").slice(0,6500);
+    if(matches.length)selected=[text.slice(0,1200),...matches].join("\n").slice(0,6500);
    }
    return {title:source.title,url:source.url,checkedAt:new Date().toISOString(),text:selected.slice(0,6500)};
   }catch(error){console.warn("Fuente oficial no disponible:",source.url,String(error?.message||error));return null;}
  }));
  return results.filter(Boolean);
 }
-\nfunction delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+
+function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function reply(data,status){return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
