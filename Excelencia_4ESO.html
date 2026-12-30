@@ -740,23 +740,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         let parsed = data;
         const hasPreviewStructure = value => Boolean(value && typeof value.forecast === 'string' && value.forecast.trim() && Array.isArray(value.essential) && Array.isArray(value.plus));
         if (!hasPreviewStructure(parsed)) {
-          // Recuperación limitada: convierte una respuesta libre en el esquema esperado.
-          // No sustituye ni borra la respuesta original si la conversión vuelve a fallar.
-          const originalAnswer = answer;
-          const repairRequest = 'Convierte el texto de orientación que aparece al final en un único objeto JSON válido, sin Markdown ni explicaciones fuera del JSON. Debe contener exactamente estas propiedades: forecast (texto), sourceLevel (texto), prerequisites (lista de textos), essential (lista de textos), plus (lista de textos), plan (lista de textos). Mantén las ideas del texto original, no inventes una programación confirmada del profesor y, si faltan datos, indícalo como previsión curricular. Texto que debes estructurar: ' + originalAnswer.slice(0, 3500);
-          try {
-            const { data: repairData, error: repairError } = await supabaseClient.functions.invoke('ai-study', { body: { action: 'search', profile: currentUser, query: repairRequest } });
-            if (!repairError) {
-              const repairedAnswer = String(repairData?.answer || '').trim();
-              const repaired = parsePreviewPayload(repairedAnswer);
-              if (hasPreviewStructure(repaired)) {
-                parsed = repaired;
-                answer = repairedAnswer;
-              }
-            }
-          } catch (repairError) {
-            console.warn('No se pudo estructurar la previsión en el segundo intento:', repairError);
-          }
+          // No pedir a otro modelo que reconstruya la previsión: podría inventar etiquetas de certeza o fuentes.
+          // Conservamos la respuesta original para revisarla sin presentarla como estructurada.
+          result.innerHTML = '<div><b>Respuesta recibida:</b><p class="mt-2 whitespace-pre-line">' + escapeHtml(answer || 'La IA no ha devuelto contenido.') + '</p></div><p class="text-xs text-amber-700">No se ha podido validar la estructura de esta previsión. No se guardará como previsión fiable; inténtalo de nuevo más tarde.</p>';
+          result.classList.remove('hidden');
+          status.textContent = 'La respuesta no superó la validación. Se muestra el contenido original sin clasificarlo ni guardarlo como previsión.';
+          return;
         }
         if (!hasPreviewStructure(parsed)) {
           result.innerHTML = '<div><b>Respuesta orientativa de la IA:</b><p class="mt-2 whitespace-pre-line">' + escapeHtml(answer || 'La IA no ha devuelto contenido.') + '</p></div><p class="text-xs text-slate-500">La IA respondió en texto libre. Se ha conservado la orientación original; puedes volver a intentarlo más tarde para generar las listas estructuradas.</p>';
@@ -774,7 +763,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <div><b>PLUS++:</b><ul class="list-disc pl-5 mt-1">${plus.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>
           <div><b>Plan recomendado:</b><ul class="list-disc pl-5 mt-1">${plan.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>`;
         if (Array.isArray(parsed.sources) && parsed.sources.length) {
-          result.innerHTML += '<div class="mt-3 border-t pt-3"><b>Fuentes oficiales consultadas:</b><ul class="list-disc pl-5 mt-1">' + parsed.sources.map(source => '<li><a class="underline text-blue-700" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(source.title) + '</a> <span class="text-xs text-slate-500">(consulta: ' + escapeHtml(source.checkedAt) + ')</span></li>').join('') + '</ul></div>';
+          result.innerHTML += '<div class="mt-3 border-t pt-3"><b>Fuentes oficiales con coincidencias temáticas:</b><ul class="list-disc pl-5 mt-1">' + parsed.sources.map(source => '<li><a class="underline text-blue-700" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(source.title) + '</a> <span class="text-xs text-slate-500">(consulta: ' + escapeHtml(source.checkedAt) + '; coincidencias: ' + escapeHtml((source.matchedTerms || []).join(", ")) + ')</span></li>').join('') + '</ul><p class="text-xs text-slate-500 mt-1">Una coincidencia temática no equivale a una programación del profesor ni confirma el próximo tema.</p></div>';
         } else {
           result.innerHTML += '<p class="mt-3 text-xs text-amber-700">No se pudo recuperar ninguna fuente oficial en esta consulta. La previsión no debe interpretarse como programación confirmada.</p>';
         }
