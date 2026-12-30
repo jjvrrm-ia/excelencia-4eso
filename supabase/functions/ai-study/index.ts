@@ -117,8 +117,7 @@ Deno.serve(async req=>{
    // La web general del centro o su Mediateca no prueban una programación de materia. Hasta disponer de una programación/guía identificable, no se etiqueta como publicación del instituto ni como confirmación docente.
    parsed.sourceLevel=hasCurriculumEvidence?"Previsión curricular":"Información insuficiente";
    parsed.sources=officialSources.map(({title,url,checkedAt,kind,matchedTerms})=>({title,url,checkedAt,kind,matchedTerms}));
-   parsed.sourcesStatus=officialSources.length?"Se han recuperado fuentes con contenido relacionado con la asignatura":"No se ha encontrado contenido oficial pertinente; no se presenta la previsión como confirmada";
-   parsed.sourcesStatus=officialSources.length?"Fuentes oficiales consultadas":"No se pudieron recuperar fuentes oficiales; previsión basada en el contexto aportado y el currículo general";
+   parsed.sourcesStatus=officialSources.length?"Se han recuperado fragmentos oficiales relacionados con la asignatura":"No se ha encontrado contenido oficial pertinente; no se presenta la previsión como confirmada";
    parsed.provider=providerUsed;
    return reply(parsed,200);
   }
@@ -138,11 +137,11 @@ function normalizeSourceText(value){
 }
 function getSubjectTerms(subject){
  const s=normalizeSourceText(subject);
- if(s.includes("fisica")||s.includes("quimica"))return ["fisica y quimica","fisica","quimica","reacciones quimicas","enlace quimico","formulacion"];
- if(s.includes("biologia")||s.includes("geologia"))return ["biologia y geologia","biologia","geologia","genetica","celula","ecosistemas"];
+ if(s.includes("fisica")||s.includes("quimica"))return ["fisica y quimica","reacciones quimicas","enlace quimico","formulacion inorganica","quimica organica","estequiometria"];
+ if(s.includes("biologia")||s.includes("geologia"))return ["biologia y geologia","genetica","celula","ecosistemas","tectonica","geologia"];
  if(s.includes("matematic"))return ["matematicas","matematicas b","algebra","funciones","geometria","estadistica"];
- if(s.includes("ingles b2")||s.includes("eoi"))return ["ingles b2","escuela oficial de idiomas","eoi","nivel b2","ingles"];
- if(s.includes("ingles"))return ["ingles","lengua extranjera","english"];
+ if(s.includes("ingles b2")||s.includes("eoi"))return ["ingles b2","escuela oficial de idiomas","nivel b2"];
+ if(s.includes("ingles"))return ["lengua extranjera ingles","lengua extranjera","english language"];
  if(s.includes("lengua"))return ["lengua castellana y literatura","lengua castellana","literatura","sintaxis","comentario de texto"];
  if(s.includes("geografia")||s.includes("historia"))return ["geografia e historia","geografia","historia","edad contemporanea"];
  if(s.includes("educacion fisica"))return ["educacion fisica","actividad fisica","deporte","condicion fisica"];
