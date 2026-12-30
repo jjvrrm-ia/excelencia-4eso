@@ -747,12 +747,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           status.textContent = 'La respuesta no superó la validación. Se muestra el contenido original sin clasificarlo ni guardarlo como previsión.';
           return;
         }
-        if (!hasPreviewStructure(parsed)) {
-          result.innerHTML = '<div><b>Respuesta orientativa de la IA:</b><p class="mt-2 whitespace-pre-line">' + escapeHtml(answer || 'La IA no ha devuelto contenido.') + '</p></div><p class="text-xs text-slate-500">La IA respondió en texto libre. Se ha conservado la orientación original; puedes volver a intentarlo más tarde para generar las listas estructuradas.</p>';
-          result.classList.remove('hidden');
-          status.textContent = 'La IA respondió en texto libre. Se ha conservado la respuesta original; no se ha perdido ningún dato.';
-          return;
-        }
         const safeList = value => Array.isArray(value) ? value.map(x => String(x)) : [];
         const prerequisites = safeList(parsed.prerequisites), essential = safeList(parsed.essential), plus = safeList(parsed.plus), plan = safeList(parsed.plan);
         result.innerHTML = `
@@ -763,14 +757,20 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <div><b>PLUS++:</b><ul class="list-disc pl-5 mt-1">${plus.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>
           <div><b>Plan recomendado:</b><ul class="list-disc pl-5 mt-1">${plan.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>`;
         if (Array.isArray(parsed.sources) && parsed.sources.length) {
-          result.innerHTML += '<div class="mt-3 border-t pt-3"><b>Fuentes oficiales con coincidencias temáticas:</b><ul class="list-disc pl-5 mt-1">' + parsed.sources.map(source => '<li><a class="underline text-blue-700" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(source.title) + '</a> <span class="text-xs text-slate-500">(consulta: ' + escapeHtml(source.checkedAt) + '; coincidencias: ' + escapeHtml((source.matchedTerms || []).join(", ")) + ')</span></li>').join('') + '</ul><p class="text-xs text-slate-500 mt-1">Una coincidencia temática no equivale a una programación del profesor ni confirma el próximo tema.</p></div>';
+          result.innerHTML += '<div class="mt-3 border-t pt-3"><b>Fuentes oficiales y curriculares utilizadas:</b><ul class="list-disc pl-5 mt-1">' + parsed.sources.map(source => {
+            const sourceDate = source.checkedAt ? 'Recuperada en directo: ' + source.checkedAt : source.reviewedAt ? 'Extracto revisado: ' + source.reviewedAt + (source.publicationDate ? ' · Publicación: ' + source.publicationDate : '') : 'Fecha de verificación no disponible';
+            return '<li><a class="underline text-blue-700" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(source.title) + '</a> <span class="text-xs text-slate-500">(' + escapeHtml(sourceDate) + '; coincidencias: ' + escapeHtml((source.matchedTerms || []).join(", ")) + ')</span></li>';
+          }).join('') + '</ul><p class="text-xs text-slate-500 mt-1">El currículo oficial orienta los aprendizajes, pero no confirma la programación del profesor ni el próximo tema.</p></div>';
         } else {
-          result.innerHTML += '<p class="mt-3 text-xs text-amber-700">No se pudo recuperar ninguna fuente oficial en esta consulta. La previsión no debe interpretarse como programación confirmada.</p>';
+          result.innerHTML += '<p class="mt-3 text-xs text-amber-700">No se ha podido utilizar una fuente oficial pertinente en esta consulta. La previsión no debe interpretarse como programación confirmada.</p>';
+        }
+        if (Array.isArray(parsed.sourceDiagnostics) && parsed.sourceDiagnostics.length) {
+          result.innerHTML += '<details class="mt-3 text-xs text-slate-500"><summary class="cursor-pointer font-semibold">Estado de comprobación de las fuentes</summary><ul class="list-disc pl-5 mt-2">' + parsed.sourceDiagnostics.map(item => '<li><b>' + escapeHtml(item.title) + ':</b> ' + escapeHtml(item.status) + ' — ' + escapeHtml(item.detail || '') + '</li>').join('') + '</ul></details>';
         }
         result.classList.remove('hidden');
         const previewKey = 'eso_learning_previews_' + currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_');
         let savedPreviews = {}; try { savedPreviews = JSON.parse(localStorage.getItem(previewKey) || '{}'); } catch (_) {}
-        savedPreviews[subject + '|' + period] = { forecast: parsed.forecast, sourceLevel: parsed.sourceLevel || 'Información insuficiente', prerequisites, essential, plus, plan, sources: Array.isArray(parsed.sources) ? parsed.sources : [], generatedAt: new Date().toISOString() };
+        savedPreviews[subject + '|' + period] = { forecast: parsed.forecast, sourceLevel: parsed.sourceLevel || 'Información insuficiente', prerequisites, essential, plus, plan, sources: Array.isArray(parsed.sources) ? parsed.sources : [], sourceDiagnostics: Array.isArray(parsed.sourceDiagnostics) ? parsed.sourceDiagnostics : [], sourcesStatus: parsed.sourcesStatus || '', generatedAt: new Date().toISOString() };
         localStorage.setItem(previewKey, JSON.stringify(savedPreviews));
         status.textContent = 'Previsión generada y guardada en este dispositivo. Contrástala con lo que indique el profesor.';
       } catch (error) {
