@@ -731,11 +731,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       result.classList.add('hidden');
       try {
         const previous = archive.filter(item => item.subject === subject).slice(0, 5).map(item => ({ date: item.date, resumen: item.resumen }));
-        const request = 'Prepara una previsión orientativa para la asignatura "' + subject + '" en 4.º ESO de la Comunidad de Madrid para ' + (period === 'quincena' ? 'las próximas dos semanas' : 'la próxima semana') + '. Devuelve SOLO un objeto JSON válido con las propiedades forecast (texto), sourceLevel (usa "Previsión probable basada en apuntes previos" o "Previsión curricular; confirmar con el profesor"), prerequisites (lista), essential (lista de aprendizajes imprescindibles), plus (lista de ampliaciones PLUS++), plan (lista de pasos de estudio). Basa la priorización en competencias específicas, criterios de evaluación y saberes básicos de 4.º ESO. No inventes una lista oficial de imprescindibles ni afirmes conocer la programación real del profesor. Si los apuntes no permiten anticipar el siguiente tema, dilo expresamente como previsión curricular. Resúmenes previos: ' + JSON.stringify(previous).slice(0, 7000);
-        const { data, error } = await supabaseClient.functions.invoke('ai-study', { body: { action: 'search', profile: currentUser, query: request } });
+        const { data, error } = await supabaseClient.functions.invoke('ai-study', { body: { action: 'forecast', profile: currentUser, subject, period, previous } });
         if (error) throw error;
-        let answer = String(data?.answer || '').replace(/^\x60{3}json\s*/i, '').replace(/\x60{3}$/i, '').trim();
-        let parsed = parsePreviewPayload(answer);
+        let answer = JSON.stringify(data || {});
+        let parsed = data;
         const hasPreviewStructure = value => Boolean(value && typeof value.forecast === 'string' && value.forecast.trim() && Array.isArray(value.essential) && Array.isArray(value.plus));
         if (!hasPreviewStructure(parsed)) {
           // Recuperación limitada: convierte una respuesta libre en el esquema esperado.
@@ -761,6 +760,11 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           result.classList.remove('hidden');
           status.textContent = 'La IA respondió en texto libre. Se ha conservado la respuesta original; no se ha perdido ningún dato.';
           return;
+        }
+        if (Array.isArray(parsed.sources) && parsed.sources.length) {
+          result.innerHTML += '<div class="mt-3 border-t pt-3"><b>Fuentes oficiales consultadas:</b><ul class="list-disc pl-5 mt-1">' + parsed.sources.map(source => '<li><a class="underline text-blue-700" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(source.title) + '</a> <span class="text-xs text-slate-500">(consulta: ' + escapeHtml(source.checkedAt) + ')</span></li>').join('') + '</ul></div>';
+        } else {
+          result.innerHTML += '<p class="mt-3 text-xs text-amber-700">No se pudo recuperar ninguna fuente oficial en esta consulta. La previsión no debe interpretarse como programación confirmada.</p>';
         }
         const safeList = value => Array.isArray(value) ? value.map(x => String(x)) : [];
         const prerequisites = safeList(parsed.prerequisites), essential = safeList(parsed.essential), plus = safeList(parsed.plus), plan = safeList(parsed.plan);
