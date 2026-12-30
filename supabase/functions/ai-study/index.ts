@@ -189,7 +189,7 @@ async function loadOfficialSources(subject){
    const selected=[...new Set(matches)].join("\n…\n").slice(0,6500);
    if(!selected)return {source,status:"empty_match",detail:"Se encontraron términos, pero no se pudo extraer un fragmento útil."};
    const subjectMatch=matchedTerms.some(term=>normalizeSourceText(term)==="fisica y quimica"||normalizeSourceText(term)==="lengua castellana y literatura"||normalizeSourceText(term)==="geografia e historia"||normalizeSourceText(term)==="biologia y geologia"||normalizeSourceText(term)==="educacion fisica"||normalizeSourceText(term)==="matematicas b"||normalizeSourceText(term)==="lengua extranjera ingles"||normalizeSourceText(term)==="english language");
-   const courseMatch=/(4[ºo]\s*eso|cuarto curso)/i.test(selected);
+   const courseMatch=/(4(?:\.º|º|o)\s*eso|cuarto curso)/i.test(selected);
    const record={kind:source.kind,title:source.title,url:source.url,checkedAt:new Date().toISOString(),matchedTerms,text:selected,subjectMatch,courseMatch,verification:"Página oficial recuperada en directo"};
    return {source,status:"recovered",detail:"Coincidencias: "+matchedTerms.join(", ")+(courseMatch?"; curso 4.º ESO detectado en el fragmento":"; curso 4.º ESO no detectado en el fragmento"),record};
   }catch(error){
