@@ -137,6 +137,7 @@ function normalizeSourceText(value){
 }
 function getSubjectTerms(subject){
  const s=normalizeSourceText(subject);
+ if(s.includes("educacion fisica"))return ["educacion fisica","actividad fisica","deporte","condicion fisica"];
  if(s.includes("fisica")||s.includes("quimica"))return ["fisica y quimica","reacciones quimicas","enlace quimico","formulacion inorganica","quimica organica","estequiometria"];
  if(s.includes("biologia")||s.includes("geologia"))return ["biologia y geologia","genetica","celula","ecosistemas","tectonica","geologia"];
  if(s.includes("matematic"))return ["matematicas","matematicas b","algebra","funciones","geometria","estadistica"];
@@ -144,7 +145,6 @@ function getSubjectTerms(subject){
  if(s.includes("ingles"))return ["lengua extranjera ingles","lengua extranjera","english language"];
  if(s.includes("lengua"))return ["lengua castellana y literatura","lengua castellana","literatura","sintaxis","comentario de texto"];
  if(s.includes("geografia")||s.includes("historia"))return ["geografia e historia","geografia","historia","edad contemporanea"];
- if(s.includes("educacion fisica"))return ["educacion fisica","actividad fisica","deporte","condicion fisica"];
  if(s.includes("debate"))return ["debate","oratoria","argumentacion","comunicacion oral"];
  if(s.includes("plastic")||s.includes("plastica"))return ["educacion plastica","expresion plastica","educacion visual","artistica"];
  if(s.includes("atencion educativa"))return ["atencion educativa","proyecto educativo","convivencia"];
