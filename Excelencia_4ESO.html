@@ -1392,6 +1392,18 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       return hasLocalData ? 'upload' : 'empty';
     }
 
+    function isValidProfilePayload(payload){
+      if(!payload||typeof payload!=='object'||Array.isArray(payload))return false;
+      if(!payload.schedule||typeof payload.schedule!=='object'||Array.isArray(payload.schedule))return false;
+      if(!Array.isArray(payload.exams)||!Array.isArray(payload.archive))return false;
+      if(!payload.previews||typeof payload.previews!=='object'||Array.isArray(payload.previews))return false;
+      if(!Object.values(payload.schedule).every(day=>Array.isArray(day)&&day.every(subject=>typeof subject==='string')))return false;
+      if(!payload.exams.every(item=>item&&typeof item==='object'&&!Array.isArray(item)))return false;
+      if(!payload.archive.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&Array.isArray(item.preguntas)))return false;
+      if(!Object.values(payload.previews).every(item=>item&&typeof item==='object'&&!Array.isArray(item)))return false;
+      return true;
+    }
+
     async function syncNow(){
       if(syncInProgress){cloudMessage('Ya hay una sincronización en curso. Espera a que termine antes de iniciar otra.');return;}
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
@@ -1418,6 +1430,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         }
         if(localStorage.getItem(userKey('eso_sync_updated_at'))!==localTimestampAtStart){
           cloudMessage('Sincronización pausada: el perfil cambió mientras se consultaba la nube. Tus cambios locales se conservan; vuelve a sincronizar cuando termine la edición.');
+          return;
+        }
+        if(remote&&!isValidProfilePayload(remote.payload)){
+          cloudMessage('Sincronización pausada: los datos remotos no tienen una estructura válida. No se ha modificado la copia local.');
           return;
         }
         const action=decideProfileSyncAction({remoteExists:!!remote,hasLocalData:hasLocal,hasLocalTimestamp,remoteUpdatedAt:remote?.updated_at,localUpdatedAt:local.updatedAt});
