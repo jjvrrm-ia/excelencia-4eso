@@ -205,7 +205,7 @@ jobs:
           }
 
           (async () => {
-            const validRemote={payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'};
+            const validRemote={payload:{schedule:{Lunes:['Geografía e Historia (EN)']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'};
             const remoteOnlyChanged=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-03T00:00:00Z',dirty:false});
             const initialDownload=await runSyncScenario({remote:validRemote,localData:false,localTimestamp:null,baselineVersion:null,dirty:false,ownerId:null});
             if(initialDownload.downloads.length!==1||initialDownload.store.get('eso_sync_owner_id_javier_recio')!=='mock-user'||initialDownload.store.get('eso_sync_remote_version_javier_recio')!=='2026-01-04T00:00:00Z'||initialDownload.store.get('eso_sync_dirty_javier_recio')!=='false')throw new Error('La primera descarga no vinculó la cuenta y versión remota.');
@@ -224,7 +224,7 @@ jobs:
             if(localDirty.store.get('eso_sync_dirty_javier_recio')!=='false'||localDirty.store.get('eso_sync_remote_version_javier_recio')!==localDirty.uploads[0].updated_at)throw new Error('El éxito de sincronización no guardó la versión base y el estado limpio.');
             const bothChanged=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-03T00:00:00Z',dirty:true});
             if(bothChanged.uploads.length||bothChanged.downloads.length||!bothChanged.messages.some(x=>x.includes('versión remota ha cambiado')))throw new Error('No se detectó el conflicto de cambios simultáneos.');
-            const current=await runSyncScenario({remote:{payload:{schedule:{Lunes:['Matemáticas']},exams:[],archive:[],previews:{}},updated_at:'2026-01-03T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z',dirty:false});
+            const current=await runSyncScenario({remote:{payload:{schedule:{Lunes:['Matemáticas B']},exams:[],archive:[],previews:{}},updated_at:'2026-01-03T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z',dirty:false});
             const corruptMetadata=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirtyMarker:'desconocido'});
             const accountMismatch=await runSyncScenario({remote:null,localData:true,dirty:true,ownerId:'another-user'});
             if(accountMismatch.reads||accountMismatch.uploads.length||accountMismatch.downloads.length||!accountMismatch.messages.some(x=>x.includes('vinculado a otra cuenta')))throw new Error('Un perfil local vinculado a otra cuenta no bloqueó la sincronización.');
