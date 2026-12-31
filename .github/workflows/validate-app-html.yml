@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - "fix/safe-profile-schedule-migration"
+      - "experiment/profile-sync-version-baseline"
 
 jobs:
   inline-javascript:
