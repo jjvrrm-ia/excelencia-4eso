@@ -505,7 +505,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       localStorage.setItem('eso_active_user', currentUser);
       updateUserLabels();
       loadUserData();
-      if (cloudUser) setTimeout(syncNow,150);
       renderTodaySubjects();
       renderSchedule();
       renderExams();
@@ -1392,7 +1391,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       catch(err){body.textContent='No se pudo completar la consulta: '+(err.message||'comprueba la configuración.');}finally{btn.disabled=false;}
     }
 
-    let supabaseClient=null,cloudUser=null,cloudTimer=null;
+    let supabaseClient=null,cloudUser=null;
     const CLOUD_CONFIG_KEY='excelencia_supabase_config';
     function cloudMessage(message){const el=document.getElementById('cloudMessage');if(el)el.textContent=message;}
     function cloudStatus(message){const el=document.getElementById('cloudStatus');if(el)el.textContent=message;}
@@ -1405,7 +1404,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if(urlEl)urlEl.value=cfg.url||'';if(keyEl)keyEl.value=cfg.key||'';
       if(!cfg.url||!cfg.key||!window.supabase){cloudStatus('Sin configurar');return;}
       supabaseClient=window.supabase.createClient(cfg.url,cfg.key);
-      supabaseClient.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;cloudStatus(cloudUser?'Conectada · '+cloudUser.email:'Configurada · sin sesión');if(cloudUser)setTimeout(syncNow,250);});
+      supabaseClient.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;cloudStatus(cloudUser?'Conectada · '+cloudUser.email:'Configurada · sin sesión');});
       supabaseClient.auth.getSession().then(({data})=>{cloudUser=data.session?.user||null;cloudStatus(cloudUser?'Conectada · '+cloudUser.email:'Configurada · inicia sesión');});
     }
     function saveCloudConfig(){const url=document.getElementById('supabaseUrl').value.trim(),key=document.getElementById('supabaseAnonKey').value.trim();if(!url.startsWith('https://')||!key){cloudMessage('Introduce la URL HTTPS y la clave pública de Supabase.');return;}localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify({url,key}));supabaseClient=null;cloudUser=null;initCloud();cloudMessage('Configuración guardada en este navegador.');}
@@ -1414,7 +1413,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||'{}'),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),previews:JSON.parse(localStorage.getItem(userKey('eso_learning_previews'))||'{}'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
     function hasLocalProfileData(){return ['eso_schedule','eso_exams','eso_archive','eso_learning_previews'].some(key=>localStorage.getItem(userKey(key))!==null);}
     function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
-    function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());if(cloudUser&&supabaseClient){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncNow,1200);}}
+    function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());}
     async function syncNow(){
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
       let legacyScheduleRepairDetected=false;
