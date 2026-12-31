@@ -140,9 +140,9 @@ jobs:
             if (unknownLocalTime.downloads.length || unknownLocalTime.uploads.length || !unknownLocalTime.messages.some(x => x.includes('pausada'))) throw new Error('La ausencia de marca local no protegió los datos locales de antigüedad desconocida.');
             const invalidRemoteTime = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'invalid'},localTimestamp:null,localData:false});
             if (invalidRemoteTime.downloads.length || invalidRemoteTime.uploads.length || !invalidRemoteTime.messages.some(x => x.includes('pausada'))) throw new Error('Una marca remota inválida no pausó la sincronización.');
-            const localNewer = await runSyncScenario({remote:{payload:{},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
+            const localNewer = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
             if (localNewer.uploads.length !== 1 || localNewer.downloads.length !== 0) throw new Error('La versión local más reciente no se envió de forma exclusiva.');
-            const equal = await runSyncScenario({remote:{payload:{},updated_at:'2026-01-03T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
+            const equal = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-03T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
             if (equal.uploads.length || equal.downloads.length || !equal.messages.some(x => x.includes('pausada'))) throw new Error('El empate temporal no se pausó.');
             const empty = await runSyncScenario({remote:null,localData:false,localTimestamp:null});
             if (empty.uploads.length || empty.downloads.length || !empty.messages.some(x => x.includes('perfil vacío'))) throw new Error('Se intentó crear un perfil vacío.');
@@ -155,10 +155,10 @@ jobs:
             console.log('Prueba adicional de cambio de perfil durante una consulta: superada; no se aplicó ningún dato al perfil equivocado.');
             const editedDuringRead = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onRead:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_javier_recio','2026-01-05T00:00:00Z');}});
             if(editedDuringRead.downloads.length || editedDuringRead.uploads.length || !editedDuringRead.messages.some(x=>x.includes('perfil cambió mientras se consultaba'))) throw new Error('Una edición local durante la lectura remota no canceló la sincronización.');
-            const editedDuringUpload = await runSyncScenario({remote:{payload:{},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onUpload:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_javier_recio','2026-01-05T00:00:00Z');}});
+            const editedDuringUpload = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onUpload:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_javier_recio','2026-01-05T00:00:00Z');}});
             if(editedDuringUpload.uploads.length!==1 || editedDuringUpload.uploads[0].mode!=='update' || editedDuringUpload.uploads[0].profile_name!=='JAVIER RECIO' || editedDuringUpload.uploads[0].payload.schedule.Lunes[0]!=='Matemáticas' || editedDuringUpload.messages.every(x=>!x.includes('cambios locales más recientes'))) throw new Error('Una edición local durante la escritura no quedó identificada como pendiente.');
             console.log('Pruebas de edición durante lectura y escritura: superadas; los cambios nuevos no se marcan falsamente como sincronizados.');
-            const remoteRace = await runSyncScenario({remote:{payload:{},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',casConflict:true});
+            const remoteRace = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',casConflict:true});
             if(remoteRace.uploads.length!==1 || remoteRace.downloads.length || !remoteRace.messages.some(x=>x.includes('perfil remoto cambió'))) throw new Error('Un cambio remoto concurrente no detuvo la escritura condicional.');
             const firstUpload = await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z'});
             if(firstUpload.uploads.length!==1 || firstUpload.uploads[0].mode!=='insert') throw new Error('La creación inicial no usa inserción protegida contra conflicto de clave.');
