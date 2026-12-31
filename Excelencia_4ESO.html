@@ -1425,8 +1425,18 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         }
         else if(action==='upload'){
           const updatedAt=new Date().toISOString(),payload={...local,updatedAt};
-          const {error:saveError}=await client.from('excelencia_profiles').upsert({user_id:authUserId,profile_name:profileName,payload,updated_at:updatedAt},{onConflict:'user_id,profile_name'});
-          if(saveError)throw saveError;
+          const row={user_id:authUserId,profile_name:profileName,payload,updated_at:updatedAt};
+          if(remote){
+            const {data:saved,error:saveError}=await client.from('excelencia_profiles').update(row).eq('user_id',authUserId).eq('profile_name',profileName).eq('updated_at',remote.updated_at).select('updated_at');
+            if(saveError)throw saveError;
+            if(!saved||saved.length!==1){
+              cloudMessage('Sincronización pausada: el perfil remoto cambió desde que se leyó. No se ha sobrescrito esa versión. Vuelve a consultar la nube.');
+              return;
+            }
+          }else{
+            const {error:saveError}=await client.from('excelencia_profiles').insert(row);
+            if(saveError)throw saveError;
+          }
           if(localStorage.getItem(localTimestampKey)===localTimestampAtStart){
             localStorage.setItem(localTimestampKey,updatedAt);
             cloudMessage('Perfil '+profileName+' sincronizado correctamente.');
