@@ -1429,13 +1429,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
     async function syncNow(){
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
-      let legacyScheduleRepairDetected=false;
-      try{
-        const repairBackup=JSON.parse(localStorage.getItem('excelencia_schedule_repair_backup_v1')||'null');
-        legacyScheduleRepairDetected=!!(repairBackup&&repairBackup.schedules&&!repairBackup.reason);
-      }catch(_){}
+      const repairBackupRaw=localStorage.getItem('excelencia_schedule_repair_backup_v1');
+      const legacyScheduleRepairDetected=repairBackupRaw!==null&&repairBackupRaw!=='';
       if(legacyScheduleRepairDetected){
-        cloudMessage('Sincronización pausada por una copia de seguridad de reparación de horarios antigua. No se han enviado ni sustituido datos. Hay que revisar la copia antes de reanudar la sincronización.');
+        cloudMessage('Sincronización pausada porque existe una copia antigua de reparación de horarios o su contenido no se puede verificar. No se han enviado ni sustituido datos. Hay que revisar la copia antes de reanudar la sincronización.');
         return;
       }
       cloudMessage('Sincronizando '+currentUser+'…');
