@@ -233,6 +233,8 @@ jobs:
           const validPayload = {schedule:fullTestSchedule,exams:[],archive:[],previews:{}};
           const payloadCases = [
             ['valid empty collections', validPayload, true],
+            ['legacy stable payload without previews remains valid', (({previews,...legacyPayload})=>legacyPayload)(validPayload), true],
+            ['previews must not be null', {...validPayload,previews:null}, false],
             ['schedule must be an object', {...validPayload,schedule:[]}, false],
             ['schedule days must be arrays of subjects', {...validPayload,schedule:{...fullTestSchedule,Lunes:'Matemáticas B'}}, false],
             ['unknown schedule day is rejected', {...validPayload,schedule:{...fullTestSchedule,Domingo:Array(7).fill('Matemáticas B')}}, false],
