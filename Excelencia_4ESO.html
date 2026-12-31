@@ -1414,6 +1414,19 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function hasLocalProfileData(){return ['eso_schedule','eso_exams','eso_archive','eso_learning_previews'].some(key=>localStorage.getItem(userKey(key))!==null);}
     function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
     function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());}
+    function decideProfileSyncAction({ remoteExists, hasLocalData, hasLocalTimestamp, remoteUpdatedAt, localUpdatedAt }) {
+      if (remoteExists) {
+        if (!hasLocalData || !hasLocalTimestamp) return 'download';
+        const remoteTime = Date.parse(remoteUpdatedAt || '');
+        const localTime = Date.parse(localUpdatedAt || '');
+        if (!Number.isFinite(remoteTime) || !Number.isFinite(localTime)) return 'conflict';
+        if (remoteTime > localTime) return 'download';
+        if (localTime > remoteTime) return 'upload';
+        return 'conflict';
+      }
+      return hasLocalData ? 'upload' : 'empty';
+    }
+
     async function syncNow(){
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
       let legacyScheduleRepairDetected=false;
@@ -1429,9 +1442,11 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       try{
         const local=profilePayload(),hasLocal=hasLocalProfileData(),hasLocalTimestamp=!!localStorage.getItem(userKey('eso_sync_updated_at'));
         const {data:remote,error}=await supabaseClient.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',currentUser).maybeSingle();if(error)throw error;
-        const remoteTime=remote?Date.parse(remote.updated_at||0):0,localTime=Date.parse(local.updatedAt||0);
-        if(remote&&(!hasLocalTimestamp||remoteTime>localTime)){writeProfilePayload({...remote.payload,updatedAt:remote.updated_at});cloudMessage('Se ha descargado la versión más reciente de '+currentUser+'.');}
-        else{const updatedAt=new Date().toISOString(),payload={...local,updatedAt};const {error:saveError}=await supabaseClient.from('excelencia_profiles').upsert({user_id:cloudUser.id,profile_name:currentUser,payload,updated_at:updatedAt},{onConflict:'user_id,profile_name'});if(saveError)throw saveError;localStorage.setItem(userKey('eso_sync_updated_at'),updatedAt);cloudMessage('Perfil '+currentUser+' sincronizado correctamente.');}
+        const action=decideProfileSyncAction({remoteExists:!!remote,hasLocalData:hasLocal,hasLocalTimestamp,remoteUpdatedAt:remote?.updated_at,localUpdatedAt:local.updatedAt});
+        if(action==='download'){writeProfilePayload({...remote.payload,updatedAt:remote.updated_at});cloudMessage('Se ha descargado la versión remota de '+currentUser+'.');}
+        else if(action==='upload'){const updatedAt=new Date().toISOString(),payload={...local,updatedAt};const {error:saveError}=await supabaseClient.from('excelencia_profiles').upsert({user_id:cloudUser.id,profile_name:currentUser,payload,updated_at:updatedAt},{onConflict:'user_id,profile_name'});if(saveError)throw saveError;localStorage.setItem(userKey('eso_sync_updated_at'),updatedAt);cloudMessage('Perfil '+currentUser+' sincronizado correctamente.');}
+        else if(action==='empty'){cloudMessage('No hay datos locales ni un perfil remoto. No se ha creado ni enviado ningún perfil vacío.');return;}
+        else{cloudMessage('Sincronización pausada: las fechas local y remota no permiten decidir con seguridad qué versión conservar. No se han modificado datos.');return;}
         cloudStatus('Conectada · '+cloudUser.email);
       }catch(e){cloudMessage('Error de sincronización: '+(e.message||String(e))+' · Comprueba schema.sql y la configuración de Supabase.');}
     }
