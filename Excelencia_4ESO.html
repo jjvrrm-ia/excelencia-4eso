@@ -1377,10 +1377,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());}
     function decideProfileSyncAction({ remoteExists, hasLocalData, hasLocalTimestamp, remoteUpdatedAt, localUpdatedAt }) {
       if (remoteExists) {
-        if (!hasLocalData || !hasLocalTimestamp) return 'download';
         const remoteTime = Date.parse(remoteUpdatedAt || '');
+        if (!Number.isFinite(remoteTime)) return 'conflict';
+        if (!hasLocalData) return 'download';
+        if (!hasLocalTimestamp) return 'conflict';
         const localTime = Date.parse(localUpdatedAt || '');
-        if (!Number.isFinite(remoteTime) || !Number.isFinite(localTime)) return 'conflict';
+        if (!Number.isFinite(localTime)) return 'conflict';
         if (remoteTime > localTime) return 'download';
         if (localTime > remoteTime) return 'upload';
         return 'conflict';
