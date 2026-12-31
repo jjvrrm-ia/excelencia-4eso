@@ -68,7 +68,7 @@ jobs:
           }
           console.log('Pruebas de decisión pura superadas: ' + cases.length + '/' + cases.length + '.');
 
-          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null }) {
+          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
             if (localTimestamp) store.set('eso_sync_updated_at_test', localTimestamp);
             if (legacyBackupRaw !== null) store.set('excelencia_schedule_repair_backup_v1', legacyBackupRaw);
@@ -82,7 +82,8 @@ jobs:
               select() { return this; },
               eq() { return this; },
               async maybeSingle() { reads++; if (onRead) await onRead(sandbox); return { data: remote, error: null }; },
-              async upsert(row) { uploads.push(row); if (onUpload) await onUpload(sandbox); return { error: null }; }
+              update(row) { uploads.push({mode:'update',...row}); const builder={eq(){return this;},async select(){if(onUpload)await onUpload(sandbox);return {data:casConflict?[]:[{updated_at:row.updated_at}],error:null};}}; return builder; },
+              async insert(row) { uploads.push({mode:'insert',...row}); if (onUpload) await onUpload(sandbox); return { error: null }; }
             };
             sandbox = {
               syncInProgress: false,
@@ -128,13 +129,19 @@ jobs:
             const editedDuringRead = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onRead:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_test','2026-01-05T00:00:00Z');}});
             if(editedDuringRead.downloads.length || editedDuringRead.uploads.length || !editedDuringRead.messages.some(x=>x.includes('perfil cambió mientras se consultaba'))) throw new Error('Una edición local durante la lectura remota no canceló la sincronización.');
             const editedDuringUpload = await runSyncScenario({remote:{payload:{},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onUpload:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_test','2026-01-05T00:00:00Z');}});
-            if(editedDuringUpload.uploads.length!==1 || editedDuringUpload.uploads[0].profile_name!=='JAVIER RECIO' || editedDuringUpload.uploads[0].payload.schedule.Lunes[0]!=='Matemáticas' || editedDuringUpload.messages.every(x=>!x.includes('cambios locales más recientes'))) throw new Error('Una edición local durante la escritura no quedó identificada como pendiente.');
+            if(editedDuringUpload.uploads.length!==1 || editedDuringUpload.uploads[0].mode!=='update' || editedDuringUpload.uploads[0].profile_name!=='JAVIER RECIO' || editedDuringUpload.uploads[0].payload.schedule.Lunes[0]!=='Matemáticas' || editedDuringUpload.messages.every(x=>!x.includes('cambios locales más recientes'))) throw new Error('Una edición local durante la escritura no quedó identificada como pendiente.');
             console.log('Pruebas de edición durante lectura y escritura: superadas; los cambios nuevos no se marcan falsamente como sincronizados.');
+            const remoteRace = await runSyncScenario({remote:{payload:{},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',casConflict:true});
+            if(remoteRace.uploads.length!==1 || remoteRace.downloads.length || !remoteRace.messages.some(x=>x.includes('perfil remoto cambió'))) throw new Error('Un cambio remoto concurrente no detuvo la escritura condicional.');
+            const firstUpload = await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z'});
+            if(firstUpload.uploads.length!==1 || firstUpload.uploads[0].mode!=='insert') throw new Error('La creación inicial no usa inserción protegida contra conflicto de clave.');
+            console.log('Pruebas de concurrencia remota: CAS y creación inicial comprobados con Supabase simulado.');
+
 
             const markerSync = html.includes('if(syncInProgress){') && html.includes('const profileName=currentUser;') && html.includes('const authUserId=cloudUser.id;');
             if(!markerSync) throw new Error('Falta el bloqueo de sincronizaciones simultáneas o la captura de identidad.');
             console.log('Salvaguardas de concurrencia e identidad: comprobación estática superada.');
-            console.log('Pruebas de syncNow con Supabase simulado superadas: 11/11. No se hicieron peticiones reales ni escrituras externas.');
+            console.log('Pruebas de syncNow con Supabase simulado superadas: 13/13. No se hicieron peticiones reales ni escrituras externas.');
             const backupStart = html.indexOf('    function collectDataBackup()');
             const backupEnd = html.indexOf('    function downloadDataBackup()', backupStart);
             const restoreStart = html.indexOf('    async function restoreDataBackup(file)', backupEnd);
