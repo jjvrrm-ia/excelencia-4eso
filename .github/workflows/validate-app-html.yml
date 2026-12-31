@@ -199,9 +199,10 @@ jobs:
               };
             }
             const repairBackup = JSON.stringify({createdAt:'2026-01-01T00:00:00Z',schedules:{eso_schedule_javier_recio:'original'}});
-            const exportStorage = makeStorage({eso_schedule_javier_recio:'{"Lunes":["Matemáticas"]}',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-not-export'});
+            const exportStorage = makeStorage({eso_schedule_javier_recio:'{"Lunes":["Matemáticas"]}',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-not-export'});
             const exported = vm.runInNewContext(backupFunction + '\ncollectDataBackup()', {localStorage:exportStorage,Date});
             if (exported.data.excelencia_schedule_repair_backup_v1 !== repairBackup) throw new Error('La copia exportada no conserva la copia histórica de reparación.');
+            if(exported.data.eso_sync_remote_version_javier_recio!=='v1'||exported.data.eso_sync_dirty_javier_recio!=='false')throw new Error('La copia exportada no conserva la referencia de versión y el estado de sincronización.');
             if (Object.hasOwn(exported.data,'gemini_api_key')) throw new Error('La copia exportada incluye una clave que no pertenece a los datos de perfil.');
             async function restoreScenario({backup,confirmResult=true}) {
               const storage=makeStorage({eso_schedule_javier_recio:'old'});
@@ -210,8 +211,8 @@ jobs:
               await vm.runInNewContext(restoreFunction + '\nrestoreDataBackup(file)',sandbox);
               return {values:storage.snapshot(),alerts};
             }
-            const validRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'restored',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-ignore',untrusted_key:'must-ignore'}}});
-            if(validRestore.values.eso_schedule_javier_recio!=='restored'||validRestore.values.excelencia_schedule_repair_backup_v1!==repairBackup||Object.hasOwn(validRestore.values,'gemini_api_key')||Object.hasOwn(validRestore.values,'untrusted_key')) throw new Error('La restauración válida no conservó la copia histórica o aceptó claves no permitidas.');
+            const validRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'restored',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-ignore',untrusted_key:'must-ignore'}}});
+            if(validRestore.values.eso_schedule_javier_recio!=='restored'||validRestore.values.eso_sync_remote_version_javier_recio!=='v1'||validRestore.values.eso_sync_dirty_javier_recio!=='true'||validRestore.values.excelencia_schedule_repair_backup_v1!==repairBackup||Object.hasOwn(validRestore.values,'gemini_api_key')||Object.hasOwn(validRestore.values,'untrusted_key')) throw new Error('La restauración no conservó metadatos o no marcó los datos como pendientes.');
             const canceledRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'changed'}},confirmResult:false});
             if(canceledRestore.values.eso_schedule_javier_recio!=='old') throw new Error('La restauración cancelada modificó datos.');
             const invalidRestore=await restoreScenario({backup:{format:'invalid',data:{eso_schedule_javier_recio:'changed'}}});
@@ -237,7 +238,7 @@ jobs:
                   getItem(key) { return profileStore.has(key) ? profileStore.get(key) : null; }
                 },
                 userKey(base) { return base + '_' + profile.toLowerCase().replace(/[^a-z0-9]/g, '_'); },
-                markProfileChanged() { profileStore.set('eso_sync_updated_at_' + slug, '2026-01-01T00:00:00Z'); },
+                markProfileChanged() { profileStore.set('eso_sync_updated_at_' + slug, '2026-01-01T00:00:00Z'); profileStore.set('eso_sync_dirty_' + slug, 'true'); },
                 renderTodaySubjects() {}
               };
               await vm.runInNewContext(scheduleFunction + "\nupdateScheduleCell('Lunes', 0, " + JSON.stringify(subject) + ")", sandbox);
@@ -245,6 +246,7 @@ jobs:
               const saved = JSON.parse(profileStore.get(scheduleKey) || 'null');
               if (!saved || saved.Lunes[0] !== subject) throw new Error('La edición del horario no se guardó en el perfil independiente de ' + profile + '.');
               if (!profileStore.has('eso_sync_updated_at_' + slug)) throw new Error('No se actualizó la marca temporal individual de ' + profile + '.');
+              if(profileStore.get('eso_sync_dirty_'+slug)!=='true')throw new Error('La edición individual no quedó marcada como pendiente para '+profile+'.');
             }
             const scheduleKeys = [...profileStore.keys()].filter(key => key.startsWith('eso_schedule_'));
             if (scheduleKeys.length !== 3 || new Set(scheduleKeys).size !== 3) throw new Error('Las ediciones no quedaron aisladas en tres claves de horario distintas.');
