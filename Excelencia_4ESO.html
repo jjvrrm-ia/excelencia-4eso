@@ -1392,6 +1392,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       return hasLocalData ? 'upload' : 'empty';
     }
 
+    // La nube es una entrada externa: validar la forma completa antes de escribir en localStorage.
     function isValidProfilePayload(payload){
       if(!payload||typeof payload!=='object'||Array.isArray(payload))return false;
       if(!payload.schedule||typeof payload.schedule!=='object'||Array.isArray(payload.schedule))return false;
