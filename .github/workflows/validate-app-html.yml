@@ -175,7 +175,7 @@ jobs:
                 markProfileChanged() { this.localStorage.setItem(this.userKey('eso_sync_updated_at'), '2026-01-01T00:00:00Z'); },
                 renderTodaySubjects() {}
               };
-              await vm.runInNewContext(scheduleFunction + "\\nupdateScheduleCell('Lunes', 0, " + JSON.stringify(subject) + ")", sandbox);
+              await vm.runInNewContext(scheduleFunction + "\nupdateScheduleCell('Lunes', 0, " + JSON.stringify(subject) + ")", sandbox);
               const scheduleKey = 'eso_schedule_' + slug;
               const saved = JSON.parse(profileStore.get(scheduleKey) || 'null');
               if (!saved || saved.Lunes[0] !== subject) throw new Error('La edición del horario no se guardó en el perfil independiente de ' + profile + '.');
