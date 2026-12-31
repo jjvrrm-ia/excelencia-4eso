@@ -499,9 +499,17 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const gemaKey = 'eso_schedule_' + slug('GEMA RECIO');
       let source = null;
       try { source = JSON.parse(localStorage.getItem(gemaKey) || 'null'); } catch (_) {}
-      const valid = source && DAYS.every(day => Array.isArray(source[day]) && source[day].length >= 6) &&
+      const validSource = source && DAYS.every(day => Array.isArray(source[day]) && source[day].length >= 6) &&
         DAYS.some(day => source[day].some(value => value && value !== '— Libre —'));
-      if (!valid) return false;
+      if (!validSource) return false;
+
+      // Migración conservadora: nunca sustituir un horario que ya exista.
+      // Solo completar perfiles que todavía no tengan una clave de horario.
+      const missingUsers = USERS.filter(name =>
+        localStorage.getItem('eso_schedule_' + slug(name)) === null
+      );
+      if (!missingUsers.length) return false;
+
       const backupKey = 'excelencia_schedule_repair_backup_v1';
       if (!localStorage.getItem(backupKey)) {
         const previous = {};
@@ -509,18 +517,22 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           const key = 'eso_schedule_' + slug(name);
           previous[key] = localStorage.getItem(key);
         });
-        localStorage.setItem(backupKey, JSON.stringify({ createdAt: new Date().toISOString(), schedules: previous }));
+        localStorage.setItem(backupKey, JSON.stringify({
+          createdAt: new Date().toISOString(),
+          reason: 'Conservación previa a completar perfiles sin horario',
+          schedules: previous
+        }));
       }
-      USERS.forEach(name => {
+
+      missingUsers.forEach(name => {
         const next = JSON.parse(JSON.stringify(source));
         while (next.Jueves.length < 7) next.Jueves.push('— Libre —');
         while (next.Viernes.length < 7) next.Viernes.push('— Libre —');
-        next.Jueves = next.Jueves.slice(0,7);
-        next.Viernes = next.Viernes.slice(0,7);
+        next.Jueves = next.Jueves.slice(0, 7);
+        next.Viernes = next.Viernes.slice(0, 7);
         next.Jueves[6] = name === 'SOFÍA RECIO' ? '— Libre —' : 'ERASMUS PARIS';
         if (name === 'JAVIER RECIO') next.Viernes[6] = 'CONTROL';
         localStorage.setItem('eso_schedule_' + slug(name), JSON.stringify(next));
-        localStorage.setItem('eso_sync_updated_at_' + slug(name), new Date().toISOString());
       });
       return true;
     }
