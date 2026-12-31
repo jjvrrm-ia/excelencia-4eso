@@ -1168,13 +1168,11 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       renderTodaySubjects();
     }
 
-    function profileStorageKey(base, profile) {
-      const slug = profile.toLowerCase().replace(/[^a-z0-9]/g, '_');
-      return base + '_' + slug;
-    }
-
-    function alignProfileSchedules() {
-      if (!confirm('Se des();
+    function resetSchedule() {
+      schedule = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+      localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
+      markProfileChanged();
+      renderSchedule();
       renderTodaySubjects();
     }
 
