@@ -107,7 +107,7 @@ jobs:
           ];
           for (const [fn, write] of legacyEditFunctions) {
             const fnStart = legacyHtml.indexOf('function ' + fn + '(');
-            const fnEnd = legacyHtml.indexOf('\\n    function ', fnStart + 10);
+            const fnEnd = legacyHtml.indexOf('\n    function ', fnStart + 10);
             const source = legacyHtml.slice(fnStart, fnEnd < 0 ? legacyHtml.length : fnEnd);
             const writeAt = source.indexOf(write);
             const markAt = source.indexOf('markProfileChanged();', writeAt);
