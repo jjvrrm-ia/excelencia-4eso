@@ -79,6 +79,24 @@ jobs:
           }
           console.log('Versión anterior: sintaxis revisada, sincronización remota desactivada y cambios locales marcados.');
 
+          const legacyMarkerStore = new Map([['eso_sync_change_seq_javier_recio','4']]);
+          const legacyMarkerSandbox = {
+            localStorage: {
+              getItem(key){return legacyMarkerStore.has(key)?legacyMarkerStore.get(key):null;},
+              setItem(key,value){legacyMarkerStore.set(key,String(value));}
+            },
+            userKey(base){return base+'_javier_recio';},
+            Date
+          };
+          const runLegacyMarker = vm.runInNewContext(legacyMarker+'\\nmarkProfileChanged',legacyMarkerSandbox);
+          runLegacyMarker();
+          if (legacyMarkerStore.get('eso_sync_change_seq_javier_recio')!=='5' ||
+              legacyMarkerStore.get('eso_sync_dirty_javier_recio')!=='true' ||
+              !Number.isFinite(Date.parse(legacyMarkerStore.get('eso_sync_updated_at_javier_recio')||''))) {
+            throw new Error('La versión anterior no incrementa la secuencia ni deja los cambios pendientes.');
+          }
+          console.log('Marcador real de versión anterior: secuencia incrementada y cambios pendientes.');
+
           const schema = fs.readFileSync('supabase/schema.sql', 'utf8').replace(/\s+/g, '');
           const requiredSchema = [
             'altertablepublic.excelencia_profilesenablerowlevelsecurity;',
