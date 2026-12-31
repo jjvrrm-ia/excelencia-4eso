@@ -106,6 +106,10 @@ jobs:
             throw new Error('La escritura remota no conserva los filtros de propietario/perfil/versión y la protección frente a UPSERT.');
           }
           console.log('Filtros CAS: propietario, perfil y versión remota comprobados; sin UPSERT.');
+          const ownerBindAt=syncFunction.indexOf("if(hasLocal&&!boundUserId)localStorage.setItem(ownerKey,authUserId)");
+          const remoteReadAt=syncFunction.indexOf(".maybeSingle()");
+          if(ownerBindAt<0||remoteReadAt<0||ownerBindAt>remoteReadAt)throw new Error('El perfil local no queda vinculado a la cuenta iniciadora antes de la primera petición de red.');
+          console.log('Vinculación de cuenta: se establece antes de la primera petición de red.');
           const cases = [
             ['remote available, clean local profile without data downloads', {remoteExists:true,hasLocalData:false,hasBaseline:false,baselineVersion:null,remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'download'],
             ['remote version changed and local is clean downloads', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'2026-01-01T00:00:00Z',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'download'],
@@ -236,6 +240,8 @@ jobs:
             const corruptGuard=await runSyncScenario({remote:null,localData:true,dirty:true,legacyBackupRaw:'{contenido-corrupto'});
             if(corruptGuard.reads||corruptGuard.uploads.length||corruptGuard.downloads.length)throw new Error('Una copia antigua corrupta no bloqueó la sincronización.');
             const switchedDuringRead=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirty:true,onRead:async sandbox=>{sandbox.currentUser='SOFÍA RECIO';}});
+            const switchedAccountDuringWrite=await runSyncScenario({remote:null,localData:true,dirty:true,ownerId:null,onUpload:async sandbox=>{sandbox.cloudUser.id='other-user';}});
+            if(switchedAccountDuringWrite.uploads.length!==1||switchedAccountDuringWrite.store.get('eso_sync_owner_id_javier_recio')!=='mock-user'||!switchedAccountDuringWrite.messages.some(x=>x.includes('cambió el perfil o la sesión')))throw new Error('Un cambio de cuenta durante una escritura no conservó la vinculación local a la cuenta iniciadora.');
             if(switchedDuringRead.downloads.length||switchedDuringRead.uploads.length||!switchedDuringRead.messages.some(x=>x.includes('perfil, la sesión o la configuración cambiaron')))throw new Error('Un cambio de perfil durante la consulta no canceló la sincronización.');
             const editedDuringRead=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirty:true,onRead:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_javier_recio','2026-01-05T00:00:00Z');sandbox.localStorage.setItem('eso_sync_change_seq_javier_recio','2');}});
             const sameMillisecondRead=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirty:true,onRead:async sandbox=>{sandbox.localStorage.setItem('eso_sync_change_seq_javier_recio','2');}});
@@ -249,7 +255,7 @@ jobs:
             if(remoteRace.uploads.length!==1||remoteRace.downloads.length||!remoteRace.messages.some(x=>x.includes('perfil remoto cambió')))throw new Error('El CAS no detuvo un cambio remoto concurrente.');
             const firstUpload=await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z',localData:true,dirty:true,ownerId:null});
             if(firstUpload.uploads.length!==1||firstUpload.uploads[0].mode!=='insert'||firstUpload.store.get('eso_sync_owner_id_javier_recio')!=='mock-user')throw new Error('La creación inicial no usa insert o no vincula la cuenta.');
-            console.log('Pruebas de sincronización por versión remota, desfase de reloj, conflicto y concurrencia superadas: 24 escenarios.');
+            console.log('Pruebas de sincronización por versión remota, desfase de reloj, conflicto y concurrencia superadas: 25 escenarios.');
             const markerSync=html.includes("localStorage.setItem(userKey('eso_sync_dirty'),'true')")&&html.includes("localStorage.setItem(baselineKey,savedVersion)")&&html.includes("remoteUpdatedAt!==baselineVersion");
             if(!markerSync)throw new Error('Faltan las salvaguardas de versión remota y cambios pendientes.');
             const backupStart = html.indexOf('    function collectDataBackup()');
