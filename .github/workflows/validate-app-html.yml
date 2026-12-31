@@ -190,5 +190,46 @@ jobs:
             if (scheduleKeys.length !== 3 || new Set(scheduleKeys).size !== 3) throw new Error('Las ediciones no quedaron aisladas en tres claves de horario distintas.');
             console.log('Prueba de edición independiente de horarios superada: 3/3 perfiles guardan su cambio en su propia clave.');
 
+            const profileStart = html.indexOf('    function userKey(base)');
+            const profileEnd = html.indexOf('    function updateUserLabels()', profileStart);
+            if (profileStart < 0 || profileEnd < 0) throw new Error('No se encontraron userKey/loadUserData/switchUser.');
+            const profileFunctions = html.slice(profileStart, profileEnd);
+            const independentStorage = makeStorage({
+              eso_schedule_gema_recio: JSON.stringify({Viernes:['GEMA - Debate']}),
+              eso_schedule_sof_a_recio: JSON.stringify({Viernes:['SOFÍA - Libre']}),
+              eso_schedule_javier_recio: JSON.stringify({Viernes:['JAVIER - Control']})
+            });
+            const profileSandbox = {
+              USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],
+              currentUser:'GEMA RECIO',
+              schedule:{}, exams:[], archive:[],
+              localStorage:independentStorage,
+              updateUserLabels(){},
+              renderTodaySubjects(){},
+              renderSchedule(){},
+              renderExams(){},
+              renderArchive(){},
+              document:{getElementById(){return {classList:{add(){}},textContent:''};}}
+            };
+            vm.runInNewContext(profileFunctions + "\nloadUserData();\nswitchUser('SOFÍA RECIO');\nswitchUser('JAVIER RECIO');\nswitchUser('GEMA RECIO');", profileSandbox);
+            const expectedSchedules = {
+              'GEMA RECIO':'GEMA - Debate',
+              'SOFÍA RECIO':'SOFÍA - Libre',
+              'JAVIER RECIO':'JAVIER - Control'
+            };
+            for (const [profile, expected] of Object.entries(expectedSchedules)) {
+              profileSandbox.currentUser = profile;
+              vm.runInNewContext(profileFunctions + "\nloadUserData();", profileSandbox);
+              if (!profileSandbox.schedule.Viernes || profileSandbox.schedule.Viernes[0] !== expected) {
+                throw new Error('Al cargar/cambiar de perfil no se recuperó el horario propio de ' + profile + '.');
+              }
+            }
+            if (independentStorage.getItem('eso_schedule_gema_recio') !== JSON.stringify({Viernes:['GEMA - Debate']}) ||
+                independentStorage.getItem('eso_schedule_sof_a_recio') !== JSON.stringify({Viernes:['SOFÍA - Libre']}) ||
+                independentStorage.getItem('eso_schedule_javier_recio') !== JSON.stringify({Viernes:['JAVIER - Control']})) {
+              throw new Error('El cambio entre perfiles modificó una de las tres claves de horario.');
+            }
+            console.log('Prueba de carga y cambio entre perfiles superada: 3/3 horarios distintos recuperados sin alteración.');
+
           })().catch(error => { console.error(error); process.exitCode = 1; });
           NODE
