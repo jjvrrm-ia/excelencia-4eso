@@ -45,25 +45,18 @@ jobs:
           if ((html.match(/onclick="syncNow\(\)"/g) || []).length !== 1) throw new Error('La sincronización no está limitada al botón explícito esperado.');
           console.log('Salvaguardas estáticas superadas: sin reparación automática ni rutas de sincronización automática; un único botón explícito.');
 
-          const schema = fs.readFileSync('supabase/schema.sql', 'utf8').replace(/\\s+/g, '');
+          const schema = fs.readFileSync('supabase/schema.sql', 'utf8').replace(/\s+/g, '');
           const requiredSchema = [
             'altertablepublic.excelencia_profilesenablerowlevelsecurity;',
             'primarykey(user_id,profile_name)',
             'forselecttoauthenticatedusing(auth.uid()=user_id)',
-            'forinsertt authenticated'
+            'forinserttoauthenticatedwithcheck(auth.uid()=user_id)',
+            'forupdatetoauthenticatedusing(auth.uid()=user_id)withcheck(auth.uid()=user_id)'
           ];
-          if (!schema.includes(requiredSchema[0]) || !schema.includes(requiredSchema[1]) ||
-              !schema.includes('forselecttoauthenticatedusing(auth.uid()=user_id)') ||
-              !schema.includes('forinsertt oauthenticated')) {
-            throw new Error('El schema.sql no conserva la RLS y la propiedad por usuario esperadas.');
+          if (!requiredSchema.every(fragment => schema.includes(fragment))) {
+            throw new Error('El schema.sql no conserva la RLS y las políticas de propiedad por usuario esperadas.');
           }
-          if (!schema.includes('forinsertt oauthenticated')) {
-            // Comprobación adicional de la política INSERT con su condición WITH CHECK.
-            if (!schema.includes('forinserttoauthenticatedwithcheck(auth.uid()=user_id)')) throw new Error('Falta la política RLS INSERT por usuario.');
-          }
-          if (!schema.includes('forupdatetoauthenticatedusing(auth.uid()=user_id)withcheck(auth.uid()=user_id)')) {
-            throw new Error('Falta la política RLS UPDATE por usuario.');
-          }
+          if (schema.includes('fordelete')) throw new Error('El schema añade una política DELETE no prevista.');
           if (!syncFunction.includes(".eq('user_id',authUserId)") || !syncFunction.includes(".eq('profile_name',profileName)") ||
               !syncFunction.includes(".eq('updated_at',remote.updated_at)") || syncFunction.includes('.upsert(')) {
             throw new Error('La escritura remota no conserva los filtros de propietario/perfil/versión y la protección frente a UPSERT.');
