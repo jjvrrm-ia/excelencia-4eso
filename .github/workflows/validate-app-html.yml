@@ -59,22 +59,25 @@ jobs:
           const helper = html.slice(start, syncStart);
           const syncFunction = html.slice(syncStart, syncEnd);
           const cases = [
-            ['remote wins when local data is absent', {remoteExists:true,hasLocalData:false,hasLocalTimestamp:false,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'download'],
-            ['unknown local timestamp pauses to protect local data', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:false,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'conflict'],
-            ['invalid remote timestamp pauses', {remoteExists:true,hasLocalData:false,hasLocalTimestamp:false,remoteUpdatedAt:'invalid',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'conflict'],
-            ['newer remote wins', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-03T00:00:00Z',localUpdatedAt:'2026-01-02T00:00:00Z'}, 'download'],
-            ['newer local wins', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'2026-01-03T00:00:00Z'}, 'upload'],
-            ['equal timestamps pause safely', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'2026-01-02T00:00:00Z'}, 'conflict'],
-            ['invalid timestamps pause safely', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'invalid',localUpdatedAt:'2026-01-02T00:00:00Z'}, 'conflict'],
-            ['empty local and no remote do not upload', {remoteExists:false,hasLocalData:false,hasLocalTimestamp:false}, 'empty'],
-            ['local-only profile uploads', {remoteExists:false,hasLocalData:true,hasLocalTimestamp:true}, 'upload']
+            ['remote available, clean local profile without data downloads', {remoteExists:true,hasLocalData:false,hasBaseline:false,baselineVersion:null,remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'download'],
+            ['remote version changed and local is clean downloads', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'v1',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'download'],
+            ['remote and local both changed pauses', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'v1',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:true}, 'conflict'],
+            ['same remote version and dirty local uploads', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'2026-01-02T00:00:00Z',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:true}, 'upload'],
+            ['same remote version and clean local is current', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'2026-01-02T00:00:00Z',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'current'],
+            ['existing local data without baseline pauses', {remoteExists:true,hasLocalData:true,hasBaseline:false,baselineVersion:null,remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'conflict'],
+            ['invalid remote version pauses', {remoteExists:true,hasLocalData:false,hasBaseline:false,baselineVersion:null,remoteUpdatedAt:'invalid',isDirty:false}, 'conflict'],
+            ['remote row missing despite known baseline pauses', {remoteExists:false,hasLocalData:true,hasBaseline:true,baselineVersion:'v1',isDirty:false}, 'conflict'],
+            ['new local edits without remote upload', {remoteExists:false,hasLocalData:true,hasBaseline:false,baselineVersion:null,isDirty:true}, 'upload'],
+            ['legacy local data without dirty marker pauses', {remoteExists:false,hasLocalData:true,hasBaseline:false,baselineVersion:null,isDirty:false}, 'conflict'],
+            ['empty local and no remote do not upload', {remoteExists:false,hasLocalData:false,hasBaseline:false,baselineVersion:null,isDirty:false}, 'empty'],
+            ['empty local marked dirty pauses without baseline', {remoteExists:false,hasLocalData:false,hasBaseline:false,baselineVersion:null,isDirty:true}, 'conflict']
           ];
           const decide = vm.runInNewContext(helper + '\ndecideProfileSyncAction');
           for (const [name, input, expected] of cases) {
             const actual = decide(input);
             if (actual !== expected) throw new Error(name + ': expected ' + expected + ', got ' + actual);
           }
-          console.log('Pruebas de decisión pura superadas: ' + cases.length + '/' + cases.length + '.');
+          console.log('Pruebas de decisión por versión remota conocida: ' + cases.length + '/' + cases.length + '.');
 
           const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload');
           const validPayload = {schedule:{Lunes:['Matemáticas B']},exams:[],archive:[],previews:{}};
@@ -93,9 +96,11 @@ jobs:
           }
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
 
-          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
+          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
             if (localTimestamp) store.set('eso_sync_updated_at_javier_recio', localTimestamp);
+            if (baselineVersion) store.set('eso_sync_remote_version_javier_recio', baselineVersion);
+            if (dirty) store.set('eso_sync_dirty_javier_recio', 'true');
             if (legacyBackupRaw !== null) store.set('excelencia_schedule_repair_backup_v1', legacyBackupRaw);
             else if (legacyBackup) store.set('excelencia_schedule_repair_backup_v1', JSON.stringify(legacyBackup));
             const uploads = [];
@@ -107,8 +112,16 @@ jobs:
               select() { return this; },
               eq() { return this; },
               async maybeSingle() { reads++; if (onRead) await onRead(sandbox); return { data: remote, error: null }; },
-              update(row) { uploads.push({mode:'update',...row}); const builder={eq(){return this;},async select(){if(onUpload)await onUpload(sandbox);return {data:casConflict?[]:[{updated_at:row.updated_at}],error:null};}}; return builder; },
-              async insert(row) { uploads.push({mode:'insert',...row}); if (onUpload) await onUpload(sandbox); return { error: null }; }
+              update(row) {
+                uploads.push({mode:'update',...row});
+                const builder={eq(){return this;},async select(){if(onUpload)await onUpload(sandbox);return {data:casConflict?[]:[{updated_at:row.updated_at}],error:null};}};
+                return builder;
+              },
+              insert(row) {
+                uploads.push({mode:'insert',...row});
+                const builder={async select(){if(onUpload)await onUpload(sandbox);return {data:[{updated_at:row.updated_at}],error:null};}};
+                return builder;
+              }
             };
             sandbox = {
               syncInProgress: false,
@@ -128,47 +141,46 @@ jobs:
               Date
             };
             await vm.runInNewContext(helper + syncFunction + '\nsyncNow()', sandbox);
-            return { uploads, downloads, messages, reads };
+            return { uploads, downloads, messages, reads, store };
           }
 
           (async () => {
-            const remoteNewer = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
-            const malformedRemote = await runSyncScenario({remote:{payload:{schedule:'no-es-un-horario',exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
-            if(malformedRemote.downloads.length || malformedRemote.uploads.length || !malformedRemote.messages.some(x=>x.includes('estructura válida'))) throw new Error('Un payload remoto malformado no se detuvo antes de modificar el perfil local.');
-            if (remoteNewer.downloads.length !== 1 || remoteNewer.uploads.length !== 0) throw new Error('La versión remota más reciente no se descargó de forma exclusiva.');
-            const unknownLocalTime = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:null,localData:true});
-            if (unknownLocalTime.downloads.length || unknownLocalTime.uploads.length || !unknownLocalTime.messages.some(x => x.includes('pausada'))) throw new Error('La ausencia de marca local no protegió los datos locales de antigüedad desconocida.');
-            const invalidRemoteTime = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'invalid'},localTimestamp:null,localData:false});
-            if (invalidRemoteTime.downloads.length || invalidRemoteTime.uploads.length || !invalidRemoteTime.messages.some(x => x.includes('pausada'))) throw new Error('Una marca remota inválida no pausó la sincronización.');
-            const localNewer = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
-            if (localNewer.uploads.length !== 1 || localNewer.downloads.length !== 0) throw new Error('La versión local más reciente no se envió de forma exclusiva.');
-            const equal = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-03T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
-            if (equal.uploads.length || equal.downloads.length || !equal.messages.some(x => x.includes('pausada'))) throw new Error('El empate temporal no se pausó.');
-            const empty = await runSyncScenario({remote:null,localData:false,localTimestamp:null});
-            if (empty.uploads.length || empty.downloads.length || !empty.messages.some(x => x.includes('perfil vacío'))) throw new Error('Se intentó crear un perfil vacío.');
-            const guarded = await runSyncScenario({remote:null,localData:true,legacyBackup:{createdAt:'2026-01-01T00:00:00Z',schedules:{}}});
-            if (guarded.reads || guarded.uploads.length || guarded.downloads.length) throw new Error('La copia de reparación antigua no bloqueó la sincronización antes de consultar la nube.');
-            const corruptGuard = await runSyncScenario({remote:null,localData:true,legacyBackupRaw:'{contenido-corrupto'});
-            if (corruptGuard.reads || corruptGuard.uploads.length || corruptGuard.downloads.length) throw new Error('Una copia antigua no verificable no bloqueó la sincronización.');
-            const switchedDuringRead = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onRead:async sandbox=>{sandbox.currentUser='SOFÍA RECIO';}});
-            if(switchedDuringRead.downloads.length || switchedDuringRead.uploads.length || !switchedDuringRead.messages.some(x=>x.includes('perfil, la sesión o la configuración cambiaron'))) throw new Error('Un cambio de perfil durante la consulta no canceló la sincronización de forma segura.');
-            console.log('Prueba adicional de cambio de perfil durante una consulta: superada; no se aplicó ningún dato al perfil equivocado.');
-            const editedDuringRead = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onRead:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_javier_recio','2026-01-05T00:00:00Z');}});
-            if(editedDuringRead.downloads.length || editedDuringRead.uploads.length || !editedDuringRead.messages.some(x=>x.includes('perfil cambió mientras se consultaba'))) throw new Error('Una edición local durante la lectura remota no canceló la sincronización.');
-            const editedDuringUpload = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onUpload:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_javier_recio','2026-01-05T00:00:00Z');}});
-            if(editedDuringUpload.uploads.length!==1 || editedDuringUpload.uploads[0].mode!=='update' || editedDuringUpload.uploads[0].profile_name!=='JAVIER RECIO' || editedDuringUpload.uploads[0].payload.schedule.Lunes[0]!=='Matemáticas' || editedDuringUpload.messages.every(x=>!x.includes('cambios locales más recientes'))) throw new Error('Una edición local durante la escritura no quedó identificada como pendiente.');
-            console.log('Pruebas de edición durante lectura y escritura: superadas; los cambios nuevos no se marcan falsamente como sincronizados.');
-            const remoteRace = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',casConflict:true});
-            if(remoteRace.uploads.length!==1 || remoteRace.downloads.length || !remoteRace.messages.some(x=>x.includes('perfil remoto cambió'))) throw new Error('Un cambio remoto concurrente no detuvo la escritura condicional.');
-            const firstUpload = await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z'});
-            if(firstUpload.uploads.length!==1 || firstUpload.uploads[0].mode!=='insert') throw new Error('La creación inicial no usa inserción protegida contra conflicto de clave.');
-            console.log('Pruebas de concurrencia remota: CAS y creación inicial comprobados con Supabase simulado.');
-
-
-            const markerSync = html.includes('if(syncInProgress){') && html.includes('const profileName=currentUser;') && html.includes('const authUserId=cloudUser.id;');
-            if(!markerSync) throw new Error('Falta el bloqueo de sincronizaciones simultáneas o la captura de identidad.');
-            console.log('Salvaguardas de concurrencia e identidad: comprobación estática superada.');
-            console.log('Pruebas de syncNow con Supabase simulado superadas: 13/13. No se hicieron peticiones reales ni escrituras externas.');
+            const validRemote={payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'};
+            const remoteOnlyChanged=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-03T00:00:00Z',dirty:false});
+            if(remoteOnlyChanged.downloads.length!==1||remoteOnlyChanged.uploads.length!==0)throw new Error('Un cambio remoto sin edición local no se descargó.');
+            const malformedRemote=await runSyncScenario({remote:{payload:{schedule:'bad',exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z'});
+            if(malformedRemote.downloads.length||malformedRemote.uploads.length||!malformedRemote.messages.some(x=>x.includes('estructura válida')))throw new Error('Un payload remoto malformado no se detuvo.');
+            const legacyConflict=await runSyncScenario({remote:validRemote,localData:true,baselineVersion:null,dirty:true});
+            if(legacyConflict.downloads.length||legacyConflict.uploads.length||!legacyConflict.messages.some(x=>x.includes('falta una referencia')))throw new Error('Los datos locales sin versión base no se protegieron.');
+            const invalidRemoteTime=await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'invalid'},localData:false});
+            if(invalidRemoteTime.downloads.length||invalidRemoteTime.uploads.length)throw new Error('Una versión remota inválida no pausó.');
+            const localDirty=await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},baselineVersion:'2026-01-02T00:00:00Z',dirty:true,localTimestamp:'2025-12-01T00:00:00Z'});
+            if(localDirty.uploads.length!==1||localDirty.downloads.length!==0)throw new Error('Un reloj local atrasado hizo que se descargara sobre cambios locales pendientes.');
+            if(Date.parse(localDirty.uploads[0].updated_at)<=Date.parse('2026-01-02T00:00:00Z'))throw new Error('La nueva versión no avanzó respecto a la versión remota.');
+            if(localDirty.store.get('eso_sync_dirty_javier_recio')!=='false'||localDirty.store.get('eso_sync_remote_version_javier_recio')!==localDirty.uploads[0].updated_at)throw new Error('El éxito de sincronización no guardó la versión base y el estado limpio.');
+            const bothChanged=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-03T00:00:00Z',dirty:true});
+            if(bothChanged.uploads.length||bothChanged.downloads.length||!bothChanged.messages.some(x=>x.includes('versión remota ha cambiado')))throw new Error('No se detectó el conflicto de cambios simultáneos.');
+            const current=await runSyncScenario({remote:{payload:{schedule:{Lunes:['Matemáticas']},exams:[],archive:[],previews:{}},updated_at:'2026-01-03T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z',dirty:false});
+            if(current.uploads.length||current.downloads.length||!current.messages.some(x=>x.includes('ya está sincronizado')))throw new Error('Una versión ya sincronizada no se reconoció como actual.');
+            const empty=await runSyncScenario({remote:null,localData:false,localTimestamp:null,dirty:false});
+            if(empty.uploads.length||empty.downloads.length||!empty.messages.some(x=>x.includes('perfil vacío')))throw new Error('Se intentó crear un perfil vacío.');
+            const guarded=await runSyncScenario({remote:null,localData:true,dirty:true,legacyBackup:{createdAt:'2026-01-01T00:00:00Z',schedules:{}}});
+            if(guarded.reads||guarded.uploads.length||guarded.downloads.length)throw new Error('La copia de reparación antigua no bloqueó la sincronización.');
+            const corruptGuard=await runSyncScenario({remote:null,localData:true,dirty:true,legacyBackupRaw:'{contenido-corrupto'});
+            if(corruptGuard.reads||corruptGuard.uploads.length||corruptGuard.downloads.length)throw new Error('Una copia antigua corrupta no bloqueó la sincronización.');
+            const switchedDuringRead=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirty:true,onRead:async sandbox=>{sandbox.currentUser='SOFÍA RECIO';}});
+            if(switchedDuringRead.downloads.length||switchedDuringRead.uploads.length||!switchedDuringRead.messages.some(x=>x.includes('perfil, la sesión o la configuración cambiaron')))throw new Error('Un cambio de perfil durante la consulta no canceló la sincronización.');
+            const editedDuringRead=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirty:true,onRead:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_javier_recio','2026-01-05T00:00:00Z');}});
+            if(editedDuringRead.downloads.length||editedDuringRead.uploads.length||!editedDuringRead.messages.some(x=>x.includes('perfil cambió mientras se consultaba')))throw new Error('Una edición durante la lectura no canceló la sincronización.');
+            const editedDuringUpload=await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},baselineVersion:'2026-01-02T00:00:00Z',dirty:true,onUpload:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_javier_recio','2026-01-05T00:00:00Z');sandbox.localStorage.setItem('eso_sync_dirty_javier_recio','true');}});
+            if(editedDuringUpload.uploads.length!==1||editedDuringUpload.messages.every(x=>!x.includes('cambios locales más recientes'))||editedDuringUpload.store.get('eso_sync_dirty_javier_recio')!=='true')throw new Error('Una edición durante el envío no quedó pendiente.');
+            const remoteRace=await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},baselineVersion:'2026-01-02T00:00:00Z',dirty:true,casConflict:true});
+            if(remoteRace.uploads.length!==1||remoteRace.downloads.length||!remoteRace.messages.some(x=>x.includes('perfil remoto cambió')))throw new Error('El CAS no detuvo un cambio remoto concurrente.');
+            const firstUpload=await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z',localData:true,dirty:true});
+            if(firstUpload.uploads.length!==1||firstUpload.uploads[0].mode!=='insert')throw new Error('La creación inicial no usa insert.');
+            console.log('Pruebas de sincronización por versión remota, desfase de reloj, conflicto y concurrencia superadas: 13 escenarios.');
+            const markerSync=html.includes("localStorage.setItem(userKey('eso_sync_dirty'),'true')")&&html.includes("localStorage.setItem(baselineKey,savedVersion)")&&html.includes("remoteUpdatedAt!==baselineVersion");
+            if(!markerSync)throw new Error('Faltan las salvaguardas de versión remota y cambios pendientes.');
             const backupStart = html.indexOf('    function collectDataBackup()');
             const backupEnd = html.indexOf('    function downloadDataBackup()', backupStart);
             const restoreStart = html.indexOf('    async function restoreDataBackup(file)', backupEnd);
