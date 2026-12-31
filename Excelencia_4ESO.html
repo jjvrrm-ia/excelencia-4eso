@@ -1458,6 +1458,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           return;
         }
         const client=supabaseClient;
+        // La política RLS limita la lectura a auth.uid(); el perfil local ya está vinculado a esa cuenta.
         const {data:remote,error}=await client.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',profileName).maybeSingle();
         if(error)throw error;
         if(currentUser!==profileName||cloudUser?.id!==authUserId||supabaseClient!==client){
