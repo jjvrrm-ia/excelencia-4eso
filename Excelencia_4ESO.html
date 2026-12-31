@@ -494,49 +494,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       return `${base}_${slug}`;
     }
 
-    function repairProfilesFromGemaSchedule() {
-      const slug = name => name.toLowerCase().replace(/[^a-z0-9]/g, '_');
-      const gemaKey = 'eso_schedule_' + slug('GEMA RECIO');
-      let source = null;
-      try { source = JSON.parse(localStorage.getItem(gemaKey) || 'null'); } catch (_) {}
-      const validSource = source && DAYS.every(day => Array.isArray(source[day]) && source[day].length >= 6) &&
-        DAYS.some(day => source[day].some(value => value && value !== '— Libre —'));
-      if (!validSource) return false;
-
-      // Migración conservadora: nunca sustituir un horario que ya exista.
-      // Solo completar perfiles que todavía no tengan una clave de horario.
-      const missingUsers = USERS.filter(name =>
-        localStorage.getItem('eso_schedule_' + slug(name)) === null
-      );
-      if (!missingUsers.length) return false;
-
-      const backupKey = 'excelencia_schedule_repair_backup_v1';
-      if (!localStorage.getItem(backupKey)) {
-        const previous = {};
-        USERS.forEach(name => {
-          const key = 'eso_schedule_' + slug(name);
-          previous[key] = localStorage.getItem(key);
-        });
-        localStorage.setItem(backupKey, JSON.stringify({
-          createdAt: new Date().toISOString(),
-          reason: 'Conservación previa a completar perfiles sin horario',
-          schedules: previous
-        }));
-      }
-
-      missingUsers.forEach(name => {
-        const next = JSON.parse(JSON.stringify(source));
-        while (next.Jueves.length < 7) next.Jueves.push('— Libre —');
-        while (next.Viernes.length < 7) next.Viernes.push('— Libre —');
-        next.Jueves = next.Jueves.slice(0, 7);
-        next.Viernes = next.Viernes.slice(0, 7);
-        next.Jueves[6] = name === 'SOFÍA RECIO' ? '— Libre —' : 'ERASMUS PARIS';
-        if (name === 'JAVIER RECIO') next.Viernes[6] = 'CONTROL';
-        localStorage.setItem('eso_schedule_' + slug(name), JSON.stringify(next));
-      });
-      return true;
-    }
-
     function loadUserData() {
       schedule = JSON.parse(localStorage.getItem(userKey('eso_schedule'))) || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
       exams = JSON.parse(localStorage.getItem(userKey('eso_exams'))) || [];
@@ -572,7 +529,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       document.getElementById('modalCurrentVersion').textContent = APP_VERSION;
       document.getElementById('footerVersion').textContent = APP_VERSION;
       updateUserLabels();
-      const schedulesRepaired = repairProfilesFromGemaSchedule();
       loadUserData();
       updateApiKeyButton();
       populateSubjectDropdowns();
@@ -581,12 +537,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       renderSchedule();
       renderExams();
       renderArchive();
-      if (schedulesRepaired) {
-        const notice = document.createElement('div');
-        notice.className = 'mx-auto max-w-6xl px-4 pb-3 text-xs text-emerald-800';
-        notice.textContent = 'Horarios de Gema, Sofía y Javier ajustados a partir del horario guardado de Gema. Se ha conservado una copia local previa; sincroniza los tres perfiles para compartir el cambio.';
-        document.querySelector('main').prepend(notice);
-      }
     });
 
     function switchTab(tabId) {
@@ -1463,7 +1413,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function cloudSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();cloudUser=null;cloudStatus('Sesión cerrada');cloudMessage(error?'No se pudo cerrar la sesión: '+error.message:'Has cerrado la sesión de la nube.');}
     function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||'{}'),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),previews:JSON.parse(localStorage.getItem(userKey('eso_learning_previews'))||'{}'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
     function hasLocalProfileData(){return ['eso_schedule','eso_exams','eso_archive','eso_learning_previews'].some(key=>localStorage.getItem(userKey(key))!==null);}
-    function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();if(currentUser==='GEMA RECIO'&&repairProfilesFromGemaSchedule()){loadUserData();renderTodaySubjects();renderSchedule();}}
+    function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
     function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());if(cloudUser&&supabaseClient){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncNow,1200);}}
     async function syncNow(){
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
