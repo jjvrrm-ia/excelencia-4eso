@@ -366,6 +366,27 @@ jobs:
             const firstUpload=await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z',localData:true,dirty:true,ownerId:null});
             if(firstUpload.uploads.length!==1||firstUpload.uploads[0].mode!=='insert'||firstUpload.store.get('eso_sync_owner_id_javier_recio')!=='mock-user')throw new Error('La creación inicial no usa insert o no vincula la cuenta.');
             console.log('Pruebas de sincronización por versión remota, desfase de reloj, conflicto y concurrencia superadas: 25 escenarios.');
+            const reviewStart=html.indexOf('    function reviewLegacyScheduleRepairBackup()');
+            const reviewEnd=html.indexOf('    function scheduleCloudSave()',reviewStart);
+            if(reviewStart<0||reviewEnd<0)throw new Error('No se encontró la función de revisión de la copia histórica.');
+            const reviewFunction=html.slice(reviewStart,reviewEnd);
+            function reviewScenario({raw,confirmResult}){
+              const values=new Map();
+              if(raw!==null)values.set('excelencia_schedule_repair_backup_v1',raw);
+              const messages=[];
+              const sandbox={localStorage:{getItem(key){return values.has(key)?values.get(key):null;},setItem(key,value){values.set(key,String(value));}},confirm(){return confirmResult;},cloudMessage(message){messages.push(message);},Date};
+              vm.runInNewContext(reviewFunction+'\\nreviewLegacyScheduleRepairBackup()',sandbox);
+              return {values,messages};
+            }
+            const reviewAccepted=reviewScenario({raw:'historic-copy-exact',confirmResult:true});
+            const acceptedMarker=JSON.parse(reviewAccepted.values.get('excelencia_schedule_repair_review_v1')||'null');
+            if(!acceptedMarker||acceptedMarker.acknowledged!==true||acceptedMarker.raw!=='historic-copy-exact'||reviewAccepted.values.get('excelencia_schedule_repair_backup_v1')!=='historic-copy-exact')throw new Error('La confirmación no conservó la copia original y su revisión exacta.');
+            const reviewCanceled=reviewScenario({raw:'historic-copy-exact',confirmResult:false});
+            if(reviewCanceled.values.has('excelencia_schedule_repair_review_v1')||reviewCanceled.values.get('excelencia_schedule_repair_backup_v1')!=='historic-copy-exact')throw new Error('Cancelar la revisión alteró la copia o creó un marcador.');
+            const reviewMissing=reviewScenario({raw:null,confirmResult:true});
+            if(reviewMissing.values.has('excelencia_schedule_repair_review_v1'))throw new Error('Se creó una revisión sin copia histórica.');
+            console.log('Revisión explícita de copia histórica: aceptación, cancelación y ausencia de copia comprobadas.');
+
             const markerSync=html.includes("localStorage.setItem(userKey('eso_sync_dirty'),'true')")&&html.includes("localStorage.setItem(baselineKey,savedVersion)")&&html.includes("remoteUpdatedAt!==baselineVersion");
             if(!markerSync)throw new Error('Faltan las salvaguardas de versión remota y cambios pendientes.');
             const backupStart = html.indexOf('    function collectDataBackup()');
