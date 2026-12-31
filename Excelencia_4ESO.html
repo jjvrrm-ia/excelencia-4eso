@@ -734,7 +734,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         const now = new Date();
         const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         const upcomingExams = exams.filter(item => item.subject === subject && item.date >= today).slice(0, 6).map(item => ({ topic: item.topic, date: item.date }));
-        const { data, error } = await supabaseClient.functions.invoke('ai-study', { body: { action: 'forecast', profile: currentUser, subject, period, previous, upcomingExams } });
+        const { data, error } = await supabaseClient.functions.invoke('ai-study-preview', { body: { action: 'forecast', profile: currentUser, subject, period, previous, upcomingExams } });
         if (error) throw error;
         let answer = JSON.stringify(data || {});
         let parsed = data;
