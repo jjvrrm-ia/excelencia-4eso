@@ -1406,12 +1406,16 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       syncInProgress=true;
       cloudMessage('Sincronizando '+profileName+'…');
       try{
-        const local=profilePayload(),hasLocal=hasLocalProfileData(),hasLocalTimestamp=!!localStorage.getItem(userKey('eso_sync_updated_at'));
+        const local=profilePayload(),hasLocal=hasLocalProfileData(),localTimestampAtStart=localStorage.getItem(userKey('eso_sync_updated_at')),hasLocalTimestamp=!!localTimestampAtStart;
         const client=supabaseClient;
         const {data:remote,error}=await client.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',profileName).maybeSingle();
         if(error)throw error;
-        if(currentUser!==profileName||cloudUser?.id!==authUserId){
-          cloudMessage('Sincronización cancelada: el perfil activo o la sesión cambiaron durante la consulta. No se han aplicado cambios locales.');
+        if(currentUser!==profileName||cloudUser?.id!==authUserId||supabaseClient!==client){
+          cloudMessage('Sincronización cancelada: el perfil, la sesión o la configuración cambiaron durante la consulta. No se han aplicado cambios locales.');
+          return;
+        }
+        if(localStorage.getItem(userKey('eso_sync_updated_at'))!==localTimestampAtStart){
+          cloudMessage('Sincronización pausada: el perfil cambió mientras se consultaba la nube. Tus cambios locales se conservan; vuelve a sincronizar cuando termine la edición.');
           return;
         }
         const action=decideProfileSyncAction({remoteExists:!!remote,hasLocalData:hasLocal,hasLocalTimestamp,remoteUpdatedAt:remote?.updated_at,localUpdatedAt:local.updatedAt});
@@ -1423,8 +1427,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           const updatedAt=new Date().toISOString(),payload={...local,updatedAt};
           const {error:saveError}=await client.from('excelencia_profiles').upsert({user_id:authUserId,profile_name:profileName,payload,updated_at:updatedAt},{onConflict:'user_id,profile_name'});
           if(saveError)throw saveError;
-          localStorage.setItem(localTimestampKey,updatedAt);
-          cloudMessage('Perfil '+profileName+' sincronizado correctamente.');
+          if(localStorage.getItem(localTimestampKey)===localTimestampAtStart){
+            localStorage.setItem(localTimestampKey,updatedAt);
+            cloudMessage('Perfil '+profileName+' sincronizado correctamente.');
+          }else{
+            cloudMessage('La copia consultada se ha enviado, pero se han conservado cambios locales más recientes realizados durante el envío. Vuelve a sincronizar para enviarlos.');
+          }
         }
         else if(action==='empty'){cloudMessage('No hay datos locales ni un perfil remoto. No se ha creado ni enviado ningún perfil vacío.');return;}
         else{cloudMessage('Sincronización pausada: las fechas local y remota no permiten decidir con seguridad qué versión conservar. No se han modificado datos.');return;}
