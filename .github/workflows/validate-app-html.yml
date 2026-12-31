@@ -85,6 +85,7 @@ jobs:
               async upsert(row) { uploads.push(row); return { error: null }; }
             };
             sandbox = {
+              syncInProgress: false,
               supabaseClient: { from() { return Object.create(db); } },
               cloudUser: { id: 'mock-user', email: 'mock@example.test' },
               currentUser: 'JAVIER RECIO',
