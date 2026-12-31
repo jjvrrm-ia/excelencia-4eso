@@ -1554,7 +1554,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           return;
         }
         cloudStatus('Conectada · '+authEmail);
-      }catch(e){cloudMessage('Error de sincronización: '+(e.message||String(e))+' · Comprueba schema.sql y la configuración de Supabase.');}
+      }catch(e){cloudMessage('Error de sincronización: '+(e.message||String(e))+' · Revisa la conexión y los permisos. No vuelvas a ejecutar schema.sql ni despliegues funciones como solución automática.');}
       finally{syncInProgress=false;}
     }
     function reviewLegacyScheduleRepairBackup(){
