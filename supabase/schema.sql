@@ -12,4 +12,8 @@ drop policy if exists "Users can insert own Excelencia profiles" on public.excel
 create policy "Users can insert own Excelencia profiles" on public.excelencia_profiles for insert to authenticated with check(auth.uid()=user_id);
 drop policy if exists "Users can update own Excelencia profiles" on public.excelencia_profiles;
 create policy "Users can update own Excelencia profiles" on public.excelencia_profiles for update to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
-grant select,insert,update on public.excelencia_profiles to authenticated;
+-- The Data API's default grants can include anon and broad write privileges.
+-- Keep this table available only to signed-in users, with the three operations
+-- required by the app. RLS below still limits every row to auth.uid().
+revoke all on table public.excelencia_profiles from anon, authenticated;
+grant select, insert, update on table public.excelencia_profiles to authenticated;
