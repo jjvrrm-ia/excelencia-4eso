@@ -76,6 +76,23 @@ jobs:
           }
           console.log('Pruebas de decisión pura superadas: ' + cases.length + '/' + cases.length + '.');
 
+          const validatePayload = vm.runInNewContext(helper + '\\nisValidProfilePayload');
+          const validPayload = {schedule:{Lunes:['Matemáticas B']},exams:[],archive:[],previews:{}};
+          const payloadCases = [
+            ['valid empty collections', validPayload, true],
+            ['schedule must be an object', {...validPayload,schedule:[]}, false],
+            ['schedule days must be arrays of subjects', {...validPayload,schedule:{Lunes:'Matemáticas B'}}, false],
+            ['exams must be an array', {...validPayload,exams:{}}, false],
+            ['archive entries must contain question arrays', {...validPayload,archive:[{subject:'Historia'}]}, false],
+            ['previews must be an object', {...validPayload,previews:[]}, false],
+            ['null payload is invalid', null, false]
+          ];
+          for (const [name,payload,expected] of payloadCases) {
+            const actual = validatePayload(payload);
+            if (actual !== expected) throw new Error('Remote payload validation: ' + name + ' expected ' + expected + ', got ' + actual);
+          }
+          console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
+
           async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
             if (localTimestamp) store.set('eso_sync_updated_at_javier_recio', localTimestamp);
@@ -116,6 +133,8 @@ jobs:
 
           (async () => {
             const remoteNewer = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
+            const malformedRemote = await runSyncScenario({remote:{payload:{schedule:'no-es-un-horario',exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
+            if(malformedRemote.downloads.length || malformedRemote.uploads.length || !malformedRemote.messages.some(x=>x.includes('estructura válida'))) throw new Error('Un payload remoto malformado no se detuvo antes de modificar el perfil local.');
             if (remoteNewer.downloads.length !== 1 || remoteNewer.uploads.length !== 0) throw new Error('La versión remota más reciente no se descargó de forma exclusiva.');
             const unknownLocalTime = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:null,localData:true});
             if (unknownLocalTime.downloads.length || unknownLocalTime.uploads.length || !unknownLocalTime.messages.some(x => x.includes('pausada'))) throw new Error('La ausencia de marca local no protegió los datos locales de antigüedad desconocida.');
