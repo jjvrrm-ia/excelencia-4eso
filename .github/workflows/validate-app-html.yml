@@ -89,7 +89,7 @@ jobs:
               cloudStatus() {},
               Date
             };
-            vm.runInNewContext(helper + syncFunction + '\nsyncNow()', sandbox);
+            await vm.runInNewContext(helper + syncFunction + '\nsyncNow()', sandbox);
             return { uploads, downloads, messages, reads };
           }
 
