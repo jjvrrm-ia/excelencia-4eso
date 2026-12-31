@@ -59,6 +59,7 @@ jobs:
             legacyChecked++;
           }
           if (!legacyChecked) throw new Error('No se encontró JavaScript inline en la versión anterior.');
+          if (!html.includes("window.location.href = './Excelencia_4ESO_anterior.html'")) throw new Error('Se ha perdido el acceso visible a la versión anterior.');
           if (!html.includes('sus cambios quedan locales y se sincronizan desde la versión actual.')) throw new Error('La interfaz no explica cómo sincronizar los cambios hechos en la versión anterior.');
           if (legacyHtml.includes('cloudTimer') || /setTimeout\s*\(\s*syncNow/.test(legacyHtml) || legacyHtml.includes(".upsert(") || legacyHtml.includes("from('excelencia_profiles')")) {
             throw new Error('La versión anterior conserva una ruta de sincronización automática o escritura remota.');
