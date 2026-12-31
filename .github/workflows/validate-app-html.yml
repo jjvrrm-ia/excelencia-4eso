@@ -68,7 +68,7 @@ jobs:
           }
           console.log('Pruebas de decisión pura superadas: ' + cases.length + '/' + cases.length + '.');
 
-          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', legacyBackup = null, legacyBackupRaw = null }) {
+          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', legacyBackup = null, legacyBackupRaw = null, onRead = null }) {
             const store = new Map();
             if (localTimestamp) store.set('eso_sync_updated_at_test', localTimestamp);
             if (legacyBackupRaw !== null) store.set('excelencia_schedule_repair_backup_v1', legacyBackupRaw);
@@ -77,13 +77,14 @@ jobs:
             const downloads = [];
             const messages = [];
             let reads = 0;
+            let sandbox;
             const db = {
               select() { return this; },
               eq() { return this; },
-              async maybeSingle() { reads++; return { data: remote, error: null }; },
+              async maybeSingle() { reads++; if (onRead) await onRead(sandbox); return { data: remote, error: null }; },
               async upsert(row) { uploads.push(row); return { error: null }; }
             };
-            const sandbox = {
+            sandbox = {
               supabaseClient: { from() { return Object.create(db); } },
               cloudUser: { id: 'mock-user', email: 'mock@example.test' },
               currentUser: 'JAVIER RECIO',
@@ -120,7 +121,13 @@ jobs:
             if (guarded.reads || guarded.uploads.length || guarded.downloads.length) throw new Error('La copia de reparación antigua no bloqueó la sincronización antes de consultar la nube.');
             const corruptGuard = await runSyncScenario({remote:null,localData:true,legacyBackupRaw:'{contenido-corrupto'});
             if (corruptGuard.reads || corruptGuard.uploads.length || corruptGuard.downloads.length) throw new Error('Una copia antigua no verificable no bloqueó la sincronización.');
-            console.log('Pruebas de syncNow con Supabase simulado superadas: 8/8. No se hicieron peticiones reales ni escrituras externas.');
+            const switchedDuringRead = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onRead:async sandbox=>{sandbox.currentUser='SOFÍA RECIO';}});
+            if(switchedDuringRead.downloads.length || switchedDuringRead.uploads.length || !switchedDuringRead.messages.some(x=>x.includes('perfil activo o la sesión cambiaron'))) throw new Error('Un cambio de perfil durante la consulta no canceló la sincronización de forma segura.');
+            console.log('Prueba adicional de cambio de perfil durante una consulta: superada; no se aplicó ningún dato al perfil equivocado.');
+            const markerSync = html.includes('if(syncInProgress){') && html.includes('const profileName=currentUser;') && html.includes('const authUserId=cloudUser.id;');
+            if(!markerSync) throw new Error('Falta el bloqueo de sincronizaciones simultáneas o la captura de identidad.');
+            console.log('Salvaguardas de concurrencia e identidad: comprobación estática superada.');
+            console.log('Pruebas de syncNow con Supabase simulado superadas: 9/9. No se hicieron peticiones reales ni escrituras externas.');
             const backupStart = html.indexOf('    function collectDataBackup()');
             const backupEnd = html.indexOf('    function downloadDataBackup()', backupStart);
             const restoreStart = html.indexOf('    async function restoreDataBackup(file)', backupEnd);
