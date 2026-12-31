@@ -171,8 +171,8 @@ jobs:
                   setItem(key, value) { profileStore.set(key, String(value)); },
                   getItem(key) { return profileStore.has(key) ? profileStore.get(key) : null; }
                 },
-                userKey(base) { return base + '_' + this.currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_'); },
-                markProfileChanged() { this.localStorage.setItem(this.userKey('eso_sync_updated_at'), '2026-01-01T00:00:00Z'); },
+                userKey(base) { return base + '_' + profile.toLowerCase().replace(/[^a-z0-9]/g, '_'); },
+                markProfileChanged() { profileStore.set('eso_sync_updated_at_' + slug, '2026-01-01T00:00:00Z'); },
                 renderTodaySubjects() {}
               };
               await vm.runInNewContext(scheduleFunction + "\nupdateScheduleCell('Lunes', 0, " + JSON.stringify(subject) + ")", sandbox);
