@@ -1,4 +1,4 @@
-name: Validate public default privileges
+name: Validate public default privileges (scoped to tables and sequences)
 
 on:
   push:
