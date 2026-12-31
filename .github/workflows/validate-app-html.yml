@@ -153,6 +153,8 @@ jobs:
           (async () => {
             const validRemote={payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'};
             const remoteOnlyChanged=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-03T00:00:00Z',dirty:false});
+            const initialDownload=await runSyncScenario({remote:validRemote,localData:false,localTimestamp:null,baselineVersion:null,dirty:false,ownerId:null});
+            if(initialDownload.downloads.length!==1||initialDownload.store.get('eso_sync_owner_id_javier_recio')!=='mock-user'||initialDownload.store.get('eso_sync_remote_version_javier_recio')!=='2026-01-04T00:00:00Z'||initialDownload.store.get('eso_sync_dirty_javier_recio')!=='false')throw new Error('La primera descarga no vinculó la cuenta y versión remota.');
             if(remoteOnlyChanged.downloads.length!==1||remoteOnlyChanged.uploads.length!==0)throw new Error('Un cambio remoto sin edición local no se descargó.');
             const malformedRemote=await runSyncScenario({remote:{payload:{schedule:'bad',exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z'});
             if(malformedRemote.downloads.length||malformedRemote.uploads.length||!malformedRemote.messages.some(x=>x.includes('estructura válida')))throw new Error('Un payload remoto malformado no se detuvo.');
@@ -199,7 +201,7 @@ jobs:
             const remoteRace=await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},baselineVersion:'2026-01-02T00:00:00Z',dirty:true,casConflict:true});
             if(remoteRace.uploads.length!==1||remoteRace.downloads.length||!remoteRace.messages.some(x=>x.includes('perfil remoto cambió')))throw new Error('El CAS no detuvo un cambio remoto concurrente.');
             const firstUpload=await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z',localData:true,dirty:true,ownerId:null});
-            if(firstUpload.uploads.length!==1||firstUpload.uploads[0].mode!=='insert')throw new Error('La creación inicial no usa insert.');
+            if(firstUpload.uploads.length!==1||firstUpload.uploads[0].mode!=='insert'||firstUpload.store.get('eso_sync_owner_id_javier_recio')!=='mock-user')throw new Error('La creación inicial no usa insert o no vincula la cuenta.');
             console.log('Pruebas de sincronización por versión remota, desfase de reloj, conflicto y concurrencia superadas: 21 escenarios.');
             const markerSync=html.includes("localStorage.setItem(userKey('eso_sync_dirty'),'true')")&&html.includes("localStorage.setItem(baselineKey,savedVersion)")&&html.includes("remoteUpdatedAt!==baselineVersion");
             if(!markerSync)throw new Error('Faltan las salvaguardas de versión remota y cambios pendientes.');
