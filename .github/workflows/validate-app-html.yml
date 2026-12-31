@@ -72,7 +72,7 @@ jobs:
           const legacyMarkerEnd = legacyHtml.indexOf('async function syncNow()', legacyMarkerStart);
           const legacyMarker = legacyHtml.slice(legacyMarkerStart, legacyMarkerEnd);
           if (!legacyMarker.includes("localStorage.setItem(userKey('eso_sync_dirty'),'true')") ||
-              !legacyMarker.includes("localStorage.setItem(userKey('eso_sync_change_seq'),") ||
+              !legacyMarker.includes("const seqKey=userKey('eso_sync_change_seq')") || !legacyMarker.includes('localStorage.setItem(seqKey,') ||
               (legacyHtml.match(/markProfileChanged\(\);/g) || []).length < 6) {
             throw new Error('La versión anterior no marca los cambios locales para que la versión actual los detecte.');
           }
