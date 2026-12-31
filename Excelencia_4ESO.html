@@ -1384,12 +1384,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||'{}'),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),previews:JSON.parse(localStorage.getItem(userKey('eso_learning_previews'))||'{}'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
     function hasLocalProfileData(){return ['eso_schedule','eso_exams','eso_archive','eso_learning_previews'].some(key=>localStorage.getItem(userKey(key))!==null);}
     function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
-    function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());localStorage.setItem(userKey('eso_sync_dirty'),'true');}
+    function markProfileChanged(){localStorage.setItem(userKey('eso_sync_dirty'),'true');localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());}
     function decideProfileSyncAction({remoteExists,hasLocalData,hasBaseline,baselineVersion,remoteUpdatedAt,isDirty}){
       if(remoteExists){
         if(!remoteUpdatedAt||!Number.isFinite(Date.parse(remoteUpdatedAt)))return 'conflict';
         if(!hasBaseline)return (!hasLocalData&&!isDirty)?'download':'conflict';
-        if(!baselineVersion)return 'conflict';
+        if(!baselineVersion||!Number.isFinite(Date.parse(baselineVersion)))return 'conflict';
         if(remoteUpdatedAt!==baselineVersion)return isDirty?'conflict':'download';
         if(isDirty)return 'upload';
         return hasLocalData?'current':'download';
