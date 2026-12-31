@@ -1,0 +1,283 @@
+name: Validate application inline JavaScript
+
+on:
+  pull_request:
+    paths:
+      - "Excelencia_4ESO.html"
+      - ".github/workflows/validate-app-html.yml"
+  push:
+    branches:
+      - "fix/safe-profile-schedule-migration"
+
+jobs:
+  inline-javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check inline JavaScript syntax without executing the app
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+          let checked = 0;
+          for (let i = 0; i < scripts.length; i++) {
+            const attrs = scripts[i][1] || '';
+            const source = scripts[i][2] || '';
+            if (/\bsrc\s*=/i.test(attrs) || !source.trim()) continue;
+            const type = attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1]?.toLowerCase();
+            if (type && !/(javascript|ecmascript|module)/.test(type)) continue;
+            new vm.Script(source, { filename: 'Excelencia_4ESO.html:inline-script-' + (i + 1) });
+            checked++;
+          }
+          if (!checked) throw new Error('No se encontraron bloques JavaScript inline para validar.');
+          console.log('Sintaxis correcta: ' + checked + ' bloque(s) JavaScript inline revisado(s). No se ejecutó la aplicación.');
+          if (html.includes('repairProfilesFromGemaSchedule')) throw new Error('La reparación automática de horarios sigue presente.');
+          if (html.includes('alignProfileSchedules') || html.includes('Alinear horarios de los 3 perfiles')) throw new Error('Sigue disponible la acción que sobrescribe los horarios de los tres perfiles desde una plantilla común.');
+          if (/setTimeout\s*\(\s*syncNow/.test(html)) throw new Error('Se ha reintroducido una sincronización automática programada.');
+          if (html.includes('cloudTimer')) throw new Error('Se ha reintroducido un temporizador de sincronización automática.');
+          if ((html.match(/async function syncNow\s*\(/g) || []).length !== 1) throw new Error('La función syncNow no aparece exactamente una vez.');
+          if ((html.match(/onclick="syncNow\(\)"/g) || []).length !== 1) throw new Error('La sincronización no está limitada al botón explícito esperado.');
+          console.log('Salvaguardas estáticas superadas: sin reparación automática ni rutas de sincronización automática; un único botón explícito.');
+
+          const previewStart = html.indexOf('async function generateSubjectPreview(');
+          const previewSave = html.indexOf('localStorage.setItem(previewKey, JSON.stringify(savedPreviews));', previewStart);
+          const previewMark = html.indexOf('markProfileChanged();', previewSave);
+          if (previewStart < 0 || previewSave < 0 || previewMark < previewSave || previewMark - previewSave > 250) {
+            throw new Error('Guardar una previsión no marca el perfil como pendiente de sincronización.');
+          }
+          console.log('Guardado de previsiones: la edición queda marcada para sincronización.');
+
+          const start = html.indexOf('    function decideProfileSyncAction(');
+          const syncStart = html.indexOf('    async function syncNow()', start);
+          const syncEnd = html.indexOf('    function scheduleCloudSave()', syncStart);
+          if (start < 0 || syncStart < 0 || syncEnd < 0) throw new Error('No se encontraron las funciones de sincronización.');
+          const helper = html.slice(start, syncStart);
+          const syncFunction = html.slice(syncStart, syncEnd);
+          const cases = [
+            ['remote wins when local data is absent', {remoteExists:true,hasLocalData:false,hasLocalTimestamp:false,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'download'],
+            ['unknown local timestamp pauses to protect local data', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:false,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'conflict'],
+            ['invalid remote timestamp pauses', {remoteExists:true,hasLocalData:false,hasLocalTimestamp:false,remoteUpdatedAt:'invalid',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'conflict'],
+            ['newer remote wins', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-03T00:00:00Z',localUpdatedAt:'2026-01-02T00:00:00Z'}, 'download'],
+            ['newer local wins', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'2026-01-03T00:00:00Z'}, 'upload'],
+            ['equal timestamps pause safely', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'2026-01-02T00:00:00Z'}, 'conflict'],
+            ['invalid timestamps pause safely', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'invalid',localUpdatedAt:'2026-01-02T00:00:00Z'}, 'conflict'],
+            ['empty local and no remote do not upload', {remoteExists:false,hasLocalData:false,hasLocalTimestamp:false}, 'empty'],
+            ['local-only profile uploads', {remoteExists:false,hasLocalData:true,hasLocalTimestamp:true}, 'upload']
+          ];
+          const decide = vm.runInNewContext(helper + '\ndecideProfileSyncAction');
+          for (const [name, input, expected] of cases) {
+            const actual = decide(input);
+            if (actual !== expected) throw new Error(name + ': expected ' + expected + ', got ' + actual);
+          }
+          console.log('Pruebas de decisión pura superadas: ' + cases.length + '/' + cases.length + '.');
+
+          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload');
+          const validPayload = {schedule:{Lunes:['Matemáticas B']},exams:[],archive:[],previews:{}};
+          const payloadCases = [
+            ['valid empty collections', validPayload, true],
+            ['schedule must be an object', {...validPayload,schedule:[]}, false],
+            ['schedule days must be arrays of subjects', {...validPayload,schedule:{Lunes:'Matemáticas B'}}, false],
+            ['exams must be an array', {...validPayload,exams:{}}, false],
+            ['archive entries must contain question arrays', {...validPayload,archive:[{subject:'Historia'}]}, false],
+            ['previews must be an object', {...validPayload,previews:[]}, false],
+            ['null payload is invalid', null, false]
+          ];
+          for (const [name,payload,expected] of payloadCases) {
+            const actual = validatePayload(payload);
+            if (actual !== expected) throw new Error('Remote payload validation: ' + name + ' expected ' + expected + ', got ' + actual);
+          }
+          console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
+
+          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
+            const store = new Map();
+            if (localTimestamp) store.set('eso_sync_updated_at_javier_recio', localTimestamp);
+            if (legacyBackupRaw !== null) store.set('excelencia_schedule_repair_backup_v1', legacyBackupRaw);
+            else if (legacyBackup) store.set('excelencia_schedule_repair_backup_v1', JSON.stringify(legacyBackup));
+            const uploads = [];
+            const downloads = [];
+            const messages = [];
+            let reads = 0;
+            let sandbox;
+            const db = {
+              select() { return this; },
+              eq() { return this; },
+              async maybeSingle() { reads++; if (onRead) await onRead(sandbox); return { data: remote, error: null }; },
+              update(row) { uploads.push({mode:'update',...row}); const builder={eq(){return this;},async select(){if(onUpload)await onUpload(sandbox);return {data:casConflict?[]:[{updated_at:row.updated_at}],error:null};}}; return builder; },
+              async insert(row) { uploads.push({mode:'insert',...row}); if (onUpload) await onUpload(sandbox); return { error: null }; }
+            };
+            sandbox = {
+              syncInProgress: false,
+              supabaseClient: { from() { return Object.create(db); } },
+              cloudUser: { id: 'mock-user', email: 'mock@example.test' },
+              currentUser: 'JAVIER RECIO',
+              localStorage: {
+                getItem(key) { return store.has(key) ? store.get(key) : null; },
+                setItem(key, value) { store.set(key, String(value)); }
+              },
+              userKey(base) { return base + '_javier_recio'; },
+              profilePayload() { return { schedule: localData ? { Lunes: ['Matemáticas'] } : {}, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
+              hasLocalProfileData() { return localData; },
+              writeProfilePayload(payload) { downloads.push(payload); },
+              cloudMessage(message) { messages.push(message); },
+              cloudStatus() {},
+              Date
+            };
+            await vm.runInNewContext(helper + syncFunction + '\nsyncNow()', sandbox);
+            return { uploads, downloads, messages, reads };
+          }
+
+          (async () => {
+            const remoteNewer = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
+            const malformedRemote = await runSyncScenario({remote:{payload:{schedule:'no-es-un-horario',exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
+            if(malformedRemote.downloads.length || malformedRemote.uploads.length || !malformedRemote.messages.some(x=>x.includes('estructura válida'))) throw new Error('Un payload remoto malformado no se detuvo antes de modificar el perfil local.');
+            if (remoteNewer.downloads.length !== 1 || remoteNewer.uploads.length !== 0) throw new Error('La versión remota más reciente no se descargó de forma exclusiva.');
+            const unknownLocalTime = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:null,localData:true});
+            if (unknownLocalTime.downloads.length || unknownLocalTime.uploads.length || !unknownLocalTime.messages.some(x => x.includes('pausada'))) throw new Error('La ausencia de marca local no protegió los datos locales de antigüedad desconocida.');
+            const invalidRemoteTime = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'invalid'},localTimestamp:null,localData:false});
+            if (invalidRemoteTime.downloads.length || invalidRemoteTime.uploads.length || !invalidRemoteTime.messages.some(x => x.includes('pausada'))) throw new Error('Una marca remota inválida no pausó la sincronización.');
+            const localNewer = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
+            if (localNewer.uploads.length !== 1 || localNewer.downloads.length !== 0) throw new Error('La versión local más reciente no se envió de forma exclusiva.');
+            const equal = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-03T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
+            if (equal.uploads.length || equal.downloads.length || !equal.messages.some(x => x.includes('pausada'))) throw new Error('El empate temporal no se pausó.');
+            const empty = await runSyncScenario({remote:null,localData:false,localTimestamp:null});
+            if (empty.uploads.length || empty.downloads.length || !empty.messages.some(x => x.includes('perfil vacío'))) throw new Error('Se intentó crear un perfil vacío.');
+            const guarded = await runSyncScenario({remote:null,localData:true,legacyBackup:{createdAt:'2026-01-01T00:00:00Z',schedules:{}}});
+            if (guarded.reads || guarded.uploads.length || guarded.downloads.length) throw new Error('La copia de reparación antigua no bloqueó la sincronización antes de consultar la nube.');
+            const corruptGuard = await runSyncScenario({remote:null,localData:true,legacyBackupRaw:'{contenido-corrupto'});
+            if (corruptGuard.reads || corruptGuard.uploads.length || corruptGuard.downloads.length) throw new Error('Una copia antigua no verificable no bloqueó la sincronización.');
+            const switchedDuringRead = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onRead:async sandbox=>{sandbox.currentUser='SOFÍA RECIO';}});
+            if(switchedDuringRead.downloads.length || switchedDuringRead.uploads.length || !switchedDuringRead.messages.some(x=>x.includes('perfil, la sesión o la configuración cambiaron'))) throw new Error('Un cambio de perfil durante la consulta no canceló la sincronización de forma segura.');
+            console.log('Prueba adicional de cambio de perfil durante una consulta: superada; no se aplicó ningún dato al perfil equivocado.');
+            const editedDuringRead = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onRead:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_javier_recio','2026-01-05T00:00:00Z');}});
+            if(editedDuringRead.downloads.length || editedDuringRead.uploads.length || !editedDuringRead.messages.some(x=>x.includes('perfil cambió mientras se consultaba'))) throw new Error('Una edición local durante la lectura remota no canceló la sincronización.');
+            const editedDuringUpload = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onUpload:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_javier_recio','2026-01-05T00:00:00Z');}});
+            if(editedDuringUpload.uploads.length!==1 || editedDuringUpload.uploads[0].mode!=='update' || editedDuringUpload.uploads[0].profile_name!=='JAVIER RECIO' || editedDuringUpload.uploads[0].payload.schedule.Lunes[0]!=='Matemáticas' || editedDuringUpload.messages.every(x=>!x.includes('cambios locales más recientes'))) throw new Error('Una edición local durante la escritura no quedó identificada como pendiente.');
+            console.log('Pruebas de edición durante lectura y escritura: superadas; los cambios nuevos no se marcan falsamente como sincronizados.');
+            const remoteRace = await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',casConflict:true});
+            if(remoteRace.uploads.length!==1 || remoteRace.downloads.length || !remoteRace.messages.some(x=>x.includes('perfil remoto cambió'))) throw new Error('Un cambio remoto concurrente no detuvo la escritura condicional.');
+            const firstUpload = await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z'});
+            if(firstUpload.uploads.length!==1 || firstUpload.uploads[0].mode!=='insert') throw new Error('La creación inicial no usa inserción protegida contra conflicto de clave.');
+            console.log('Pruebas de concurrencia remota: CAS y creación inicial comprobados con Supabase simulado.');
+
+
+            const markerSync = html.includes('if(syncInProgress){') && html.includes('const profileName=currentUser;') && html.includes('const authUserId=cloudUser.id;');
+            if(!markerSync) throw new Error('Falta el bloqueo de sincronizaciones simultáneas o la captura de identidad.');
+            console.log('Salvaguardas de concurrencia e identidad: comprobación estática superada.');
+            console.log('Pruebas de syncNow con Supabase simulado superadas: 13/13. No se hicieron peticiones reales ni escrituras externas.');
+            const backupStart = html.indexOf('    function collectDataBackup()');
+            const backupEnd = html.indexOf('    function downloadDataBackup()', backupStart);
+            const restoreStart = html.indexOf('    async function restoreDataBackup(file)', backupEnd);
+            const restoreEnd = html.indexOf('    function openUpdateModal()', restoreStart);
+            if (backupStart < 0 || backupEnd < 0 || restoreStart < 0 || restoreEnd < 0) throw new Error('No se encontraron las funciones de copia/restauración.');
+            const backupFunction = html.slice(backupStart, backupEnd);
+            const restoreFunction = html.slice(restoreStart, restoreEnd);
+            function makeStorage(initial = {}) {
+              const values = new Map(Object.entries(initial));
+              return {
+                get length() { return values.size; },
+                key(index) { return [...values.keys()][index] ?? null; },
+                getItem(key) { return values.has(key) ? values.get(key) : null; },
+                setItem(key, value) { values.set(key, String(value)); },
+                snapshot() { return Object.fromEntries(values); }
+              };
+            }
+            const repairBackup = JSON.stringify({createdAt:'2026-01-01T00:00:00Z',schedules:{eso_schedule_javier_recio:'original'}});
+            const exportStorage = makeStorage({eso_schedule_javier_recio:'{"Lunes":["Matemáticas"]}',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-not-export'});
+            const exported = vm.runInNewContext(backupFunction + '\ncollectDataBackup()', {localStorage:exportStorage,Date});
+            if (exported.data.excelencia_schedule_repair_backup_v1 !== repairBackup) throw new Error('La copia exportada no conserva la copia histórica de reparación.');
+            if (Object.hasOwn(exported.data,'gemini_api_key')) throw new Error('La copia exportada incluye una clave que no pertenece a los datos de perfil.');
+            async function restoreScenario({backup,confirmResult=true}) {
+              const storage=makeStorage({eso_schedule_javier_recio:'old'});
+              const alerts=[];
+              const sandbox={localStorage:storage,file:{async text(){return JSON.stringify(backup);}},confirm(){return confirmResult;},alert(message){alerts.push(message);},USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],currentUser:'GEMA RECIO',updateUserLabels(){},loadUserData(){},renderTodaySubjects(){},renderSchedule(){},renderExams(){},renderArchive(){},document:{getElementById(){return {textContent:''};}}};
+              await vm.runInNewContext(restoreFunction + '\nrestoreDataBackup(file)',sandbox);
+              return {values:storage.snapshot(),alerts};
+            }
+            const validRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'restored',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-ignore',untrusted_key:'must-ignore'}}});
+            if(validRestore.values.eso_schedule_javier_recio!=='restored'||validRestore.values.excelencia_schedule_repair_backup_v1!==repairBackup||Object.hasOwn(validRestore.values,'gemini_api_key')||Object.hasOwn(validRestore.values,'untrusted_key')) throw new Error('La restauración válida no conservó la copia histórica o aceptó claves no permitidas.');
+            const canceledRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'changed'}},confirmResult:false});
+            if(canceledRestore.values.eso_schedule_javier_recio!=='old') throw new Error('La restauración cancelada modificó datos.');
+            const invalidRestore=await restoreScenario({backup:{format:'invalid',data:{eso_schedule_javier_recio:'changed'}}});
+            if(invalidRestore.values.eso_schedule_javier_recio!=='old') throw new Error('Una copia inválida modificó datos.');
+            console.log('Pruebas de copia/restauración aisladas superadas: 4/4. Se conserva la copia histórica y se rechazan claves ajenas, cancelaciones y formatos inválidos.');
+
+            const scheduleStart = html.indexOf('    function updateScheduleCell(');
+            const scheduleEnd = html.indexOf('    function resetSchedule()', scheduleStart);
+            if (scheduleStart < 0 || scheduleEnd < 0) throw new Error('No se encontró la edición individual de horarios.');
+            const scheduleFunction = html.slice(scheduleStart, scheduleEnd);
+            const profileStore = new Map();
+            const profiles = [
+              ['GEMA RECIO', 'gema_recio', 'Matemáticas B'],
+              ['SOFÍA RECIO', 'sof_a_recio', 'Biología y Geología (EN)'],
+              ['JAVIER RECIO', 'javier_recio', 'Geografía e Historia (EN)']
+            ];
+            for (const [profile, slug, subject] of profiles) {
+              const sandbox = {
+                currentUser: profile,
+                schedule: { Lunes: ['— Libre —'] },
+                localStorage: {
+                  setItem(key, value) { profileStore.set(key, String(value)); },
+                  getItem(key) { return profileStore.has(key) ? profileStore.get(key) : null; }
+                },
+                userKey(base) { return base + '_' + profile.toLowerCase().replace(/[^a-z0-9]/g, '_'); },
+                markProfileChanged() { profileStore.set('eso_sync_updated_at_' + slug, '2026-01-01T00:00:00Z'); },
+                renderTodaySubjects() {}
+              };
+              await vm.runInNewContext(scheduleFunction + "\nupdateScheduleCell('Lunes', 0, " + JSON.stringify(subject) + ")", sandbox);
+              const scheduleKey = 'eso_schedule_' + slug;
+              const saved = JSON.parse(profileStore.get(scheduleKey) || 'null');
+              if (!saved || saved.Lunes[0] !== subject) throw new Error('La edición del horario no se guardó en el perfil independiente de ' + profile + '.');
+              if (!profileStore.has('eso_sync_updated_at_' + slug)) throw new Error('No se actualizó la marca temporal individual de ' + profile + '.');
+            }
+            const scheduleKeys = [...profileStore.keys()].filter(key => key.startsWith('eso_schedule_'));
+            if (scheduleKeys.length !== 3 || new Set(scheduleKeys).size !== 3) throw new Error('Las ediciones no quedaron aisladas en tres claves de horario distintas.');
+            console.log('Prueba de edición independiente de horarios superada: 3/3 perfiles guardan su cambio en su propia clave.');
+
+            const profileStart = html.indexOf('    function userKey(base)');
+            const profileEnd = html.indexOf('    function updateUserLabels()', profileStart);
+            if (profileStart < 0 || profileEnd < 0) throw new Error('No se encontraron userKey/loadUserData/switchUser.');
+            const profileFunctions = html.slice(profileStart, profileEnd);
+            const independentStorage = makeStorage({
+              eso_schedule_gema_recio: JSON.stringify({Viernes:['GEMA - Debate']}),
+              eso_schedule_sof_a_recio: JSON.stringify({Viernes:['SOFÍA - Libre']}),
+              eso_schedule_javier_recio: JSON.stringify({Viernes:['JAVIER - Control']})
+            });
+            const profileSandbox = {
+              USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],
+              currentUser:'GEMA RECIO',
+              schedule:{}, exams:[], archive:[],
+              localStorage:independentStorage,
+              updateUserLabels(){},
+              renderTodaySubjects(){},
+              renderSchedule(){},
+              renderExams(){},
+              renderArchive(){},
+              document:{getElementById(){return {classList:{add(){}},textContent:''};}}
+            };
+            vm.runInNewContext(profileFunctions + "\nloadUserData();\nswitchUser('SOFÍA RECIO');\nswitchUser('JAVIER RECIO');\nswitchUser('GEMA RECIO');", profileSandbox);
+            const expectedSchedules = {
+              'GEMA RECIO':'GEMA - Debate',
+              'SOFÍA RECIO':'SOFÍA - Libre',
+              'JAVIER RECIO':'JAVIER - Control'
+            };
+            for (const [profile, expected] of Object.entries(expectedSchedules)) {
+              profileSandbox.currentUser = profile;
+              vm.runInNewContext(profileFunctions + "\nloadUserData();", profileSandbox);
+              if (!profileSandbox.schedule.Viernes || profileSandbox.schedule.Viernes[0] !== expected) {
+                throw new Error('Al cargar/cambiar de perfil no se recuperó el horario propio de ' + profile + '.');
+              }
+            }
+            if (independentStorage.getItem('eso_schedule_gema_recio') !== JSON.stringify({Viernes:['GEMA - Debate']}) ||
+                independentStorage.getItem('eso_schedule_sof_a_recio') !== JSON.stringify({Viernes:['SOFÍA - Libre']}) ||
+                independentStorage.getItem('eso_schedule_javier_recio') !== JSON.stringify({Viernes:['JAVIER - Control']})) {
+              throw new Error('El cambio entre perfiles modificó una de las tres claves de horario.');
+            }
+            console.log('Prueba de carga y cambio entre perfiles superada: 3/3 horarios distintos recuperados sin alteración.');
+
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          NODE
