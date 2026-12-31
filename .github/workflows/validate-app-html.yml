@@ -36,4 +36,24 @@ jobs:
           }
           if (!checked) throw new Error('No se encontraron bloques JavaScript inline para validar.');
           console.log('Sintaxis correcta: ' + checked + ' bloque(s) JavaScript inline revisado(s). No se ejecutó la aplicación.');
+          const start = html.indexOf('    function decideProfileSyncAction(');
+          const end = html.indexOf('    async function syncNow()', start);
+          if (start < 0 || end < 0) throw new Error('No se encontró la función de decisión de sincronización.');
+          const helper = html.slice(start, end);
+          const decide = vm.runInNewContext(helper + '\\ndecideProfileSyncAction');
+          const cases = [
+            ['remote wins when local data is absent', {remoteExists:true,hasLocalData:false,hasLocalTimestamp:false,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'download'],
+            ['remote wins when local timestamp is absent', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:false,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'download'],
+            ['newer remote wins', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-03T00:00:00Z',localUpdatedAt:'2026-01-02T00:00:00Z'}, 'download'],
+            ['newer local wins', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'2026-01-03T00:00:00Z'}, 'upload'],
+            ['equal timestamps pause safely', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'2026-01-02T00:00:00Z'}, 'conflict'],
+            ['invalid timestamps pause safely', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'invalid',localUpdatedAt:'2026-01-02T00:00:00Z'}, 'conflict'],
+            ['empty local and no remote do not upload', {remoteExists:false,hasLocalData:false,hasLocalTimestamp:false}, 'empty'],
+            ['local-only profile uploads', {remoteExists:false,hasLocalData:true,hasLocalTimestamp:true}, 'upload']
+          ];
+          for (const [name, input, expected] of cases) {
+            const actual = decide(input);
+            if (actual !== expected) throw new Error(name + ': expected ' + expected + ', got ' + actual);
+          }
+          console.log('Pruebas de decisión de sincronización superadas: ' + cases.length + ' casos. Solo se prueba la decisión pura; no se conecta a Supabase ni se modifica ningún dato.');
           NODE
