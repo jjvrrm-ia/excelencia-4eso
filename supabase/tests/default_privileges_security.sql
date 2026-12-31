@@ -13,9 +13,12 @@ begin
 end;
 $$;
 
+create schema if not exists extensions;
 create table public.default_acl_postgres_probe (id integer);
 create sequence public.default_acl_postgres_sequence;
 create function public.default_acl_postgres_function() returns integer
+  language sql as $$ select 1 $$;
+create function extensions.default_acl_postgres_extension_function() returns integer
   language sql as $$ select 1 $$;
 
 do $$
@@ -33,7 +36,12 @@ begin
   end if;
   if has_function_privilege('anon','public.default_acl_postgres_function()','execute')
      or has_function_privilege('authenticated','public.default_acl_postgres_function()','execute') then
-    raise exception 'postgres-created function inherited client EXECUTE';
+    raise exception 'postgres-created public function inherited client EXECUTE';
+  end if;
+  if not has_function_privilege('anon','extensions.default_acl_postgres_extension_function()','execute')
+     or not has_function_privilege('authenticated','extensions.default_acl_postgres_extension_function()','execute')
+     or not has_function_privilege('service_role','extensions.default_acl_postgres_extension_function()','execute') then
+    raise exception 'postgres-created extension function lost the existing PUBLIC EXECUTE behavior';
   end if;
 end;
 $$;
