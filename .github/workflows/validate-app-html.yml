@@ -67,6 +67,34 @@ jobs:
           }
           console.log('Guardado de previsiones: la edición queda marcada para sincronización.');
 
+          const editFunctions = [
+            ['saveToArchive', 'localStorage.setItem(userKey(\'eso_archive\')'],
+            ['updateScheduleCell', 'localStorage.setItem(userKey(\'eso_schedule\')'],
+            ['resetSchedule', 'localStorage.setItem(userKey(\'eso_schedule\')'],
+            ['addExam', 'localStorage.setItem(userKey(\'eso_exams\')'],
+            ['deleteExam', 'localStorage.setItem(userKey(\'eso_exams\')'],
+            ['clearArchive', 'localStorage.removeItem(userKey(\'eso_archive\')']
+          ];
+          for (const [fn, write] of editFunctions) {
+            const fnStart = html.indexOf('function ' + fn + '(');
+            const fnEnd = html.indexOf('\n    function ', fnStart + 10);
+            const source = html.slice(fnStart, fnEnd < 0 ? html.length : fnEnd);
+            const writeAt = source.indexOf(write);
+            const markAt = source.indexOf('markProfileChanged();', writeAt);
+            if (fnStart < 0 || writeAt < 0 || markAt < writeAt || markAt - writeAt > 300) {
+              throw new Error(fn + ' modifica datos sin marcar el perfil como pendiente de sincronización.');
+            }
+          }
+          console.log('Auditoría de ediciones: horario, exámenes, archivo y previsiones marcan cambios pendientes.');
+
+          const dirtySource = html.slice(html.indexOf('function markProfileChanged()'), html.indexOf('function decideProfileSyncAction('));
+          if (!dirtySource.includes("localStorage.setItem(userKey('eso_sync_dirty'),'true')") ||
+              !dirtySource.includes("localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString())") ||
+              !dirtySource.includes("Number.isSafeInteger(current)&&current>=0?current+1:1")) {
+            throw new Error('El marcador de edición no conserva dirty, timestamp y secuencia monotónica.');
+          }
+          console.log('Marcador de edición: dirty, timestamp y secuencia comprobados.');
+
           const start = html.indexOf('    function decideProfileSyncAction(');
           const syncStart = html.indexOf('    async function syncNow()', start);
           const syncEnd = html.indexOf('    function scheduleCloudSave()', syncStart);
