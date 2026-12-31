@@ -59,10 +59,11 @@ jobs:
           }
           console.log('Pruebas de decisión pura superadas: ' + cases.length + '/' + cases.length + '.');
 
-          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', legacyBackup = null }) {
+          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', legacyBackup = null, legacyBackupRaw = null }) {
             const store = new Map();
             if (localTimestamp) store.set('eso_sync_updated_at_test', localTimestamp);
-            if (legacyBackup) store.set('excelencia_schedule_repair_backup_v1', JSON.stringify(legacyBackup));
+            if (legacyBackupRaw !== null) store.set('excelencia_schedule_repair_backup_v1', legacyBackupRaw);
+            else if (legacyBackup) store.set('excelencia_schedule_repair_backup_v1', JSON.stringify(legacyBackup));
             const uploads = [];
             const downloads = [];
             const messages = [];
@@ -104,7 +105,9 @@ jobs:
             if (empty.uploads.length || empty.downloads.length || !empty.messages.some(x => x.includes('perfil vacío'))) throw new Error('Se intentó crear un perfil vacío.');
             const guarded = await runSyncScenario({remote:null,localData:true,legacyBackup:{createdAt:'2026-01-01T00:00:00Z',schedules:{}}});
             if (guarded.reads || guarded.uploads.length || guarded.downloads.length) throw new Error('La copia de reparación antigua no bloqueó la sincronización antes de consultar la nube.');
-            console.log('Pruebas de syncNow con Supabase simulado superadas: 5/5. No se hicieron peticiones reales ni escrituras externas.');
+            const corruptGuard = await runSyncScenario({remote:null,localData:true,legacyBackupRaw:'{contenido-corrupto'});
+            if (corruptGuard.reads || corruptGuard.uploads.length || corruptGuard.downloads.length) throw new Error('Una copia antigua no verificable no bloqueó la sincronización.');
+            console.log('Pruebas de syncNow con Supabase simulado superadas: 6/6. No se hicieron peticiones reales ni escrituras externas.');
             const backupStart = html.indexOf('    function collectDataBackup()');
             const backupEnd = html.indexOf('    function downloadDataBackup()', backupStart);
             const restoreStart = html.indexOf('    async function restoreDataBackup(file)', backupEnd);
