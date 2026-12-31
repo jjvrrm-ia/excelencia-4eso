@@ -228,14 +228,18 @@ jobs:
           console.log('Pruebas de decisión por versión remota conocida: ' + cases.length + '/' + cases.length + '.');
 
           const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload');
-          const validPayload = {schedule:{Lunes:['Matemáticas B']},exams:[],archive:[],previews:{}};
+          const fullTestSchedule = Object.fromEntries(['Lunes','Martes','Miércoles','Jueves','Viernes'].map(day => [day, Array(7).fill('Matemáticas B')]));
+          const validPayload = {schedule:fullTestSchedule,exams:[],archive:[],previews:{}};
           const payloadCases = [
             ['valid empty collections', validPayload, true],
             ['schedule must be an object', {...validPayload,schedule:[]}, false],
-            ['schedule days must be arrays of subjects', {...validPayload,schedule:{Lunes:'Matemáticas B'}}, false],
-            ['unknown schedule day is rejected', {...validPayload,schedule:{Domingo:['Matemáticas B']}}, false],
-            ['unknown schedule subject is rejected', {...validPayload,schedule:{Lunes:['Asignatura inventada']}}, false],
-            ['more than seven periods are rejected', {...validPayload,schedule:{Lunes:Array(8).fill('Matemáticas B')}}, false],
+            ['schedule days must be arrays of subjects', {...validPayload,schedule:{...fullTestSchedule,Lunes:'Matemáticas B'}}, false],
+            ['unknown schedule day is rejected', {...validPayload,schedule:{...fullTestSchedule,Domingo:Array(7).fill('Matemáticas B')}}, false],
+            ['unknown schedule subject is rejected', {...validPayload,schedule:{...fullTestSchedule,Lunes:['Asignatura inventada',...fullTestSchedule.Lunes.slice(1)]}}, false],
+            ['more than seven periods are rejected', {...validPayload,schedule:{...fullTestSchedule,Lunes:Array(8).fill('Matemáticas B')}}, false],
+            ['missing weekday is rejected', {...validPayload,schedule:Object.fromEntries(Object.entries(fullTestSchedule).filter(([day])=>day!=='Viernes'))}, false],
+            ['incomplete weekday is rejected', {...validPayload,schedule:{...fullTestSchedule,Lunes:Array(6).fill('Matemáticas B')}}, false],
+            ['empty schedule is rejected', {...validPayload,schedule:{}}, false],
             ['exams must be an array', {...validPayload,exams:{}}, false],
             ['archive entries must contain question arrays', {...validPayload,archive:[{subject:'Historia'}]}, false],
             ['previews must be an object', {...validPayload,previews:[]}, false],
@@ -246,6 +250,7 @@ jobs:
             if (actual !== expected) throw new Error('Remote payload validation: ' + name + ' expected ' + expected + ', got ' + actual);
           }
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
+          if (!html.includes('<span>${escapeHtml(item.subject)} — ${escapeHtml(item.date)}</span>')) throw new Error('La fecha del archivo remoto no está escapada antes de insertarse en HTML.');
 
           async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
