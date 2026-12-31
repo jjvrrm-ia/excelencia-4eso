@@ -1445,7 +1445,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         const dirtyRaw=localStorage.getItem(dirtyKey);
         const isDirty=dirtyRaw==='true';
         const changeSeqRaw=localStorage.getItem(changeSeqKey);
-        if((dirtyRaw!==null&&dirtyRaw!=='true'&&dirtyRaw!=='false')||(hasBaseline&&dirtyRaw===null)||(changeSeqRaw!==null&&(!/^\\d+$/.test(changeSeqRaw)||!Number.isSafeInteger(Number(changeSeqRaw))))){
+        if((dirtyRaw!==null&&dirtyRaw!=='true'&&dirtyRaw!=='false')||(hasBaseline&&dirtyRaw===null)||(changeSeqRaw!==null&&(!/^\d+$/.test(changeSeqRaw)||!Number.isSafeInteger(Number(changeSeqRaw))))){
           cloudMessage('Sincronización pausada: los metadatos locales de versión o cambios están incompletos o dañados. No se ha modificado ningún dato.');
           return;
         }
