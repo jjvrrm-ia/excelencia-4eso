@@ -22,7 +22,7 @@ begin
     raise exception 'RLS must be enabled on public.excelencia_profiles';
   end if;
 
-  if has_table_privilege('anon', 'public.excelencia_profiles', 'select,insert,update,delete,truncate,references,trigger') then
+  if has_table_privilege('anon', 'public.excelencia_profiles', 'select,insert,update,delete,truncate,references,trigger,maintain') then
     raise exception 'anon must have no table privileges on public.excelencia_profiles';
   end if;
 
@@ -32,7 +32,7 @@ begin
     raise exception 'authenticated must retain select, insert and update';
   end if;
 
-  if has_table_privilege('authenticated', 'public.excelencia_profiles', 'delete,truncate,references,trigger') then
+  if has_table_privilege('authenticated', 'public.excelencia_profiles', 'delete,truncate,references,trigger,maintain') then
     raise exception 'authenticated must not have delete, truncate, references or trigger privileges';
   end if;
 
