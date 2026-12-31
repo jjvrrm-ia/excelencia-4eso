@@ -97,7 +97,7 @@ jobs:
           }
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
 
-          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
+          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
             if (localTimestamp) store.set('eso_sync_updated_at_javier_recio', localTimestamp);
             store.set('eso_sync_change_seq_javier_recio','1');
@@ -106,6 +106,7 @@ jobs:
             else if (baselineVersion) store.set('eso_sync_dirty_javier_recio', dirty ? 'true' : 'false');
             else if (dirty) store.set('eso_sync_dirty_javier_recio', 'true');
             if (changeSeqRaw !== null) store.set('eso_sync_change_seq_javier_recio', changeSeqRaw);
+            if (ownerId !== null) store.set('eso_sync_owner_id_javier_recio', ownerId);
             if (legacyBackupRaw !== null) store.set('excelencia_schedule_repair_backup_v1', legacyBackupRaw);
             else if (legacyBackup) store.set('excelencia_schedule_repair_backup_v1', JSON.stringify(legacyBackup));
             const uploads = [];
@@ -169,6 +170,10 @@ jobs:
             if(bothChanged.uploads.length||bothChanged.downloads.length||!bothChanged.messages.some(x=>x.includes('versión remota ha cambiado')))throw new Error('No se detectó el conflicto de cambios simultáneos.');
             const current=await runSyncScenario({remote:{payload:{schedule:{Lunes:['Matemáticas']},exams:[],archive:[],previews:{}},updated_at:'2026-01-03T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z',dirty:false});
             const corruptMetadata=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirtyMarker:'desconocido'});
+            const accountMismatch=await runSyncScenario({remote:null,localData:true,dirty:true,ownerId:'another-user'});
+            if(accountMismatch.reads||accountMismatch.uploads.length||accountMismatch.downloads.length||!accountMismatch.messages.some(x=>x.includes('vinculado a otra cuenta')))throw new Error('Un perfil local vinculado a otra cuenta no bloqueó la sincronización.');
+            const missingOwner=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirty:false,ownerId:null});
+            if(missingOwner.reads||missingOwner.uploads.length||missingOwner.downloads.length)throw new Error('Una referencia remota sin propietario local no bloqueó la sincronización.');
             if(corruptMetadata.reads||corruptMetadata.uploads.length||corruptMetadata.downloads.length||!corruptMetadata.messages.some(x=>x.includes('metadatos locales')))throw new Error('Los metadatos de sincronización corruptos no bloquearon la operación.');
             const missingDirtyMarker=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirtyMarker:null});
             if(missingDirtyMarker.reads||missingDirtyMarker.uploads.length||missingDirtyMarker.downloads.length)throw new Error('La falta de marca dirty junto a una versión base no bloqueó la operación.');
@@ -193,7 +198,7 @@ jobs:
             if(editedDuringUpload.uploads.length!==1||editedDuringUpload.messages.every(x=>!x.includes('cambios locales más recientes'))||editedDuringUpload.store.get('eso_sync_dirty_javier_recio')!=='true')throw new Error('Una edición durante el envío no quedó pendiente.');
             const remoteRace=await runSyncScenario({remote:{payload:{schedule:{},exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},baselineVersion:'2026-01-02T00:00:00Z',dirty:true,casConflict:true});
             if(remoteRace.uploads.length!==1||remoteRace.downloads.length||!remoteRace.messages.some(x=>x.includes('perfil remoto cambió')))throw new Error('El CAS no detuvo un cambio remoto concurrente.');
-            const firstUpload=await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z',localData:true,dirty:true});
+            const firstUpload=await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z',localData:true,dirty:true,ownerId:null});
             if(firstUpload.uploads.length!==1||firstUpload.uploads[0].mode!=='insert')throw new Error('La creación inicial no usa insert.');
             console.log('Pruebas de sincronización por versión remota, desfase de reloj, conflicto y concurrencia superadas: 21 escenarios.');
             const markerSync=html.includes("localStorage.setItem(userKey('eso_sync_dirty'),'true')")&&html.includes("localStorage.setItem(baselineKey,savedVersion)")&&html.includes("remoteUpdatedAt!==baselineVersion");
@@ -216,11 +221,12 @@ jobs:
               };
             }
             const repairBackup = JSON.stringify({createdAt:'2026-01-01T00:00:00Z',schedules:{eso_schedule_javier_recio:'original'}});
-            const exportStorage = makeStorage({eso_schedule_javier_recio:'{"Lunes":["Matemáticas"]}',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-not-export'});
+            const exportStorage = makeStorage({eso_schedule_javier_recio:'{"Lunes":["Matemáticas"]}',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',eso_sync_owner_id_javier_recio:'mock-user',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-not-export'});
             const exported = vm.runInNewContext(backupFunction + '\ncollectDataBackup()', {localStorage:exportStorage,Date});
             if (exported.data.excelencia_schedule_repair_backup_v1 !== repairBackup) throw new Error('La copia exportada no conserva la copia histórica de reparación.');
             if(exported.data.eso_sync_remote_version_javier_recio!=='v1'||exported.data.eso_sync_dirty_javier_recio!=='false')throw new Error('La copia exportada no conserva la referencia de versión y el estado de sincronización.');
             if(exported.data.eso_sync_change_seq_javier_recio!=='5')throw new Error('La copia exportada no conserva la secuencia de cambios.');
+            if(exported.data.eso_sync_owner_id_javier_recio!=='mock-user')throw new Error('La copia exportada no conserva el propietario de nube.');
             if (Object.hasOwn(exported.data,'gemini_api_key')) throw new Error('La copia exportada incluye una clave que no pertenece a los datos de perfil.');
             async function restoreScenario({backup,confirmResult=true}) {
               const storage=makeStorage({eso_schedule_javier_recio:'old'});
@@ -229,8 +235,8 @@ jobs:
               await vm.runInNewContext(restoreFunction + '\nrestoreDataBackup(file)',sandbox);
               return {values:storage.snapshot(),alerts};
             }
-            const validRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'restored',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-ignore',untrusted_key:'must-ignore'}}});
-            if(validRestore.values.eso_schedule_javier_recio!=='restored'||validRestore.values.eso_sync_remote_version_javier_recio!=='v1'||validRestore.values.eso_sync_dirty_javier_recio!=='true'||validRestore.values.eso_sync_change_seq_javier_recio!=='6'||validRestore.values.excelencia_schedule_repair_backup_v1!==repairBackup||Object.hasOwn(validRestore.values,'gemini_api_key')||Object.hasOwn(validRestore.values,'untrusted_key')) throw new Error('La restauración no conservó metadatos o no marcó los datos como pendientes.');
+            const validRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'restored',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',eso_sync_owner_id_javier_recio:'mock-user',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-ignore',untrusted_key:'must-ignore'}}});
+            if(validRestore.values.eso_schedule_javier_recio!=='restored'||validRestore.values.eso_sync_remote_version_javier_recio!=='v1'||validRestore.values.eso_sync_dirty_javier_recio!=='true'||validRestore.values.eso_sync_change_seq_javier_recio!=='6'||validRestore.values.eso_sync_owner_id_javier_recio!=='mock-user'||validRestore.values.excelencia_schedule_repair_backup_v1!==repairBackup||Object.hasOwn(validRestore.values,'gemini_api_key')||Object.hasOwn(validRestore.values,'untrusted_key')) throw new Error('La restauración no conservó metadatos o no marcó los datos como pendientes.');
             const canceledRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'changed'}},confirmResult:false});
             if(canceledRestore.values.eso_schedule_javier_recio!=='old') throw new Error('La restauración cancelada modificó datos.');
             const invalidRestore=await restoreScenario({backup:{format:'invalid',data:{eso_schedule_javier_recio:'changed'}}});
