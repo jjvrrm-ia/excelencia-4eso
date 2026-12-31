@@ -47,19 +47,19 @@ jobs:
           console.log('Salvaguardas estáticas superadas: sin reparación automática ni rutas de sincronización automática; un único botón explícito.');
 
           const legacyHtml = fs.readFileSync('Excelencia_4ESO_anterior.html', 'utf8');
-          const legacyScripts = [...legacyHtml.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+          const legacyScripts = [...legacyHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
           let legacyChecked = 0;
           for (let i = 0; i < legacyScripts.length; i++) {
             const attrs = legacyScripts[i][1] || '';
             const source = legacyScripts[i][2] || '';
-            if (/\\bsrc\\s*=/i.test(attrs) || !source.trim()) continue;
-            const type = attrs.match(/\\btype\\s*=\\s*["']?([^"'\\s>]+)/i)?.[1]?.toLowerCase();
+            if (/\bsrc\s*=/i.test(attrs) || !source.trim()) continue;
+            const type = attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1]?.toLowerCase();
             if (type && !/(javascript|ecmascript|module)/.test(type)) continue;
             new vm.Script(source, { filename: 'Excelencia_4ESO_anterior.html:inline-script-' + (i + 1) });
             legacyChecked++;
           }
           if (!legacyChecked) throw new Error('No se encontró JavaScript inline en la versión anterior.');
-          if (legacyHtml.includes('cloudTimer') || /setTimeout\\s*\\(\\s*syncNow/.test(legacyHtml) || legacyHtml.includes(".upsert(") || legacyHtml.includes("from('excelencia_profiles')")) {
+          if (legacyHtml.includes('cloudTimer') || /setTimeout\s*\(\s*syncNow/.test(legacyHtml) || legacyHtml.includes(".upsert(") || legacyHtml.includes("from('excelencia_profiles')")) {
             throw new Error('La versión anterior conserva una ruta de sincronización automática o escritura remota.');
           }
           const legacySyncStart = legacyHtml.indexOf('async function syncNow()');
