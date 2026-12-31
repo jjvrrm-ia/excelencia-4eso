@@ -1423,7 +1423,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if(!requiredDays.every(day=>validDays.has(day)&&Array.isArray(payload.schedule[day])&&payload.schedule[day].length===7&&payload.schedule[day].every(subject=>validSubjects.has(subject))))return false;
       if(!payload.exams.every(item=>item&&typeof item==='object'&&!Array.isArray(item)))return false;
       if(!payload.archive.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&Array.isArray(item.preguntas)))return false;
-      if(!Object.values(payload.previews).every(item=>item&&typeof item==='object'&&!Array.isArray(item)))return false;
+      if(!Object.values(payload.previews||{}).every(item=>item&&typeof item==='object'&&!Array.isArray(item)))return false;
       return true;
     }
 
