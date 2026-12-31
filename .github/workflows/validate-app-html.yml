@@ -375,7 +375,7 @@ jobs:
               if(raw!==null)values.set('excelencia_schedule_repair_backup_v1',raw);
               const messages=[];
               const sandbox={localStorage:{getItem(key){return values.has(key)?values.get(key):null;},setItem(key,value){values.set(key,String(value));}},confirm(){return confirmResult;},cloudMessage(message){messages.push(message);},Date};
-              vm.runInNewContext(reviewFunction+'\\nreviewLegacyScheduleRepairBackup()',sandbox);
+              vm.runInNewContext(reviewFunction+'\nreviewLegacyScheduleRepairBackup()',sandbox);
               return {values,messages};
             }
             const reviewAccepted=reviewScenario({raw:'historic-copy-exact',confirmResult:true});
