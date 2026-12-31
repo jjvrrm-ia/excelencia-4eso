@@ -153,5 +153,37 @@ jobs:
             if(invalidRestore.values.eso_schedule_javier_recio!=='old') throw new Error('Una copia inválida modificó datos.');
             console.log('Pruebas de copia/restauración aisladas superadas: 4/4. Se conserva la copia histórica y se rechazan claves ajenas, cancelaciones y formatos inválidos.');
 
+            const scheduleStart = html.indexOf('    function updateScheduleCell(');
+            const scheduleEnd = html.indexOf('    function resetSchedule()', scheduleStart);
+            if (scheduleStart < 0 || scheduleEnd < 0) throw new Error('No se encontró la edición individual de horarios.');
+            const scheduleFunction = html.slice(scheduleStart, scheduleEnd);
+            const profileStore = new Map();
+            const profiles = [
+              ['GEMA RECIO', 'gema_recio', 'Matemáticas B'],
+              ['SOFÍA RECIO', 'sof_a_recio', 'Biología y Geología (EN)'],
+              ['JAVIER RECIO', 'javier_recio', 'Geografía e Historia (EN)']
+            ];
+            for (const [profile, slug, subject] of profiles) {
+              const sandbox = {
+                currentUser: profile,
+                schedule: { Lunes: ['— Libre —'] },
+                localStorage: {
+                  setItem(key, value) { profileStore.set(key, String(value)); },
+                  getItem(key) { return profileStore.has(key) ? profileStore.get(key) : null; }
+                },
+                userKey(base) { return base + '_' + this.currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_'); },
+                markProfileChanged() { this.localStorage.setItem(this.userKey('eso_sync_updated_at'), '2026-01-01T00:00:00Z'); },
+                renderTodaySubjects() {}
+              };
+              await vm.runInNewContext(scheduleFunction + "\\nupdateScheduleCell('Lunes', 0, " + JSON.stringify(subject) + ")", sandbox);
+              const scheduleKey = 'eso_schedule_' + slug;
+              const saved = JSON.parse(profileStore.get(scheduleKey) || 'null');
+              if (!saved || saved.Lunes[0] !== subject) throw new Error('La edición del horario no se guardó en el perfil independiente de ' + profile + '.');
+              if (!profileStore.has('eso_sync_updated_at_' + slug)) throw new Error('No se actualizó la marca temporal individual de ' + profile + '.');
+            }
+            const scheduleKeys = [...profileStore.keys()].filter(key => key.startsWith('eso_schedule_'));
+            if (scheduleKeys.length !== 3 || new Set(scheduleKeys).size !== 3) throw new Error('Las ediciones no quedaron aisladas en tres claves de horario distintas.');
+            console.log('Prueba de edición independiente de horarios superada: 3/3 perfiles guardan su cambio en su propia clave.');
+
           })().catch(error => { console.error(error); process.exitCode = 1; });
           NODE
