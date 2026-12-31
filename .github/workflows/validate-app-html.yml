@@ -95,6 +95,29 @@ jobs:
           }
           console.log('Marcador de edición: dirty, timestamp y secuencia comprobados.');
 
+          const payloadStart = html.indexOf('function profilePayload()');
+          const payloadEnd = html.indexOf('function hasLocalProfileData()', payloadStart);
+          if (payloadStart < 0 || payloadEnd < 0) throw new Error('No se encontró profilePayload para validar el horario de respaldo.');
+          const payloadFunction = html.slice(payloadStart, payloadEnd);
+          const defaultSchedule = {Lunes:['Matemáticas B'],Viernes:['— Libre —']};
+          const payloadStore = new Map([['eso_exams_javier_recio','[]']]);
+          const payloadSandbox = {
+            localStorage: {getItem(key){return payloadStore.has(key)?payloadStore.get(key):null;}},
+            userKey(base){return base+'_javier_recio';},
+            DEFAULT_SCHEDULE: defaultSchedule,
+            JSON
+          };
+          const buildPayload = vm.runInNewContext(payloadFunction+'\\nprofilePayload',payloadSandbox);
+          const payloadWithoutStoredSchedule = buildPayload();
+          if (JSON.stringify(payloadWithoutStoredSchedule.schedule)!==JSON.stringify(defaultSchedule)) {
+            throw new Error('Al sincronizar exámenes sin una clave de horario guardada se pierde el horario predeterminado visible.');
+          }
+          payloadStore.set('eso_schedule_javier_recio',JSON.stringify({Viernes:['Debate']}));
+          if (JSON.stringify(buildPayload().schedule)!==JSON.stringify({Viernes:['Debate']})) {
+            throw new Error('El horario personalizado guardado no prevalece sobre el horario predeterminado.');
+          }
+          console.log('Integridad del payload: conserva el horario visible por defecto y respeta el horario personalizado guardado.');
+
           const start = html.indexOf('    function decideProfileSyncAction(');
           const syncStart = html.indexOf('    async function syncNow()', start);
           const syncEnd = html.indexOf('    function scheduleCloudSave()', syncStart);
