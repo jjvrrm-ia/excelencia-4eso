@@ -1442,7 +1442,13 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         const changeSeqAtStart=localStorage.getItem(changeSeqKey)||'0';
         const baselineVersion=localStorage.getItem(baselineKey);
         const hasBaseline=!!baselineVersion;
-        const isDirty=localStorage.getItem(dirtyKey)==='true';
+        const dirtyRaw=localStorage.getItem(dirtyKey);
+        const isDirty=dirtyRaw==='true';
+        const changeSeqRaw=localStorage.getItem(changeSeqKey);
+        if((dirtyRaw!==null&&dirtyRaw!=='true'&&dirtyRaw!=='false')||(hasBaseline&&dirtyRaw===null)||(changeSeqRaw!==null&&(!/^\\d+$/.test(changeSeqRaw)||!Number.isSafeInteger(Number(changeSeqRaw))))){
+          cloudMessage('Sincronización pausada: los metadatos locales de versión o cambios están incompletos o dañados. No se ha modificado ningún dato.');
+          return;
+        }
         const client=supabaseClient;
         const {data:remote,error}=await client.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',profileName).maybeSingle();
         if(error)throw error;
