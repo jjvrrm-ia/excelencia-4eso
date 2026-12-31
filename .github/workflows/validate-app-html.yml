@@ -38,6 +38,7 @@ jobs:
           }
           if (!checked) throw new Error('No se encontraron bloques JavaScript inline para validar.');
           console.log('Sintaxis correcta: ' + checked + ' bloque(s) JavaScript inline revisado(s). No se ejecutó la aplicación.');
+          if (!html.includes('function reviewLegacyScheduleRepairBackup()') || !html.includes('review.raw===repairBackupRaw') || !html.includes('excelencia_schedule_repair_review_v1')) throw new Error('La revisión de la copia histórica no está vinculada al contenido exacto.');
           if (html.includes('repairProfilesFromGemaSchedule')) throw new Error('La reparación automática de horarios sigue presente.');
           if (html.includes('alignProfileSchedules') || html.includes('Alinear horarios de los 3 perfiles')) throw new Error('Sigue disponible la acción que sobrescribe los horarios de los tres perfiles desde una plantilla común.');
           if (/setTimeout\s*\(\s*syncNow/.test(html)) throw new Error('Se ha reintroducido una sincronización automática programada.');
@@ -252,7 +253,7 @@ jobs:
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
           if (!html.includes('<span>${escapeHtml(item.subject)} — ${escapeHtml(item.date)}</span>')) throw new Error('La fecha del archivo remoto no está escapada antes de insertarse en HTML.');
 
-          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
+          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
             if (localTimestamp) store.set('eso_sync_updated_at_javier_recio', localTimestamp);
             store.set('eso_sync_change_seq_javier_recio','1');
@@ -264,6 +265,7 @@ jobs:
             if (ownerId !== null) store.set('eso_sync_owner_id_javier_recio', ownerId);
             if (legacyBackupRaw !== null) store.set('excelencia_schedule_repair_backup_v1', legacyBackupRaw);
             else if (legacyBackup) store.set('excelencia_schedule_repair_backup_v1', JSON.stringify(legacyBackup));
+            if (legacyReviewRaw !== null) store.set('excelencia_schedule_repair_review_v1', legacyReviewRaw);
             const uploads = [];
             const downloads = [];
             const messages = [];
@@ -343,6 +345,10 @@ jobs:
             if(guarded.reads||guarded.uploads.length||guarded.downloads.length)throw new Error('La copia de reparación antigua no bloqueó la sincronización.');
             const corruptGuard=await runSyncScenario({remote:null,localData:true,dirty:true,legacyBackupRaw:'{contenido-corrupto'});
             if(corruptGuard.reads||corruptGuard.uploads.length||corruptGuard.downloads.length)throw new Error('Una copia antigua corrupta no bloqueó la sincronización.');
+            const reviewedGuard=await runSyncScenario({remote:null,localData:true,dirty:true,legacyBackupRaw:'legacy-raw',legacyReviewRaw:JSON.stringify({acknowledged:true,raw:'legacy-raw'})});
+            if(reviewedGuard.reads!==1||reviewedGuard.uploads.length!==1||reviewedGuard.uploads[0].mode!=='insert')throw new Error('La confirmación exacta de revisión no permitió continuar con el protocolo normal de sincronización.');
+            const mismatchedReview=await runSyncScenario({remote:null,localData:true,dirty:true,legacyBackupRaw:'legacy-raw',legacyReviewRaw:JSON.stringify({acknowledged:true,raw:'different-raw'})});
+            if(mismatchedReview.reads||mismatchedReview.uploads.length||mismatchedReview.downloads.length)throw new Error('Una confirmación vinculada a otra copia permitió sincronizar.');
             const switchedDuringRead=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirty:true,onRead:async sandbox=>{sandbox.currentUser='SOFÍA RECIO';}});
             const switchedAccountDuringWrite=await runSyncScenario({remote:null,localData:true,dirty:true,ownerId:null,onUpload:async sandbox=>{sandbox.cloudUser.id='other-user';}});
             if(switchedAccountDuringWrite.uploads.length!==1||switchedAccountDuringWrite.store.get('eso_sync_owner_id_javier_recio')!=='mock-user'||!switchedAccountDuringWrite.messages.some(x=>x.includes('cambió el perfil o la sesión')))throw new Error('Un cambio de cuenta durante una escritura no conservó la vinculación local a la cuenta iniciadora.');
@@ -380,9 +386,11 @@ jobs:
               };
             }
             const repairBackup = JSON.stringify({createdAt:'2026-01-01T00:00:00Z',schedules:{eso_schedule_javier_recio:'original'}});
-            const exportStorage = makeStorage({eso_schedule_javier_recio:'{"Lunes":["Matemáticas"]}',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',eso_sync_owner_id_javier_recio:'mock-user',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-not-export'});
+            const exportStorage = makeStorage({eso_schedule_javier_recio:'{"Lunes":["Matemáticas"]}',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',eso_sync_owner_id_javier_recio:'mock-user',excelencia_schedule_repair_backup_v1:repairBackup,excelencia_schedule_repair_review_v1:JSON.stringify({acknowledged:true,raw:repairBackup}),gemini_api_key:'must-not-export'});
             const exported = vm.runInNewContext(backupFunction + '\ncollectDataBackup()', {localStorage:exportStorage,Date});
             if (exported.data.excelencia_schedule_repair_backup_v1 !== repairBackup) throw new Error('La copia exportada no conserva la copia histórica de reparación.');
+            const exportedReview=JSON.parse(exported.data.excelencia_schedule_repair_review_v1||'null');
+            if(!exportedReview||exportedReview.raw!==repairBackup||exportedReview.acknowledged!==true)throw new Error('La copia exportada no conserva la revisión vinculada al contenido histórico.');
             if(exported.data.eso_sync_remote_version_javier_recio!=='v1'||exported.data.eso_sync_dirty_javier_recio!=='false')throw new Error('La copia exportada no conserva la referencia de versión y el estado de sincronización.');
             if(exported.data.eso_sync_change_seq_javier_recio!=='5')throw new Error('La copia exportada no conserva la secuencia de cambios.');
             if(exported.data.eso_sync_owner_id_javier_recio!=='mock-user')throw new Error('La copia exportada no conserva el propietario de nube.');
@@ -394,13 +402,13 @@ jobs:
               await vm.runInNewContext(restoreFunction + '\nrestoreDataBackup(file)',sandbox);
               return {values:storage.snapshot(),alerts};
             }
-            const validRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'restored',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',eso_sync_owner_id_javier_recio:'mock-user',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-ignore',untrusted_key:'must-ignore'}}});
-            if(validRestore.values.eso_schedule_javier_recio!=='restored'||validRestore.values.eso_sync_remote_version_javier_recio!=='v1'||validRestore.values.eso_sync_dirty_javier_recio!=='true'||validRestore.values.eso_sync_change_seq_javier_recio!=='6'||validRestore.values.eso_sync_owner_id_javier_recio!=='mock-user'||validRestore.values.excelencia_schedule_repair_backup_v1!==repairBackup||Object.hasOwn(validRestore.values,'gemini_api_key')||Object.hasOwn(validRestore.values,'untrusted_key')) throw new Error('La restauración no conservó metadatos o no marcó los datos como pendientes.');
+            const validRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'restored',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',eso_sync_owner_id_javier_recio:'mock-user',excelencia_schedule_repair_backup_v1:repairBackup,excelencia_schedule_repair_review_v1:JSON.stringify({acknowledged:true,raw:repairBackup}),gemini_api_key:'must-ignore',untrusted_key:'must-ignore'}}});
+            if(validRestore.values.eso_schedule_javier_recio!=='restored'||validRestore.values.eso_sync_remote_version_javier_recio!=='v1'||validRestore.values.eso_sync_dirty_javier_recio!=='true'||validRestore.values.eso_sync_change_seq_javier_recio!=='6'||validRestore.values.eso_sync_owner_id_javier_recio!=='mock-user'||validRestore.values.excelencia_schedule_repair_backup_v1!==repairBackup||!JSON.parse(validRestore.values.excelencia_schedule_repair_review_v1||'null')||Object.hasOwn(validRestore.values,'gemini_api_key')||Object.hasOwn(validRestore.values,'untrusted_key')) throw new Error('La restauración no conservó metadatos o no marcó los datos como pendientes.');
             const canceledRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'changed'}},confirmResult:false});
             if(canceledRestore.values.eso_schedule_javier_recio!=='old') throw new Error('La restauración cancelada modificó datos.');
             const invalidRestore=await restoreScenario({backup:{format:'invalid',data:{eso_schedule_javier_recio:'changed'}}});
             if(invalidRestore.values.eso_schedule_javier_recio!=='old') throw new Error('Una copia inválida modificó datos.');
-            console.log('Pruebas de copia/restauración aisladas superadas: 4/4. Se conserva la copia histórica y se rechazan claves ajenas, cancelaciones y formatos inválidos.');
+            console.log('Pruebas de copia/restauración aisladas superadas: 4/4. Se conserva la copia histórica y su revisión vinculada; se rechazan claves ajenas, cancelaciones y formatos inválidos.');
 
             const scheduleStart = html.indexOf('    function updateScheduleCell(');
             const scheduleEnd = html.indexOf('    function resetSchedule()', scheduleStart);
