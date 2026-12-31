@@ -76,7 +76,7 @@ jobs:
           }
           console.log('Pruebas de decisión pura superadas: ' + cases.length + '/' + cases.length + '.');
 
-          const validatePayload = vm.runInNewContext(helper + '\\nisValidProfilePayload');
+          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload');
           const validPayload = {schedule:{Lunes:['Matemáticas B']},exams:[],archive:[],previews:{}};
           const payloadCases = [
             ['valid empty collections', validPayload, true],
