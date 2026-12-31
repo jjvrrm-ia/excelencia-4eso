@@ -320,7 +320,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label><div id="cloudStatus">Sin configurar</div></div></div>
 <div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
 <p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p>
-<div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Activación:</strong> crea el proyecto Supabase, ejecuta <code>supabase/schema.sql</code> y despliega la función <code>ai-study</code>. Sigue la guía del README. La clave Gemini debe guardarse como secreto del servidor.</div>
+<div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>VERSIÓN ANTERIOR:</strong> puedes consultar y editar datos guardados en este dispositivo. La sincronización con Supabase está desactivada aquí para evitar sobrescribir cambios. Usa la versión actual para sincronizar. La clave Gemini debe guardarse como secreto del servidor.</div>
 <p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
 </div></section>
 </main>
@@ -467,7 +467,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       localStorage.setItem('eso_active_user', currentUser);
       updateUserLabels();
       loadUserData();
-      if (cloudUser) setTimeout(syncNow,150);
       renderTodaySubjects();
       renderSchedule();
       renderExams();
@@ -990,7 +989,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       catch(err){body.textContent='No se pudo completar la consulta: '+(err.message||'comprueba la configuración.');}finally{btn.disabled=false;}
     }
 
-    let supabaseClient=null,cloudUser=null,cloudTimer=null;
+    let supabaseClient=null,cloudUser=null;
     const CLOUD_CONFIG_KEY='excelencia_supabase_config';
     function cloudMessage(message){const el=document.getElementById('cloudMessage');if(el)el.textContent=message;}
     function cloudStatus(message){const el=document.getElementById('cloudStatus');if(el)el.textContent=message;}
@@ -1003,7 +1002,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if(urlEl)urlEl.value=cfg.url||'';if(keyEl)keyEl.value=cfg.key||'';
       if(!cfg.url||!cfg.key||!window.supabase){cloudStatus('Sin configurar');return;}
       supabaseClient=window.supabase.createClient(cfg.url,cfg.key);
-      supabaseClient.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;cloudStatus(cloudUser?'Conectada · '+cloudUser.email:'Configurada · sin sesión');if(cloudUser)setTimeout(syncNow,250);});
+      supabaseClient.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;cloudStatus(cloudUser?'Conectada · '+cloudUser.email:'Configurada · sin sesión');});
       supabaseClient.auth.getSession().then(({data})=>{cloudUser=data.session?.user||null;cloudStatus(cloudUser?'Conectada · '+cloudUser.email:'Configurada · inicia sesión');});
     }
     function saveCloudConfig(){const url=document.getElementById('supabaseUrl').value.trim(),key=document.getElementById('supabaseAnonKey').value.trim();if(!url.startsWith('https://')||!key){cloudMessage('Introduce la URL HTTPS y la clave pública de Supabase.');return;}localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify({url,key}));supabaseClient=null;cloudUser=null;initCloud();cloudMessage('Configuración guardada en este navegador.');}
@@ -1012,18 +1011,15 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||'{}'),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
     function hasLocalProfileData(){return ['eso_schedule','eso_exams','eso_archive'].some(key=>localStorage.getItem(userKey(key))!==null);}
     function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
-    function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());if(cloudUser&&supabaseClient){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncNow,1200);}}
+    function markProfileChanged(){
+      const seqKey=userKey('eso_sync_change_seq');
+      const current=Number(localStorage.getItem(seqKey)||0);
+      localStorage.setItem(seqKey,String(Number.isSafeInteger(current)&&current>=0?current+1:1));
+      localStorage.setItem(userKey('eso_sync_dirty'),'true');
+      localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());
+    }
     async function syncNow(){
-      if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
-      cloudMessage('Sincronizando '+currentUser+'…');
-      try{
-        const local=profilePayload(),hasLocal=hasLocalProfileData(),hasLocalTimestamp=!!localStorage.getItem(userKey('eso_sync_updated_at'));
-        const {data:remote,error}=await supabaseClient.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',currentUser).maybeSingle();if(error)throw error;
-        const remoteTime=remote?Date.parse(remote.updated_at||0):0,localTime=Date.parse(local.updatedAt||0);
-        if(remote&&remoteTime>localTime&&(!hasLocal||hasLocalTimestamp)){writeProfilePayload({...remote.payload,updatedAt:remote.updated_at});cloudMessage('Se ha descargado la versión más reciente de '+currentUser+'.');}
-        else{const updatedAt=new Date().toISOString(),payload={...local,updatedAt};const {error:saveError}=await supabaseClient.from('excelencia_profiles').upsert({user_id:cloudUser.id,profile_name:currentUser,payload,updated_at:updatedAt},{onConflict:'user_id,profile_name'});if(saveError)throw saveError;localStorage.setItem(userKey('eso_sync_updated_at'),updatedAt);cloudMessage('Perfil '+currentUser+' sincronizado correctamente.');}
-        cloudStatus('Conectada · '+cloudUser.email);
-      }catch(e){cloudMessage('Error de sincronización: '+(e.message||String(e))+' · Comprueba schema.sql y la configuración de Supabase.');}
+      cloudMessage('Esta es la VERSIÓN ANTERIOR. Por seguridad, no sincroniza con Supabase. Abre la versión actual para sincronizar los cambios locales; estos quedan marcados como pendientes.');
     }
     function scheduleCloudSave(){markProfileChanged();}
 
