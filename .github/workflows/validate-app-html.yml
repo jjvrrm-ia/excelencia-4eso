@@ -57,10 +57,6 @@ jobs:
             throw new Error('El schema.sql no conserva la RLS y las políticas de propiedad por usuario esperadas.');
           }
           if (schema.includes('fordelete')) throw new Error('El schema añade una política DELETE no prevista.');
-          if (!syncFunction.includes(".eq('user_id',authUserId)") || !syncFunction.includes(".eq('profile_name',profileName)") ||
-              !syncFunction.includes(".eq('updated_at',remote.updated_at)") || syncFunction.includes('.upsert(')) {
-            throw new Error('La escritura remota no conserva los filtros de propietario/perfil/versión y la protección frente a UPSERT.');
-          }
           console.log('Auditoría estática de schema.sql/RLS y filtros CAS: superada. No acredita la configuración RLS desplegada.');
 
           const previewStart = html.indexOf('async function generateSubjectPreview(');
@@ -77,6 +73,11 @@ jobs:
           if (start < 0 || syncStart < 0 || syncEnd < 0) throw new Error('No se encontraron las funciones de sincronización.');
           const helper = html.slice(start, syncStart);
           const syncFunction = html.slice(syncStart, syncEnd);
+          if (!syncFunction.includes(".eq('user_id',authUserId)") || !syncFunction.includes(".eq('profile_name',profileName)") ||
+              !syncFunction.includes(".eq('updated_at',remote.updated_at)") || syncFunction.includes('.upsert(')) {
+            throw new Error('La escritura remota no conserva los filtros de propietario/perfil/versión y la protección frente a UPSERT.');
+          }
+          console.log('Filtros CAS: propietario, perfil y versión remota comprobados; sin UPSERT.');
           const cases = [
             ['remote available, clean local profile without data downloads', {remoteExists:true,hasLocalData:false,hasBaseline:false,baselineVersion:null,remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'download'],
             ['remote version changed and local is clean downloads', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'2026-01-01T00:00:00Z',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'download'],
