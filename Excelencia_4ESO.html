@@ -1415,7 +1415,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if(!payload||typeof payload!=='object'||Array.isArray(payload))return false;
       if(!payload.schedule||typeof payload.schedule!=='object'||Array.isArray(payload.schedule))return false;
       if(!Array.isArray(payload.exams)||!Array.isArray(payload.archive))return false;
-      if(!payload.previews||typeof payload.previews!=='object'||Array.isArray(payload.previews))return false;
+      if(payload.previews!==undefined&&(!payload.previews||typeof payload.previews!=='object'||Array.isArray(payload.previews)))return false;
       const validDays=new Set(['Lunes','Martes','Miércoles','Jueves','Viernes']);
       const validSubjects=new Set(['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa','— Libre —']);
       const requiredDays=['Lunes','Martes','Miércoles','Jueves','Viernes'];
