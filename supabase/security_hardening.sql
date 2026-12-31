@@ -22,7 +22,14 @@ begin
       role_to_harden
     );
     execute format(
-      'alter default privileges for role %I in schema public revoke execute on functions from public, anon, authenticated',
+      'alter default privileges for role %I in schema public revoke execute on functions from anon, authenticated',
+      role_to_harden
+    );
+    -- PostgreSQL grants EXECUTE to PUBLIC by default globally; a per-schema
+    -- REVOKE cannot subtract that global default, so remove it for these
+    -- object-creating roles. Explicit grants remain available where needed.
+    execute format(
+      'alter default privileges for role %I revoke execute on functions from public',
       role_to_harden
     );
   end loop;
