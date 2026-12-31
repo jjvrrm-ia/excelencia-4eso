@@ -36,6 +36,13 @@ jobs:
           }
           if (!checked) throw new Error('No se encontraron bloques JavaScript inline para validar.');
           console.log('Sintaxis correcta: ' + checked + ' bloque(s) JavaScript inline revisado(s). No se ejecutó la aplicación.');
+          if (html.includes('repairProfilesFromGemaSchedule')) throw new Error('La reparación automática de horarios sigue presente.');
+          if (/setTimeout\s*\(\s*syncNow/.test(html)) throw new Error('Se ha reintroducido una sincronización automática programada.');
+          if (html.includes('cloudTimer')) throw new Error('Se ha reintroducido un temporizador de sincronización automática.');
+          if ((html.match(/async function syncNow\s*\(/g) || []).length !== 1) throw new Error('La función syncNow no aparece exactamente una vez.');
+          if ((html.match(/onclick="syncNow\(\)"/g) || []).length !== 1) throw new Error('La sincronización no está limitada al botón explícito esperado.');
+          console.log('Salvaguardas estáticas superadas: sin reparación automática ni rutas de sincronización automática; un único botón explícito.');
+
           const start = html.indexOf('    function decideProfileSyncAction(');
           const syncStart = html.indexOf('    async function syncNow()', start);
           const syncEnd = html.indexOf('    function scheduleCloudSave()', syncStart);
