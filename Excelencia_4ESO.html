@@ -1417,6 +1417,15 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());if(cloudUser&&supabaseClient){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncNow,1200);}}
     async function syncNow(){
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
+      let legacyScheduleRepairDetected=false;
+      try{
+        const repairBackup=JSON.parse(localStorage.getItem('excelencia_schedule_repair_backup_v1')||'null');
+        legacyScheduleRepairDetected=!!(repairBackup&&repairBackup.schedules&&!repairBackup.reason);
+      }catch(_){}
+      if(legacyScheduleRepairDetected){
+        cloudMessage('Sincronización pausada por una copia de seguridad de reparación de horarios antigua. No se han enviado ni sustituido datos. Hay que revisar la copia antes de reanudar la sincronización.');
+        return;
+      }
       cloudMessage('Sincronizando '+currentUser+'…');
       try{
         const local=profilePayload(),hasLocal=hasLocalProfileData(),hasLocalTimestamp=!!localStorage.getItem(userKey('eso_sync_updated_at'));
