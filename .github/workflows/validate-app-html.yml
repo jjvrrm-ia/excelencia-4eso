@@ -78,7 +78,7 @@ jobs:
 
           async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
-            if (localTimestamp) store.set('eso_sync_updated_at_test', localTimestamp);
+            if (localTimestamp) store.set('eso_sync_updated_at_javier_recio', localTimestamp);
             if (legacyBackupRaw !== null) store.set('excelencia_schedule_repair_backup_v1', legacyBackupRaw);
             else if (legacyBackup) store.set('excelencia_schedule_repair_backup_v1', JSON.stringify(legacyBackup));
             const uploads = [];
@@ -102,7 +102,7 @@ jobs:
                 getItem(key) { return store.has(key) ? store.get(key) : null; },
                 setItem(key, value) { store.set(key, String(value)); }
               },
-              userKey(base) { return base + '_test'; },
+              userKey(base) { return base + '_javier_recio'; },
               profilePayload() { return { schedule: localData ? { Lunes: ['Matemáticas'] } : {}, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
               hasLocalProfileData() { return localData; },
               writeProfilePayload(payload) { downloads.push(payload); },
@@ -134,7 +134,7 @@ jobs:
             const switchedDuringRead = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onRead:async sandbox=>{sandbox.currentUser='SOFÍA RECIO';}});
             if(switchedDuringRead.downloads.length || switchedDuringRead.uploads.length || !switchedDuringRead.messages.some(x=>x.includes('perfil, la sesión o la configuración cambiaron'))) throw new Error('Un cambio de perfil durante la consulta no canceló la sincronización de forma segura.');
             console.log('Prueba adicional de cambio de perfil durante una consulta: superada; no se aplicó ningún dato al perfil equivocado.');
-            const editedDuringRead = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onRead:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_test','2026-01-05T00:00:00Z');}});
+            const editedDuringRead = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onRead:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_javier_recio','2026-01-05T00:00:00Z');}});
             if(editedDuringRead.downloads.length || editedDuringRead.uploads.length || !editedDuringRead.messages.some(x=>x.includes('perfil cambió mientras se consultaba'))) throw new Error('Una edición local durante la lectura remota no canceló la sincronización.');
             const editedDuringUpload = await runSyncScenario({remote:{payload:{},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z',onUpload:async sandbox=>{sandbox.localStorage.setItem('eso_sync_updated_at_test','2026-01-05T00:00:00Z');}});
             if(editedDuringUpload.uploads.length!==1 || editedDuringUpload.uploads[0].mode!=='update' || editedDuringUpload.uploads[0].profile_name!=='JAVIER RECIO' || editedDuringUpload.uploads[0].payload.schedule.Lunes[0]!=='Matemáticas' || editedDuringUpload.messages.every(x=>!x.includes('cambios locales más recientes'))) throw new Error('Una edición local durante la escritura no quedó identificada como pendiente.');
