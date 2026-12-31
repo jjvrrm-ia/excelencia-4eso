@@ -52,7 +52,8 @@ jobs:
           const syncFunction = html.slice(syncStart, syncEnd);
           const cases = [
             ['remote wins when local data is absent', {remoteExists:true,hasLocalData:false,hasLocalTimestamp:false,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'download'],
-            ['remote wins when local timestamp is absent', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:false,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'download'],
+            ['unknown local timestamp pauses to protect local data', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:false,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'conflict'],
+            ['invalid remote timestamp pauses', {remoteExists:true,hasLocalData:false,hasLocalTimestamp:false,remoteUpdatedAt:'invalid',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'conflict'],
             ['newer remote wins', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-03T00:00:00Z',localUpdatedAt:'2026-01-02T00:00:00Z'}, 'download'],
             ['newer local wins', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'2026-01-03T00:00:00Z'}, 'upload'],
             ['equal timestamps pause safely', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:true,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'2026-01-02T00:00:00Z'}, 'conflict'],
@@ -105,6 +106,10 @@ jobs:
           (async () => {
             const remoteNewer = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
             if (remoteNewer.downloads.length !== 1 || remoteNewer.uploads.length !== 0) throw new Error('La versión remota más reciente no se descargó de forma exclusiva.');
+            const unknownLocalTime = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},localTimestamp:null,localData:true});
+            if (unknownLocalTime.downloads.length || unknownLocalTime.uploads.length || !unknownLocalTime.messages.some(x => x.includes('pausada'))) throw new Error('La ausencia de marca local no protegió los datos locales de antigüedad desconocida.');
+            const invalidRemoteTime = await runSyncScenario({remote:{payload:{schedule:{Lunes:['Historia']},exams:[],archive:[],previews:{}},updated_at:'invalid'},localTimestamp:null,localData:false});
+            if (invalidRemoteTime.downloads.length || invalidRemoteTime.uploads.length || !invalidRemoteTime.messages.some(x => x.includes('pausada'))) throw new Error('Una marca remota inválida no pausó la sincronización.');
             const localNewer = await runSyncScenario({remote:{payload:{},updated_at:'2026-01-02T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
             if (localNewer.uploads.length !== 1 || localNewer.downloads.length !== 0) throw new Error('La versión local más reciente no se envió de forma exclusiva.');
             const equal = await runSyncScenario({remote:{payload:{},updated_at:'2026-01-03T00:00:00Z'},localTimestamp:'2026-01-03T00:00:00Z'});
@@ -115,7 +120,7 @@ jobs:
             if (guarded.reads || guarded.uploads.length || guarded.downloads.length) throw new Error('La copia de reparación antigua no bloqueó la sincronización antes de consultar la nube.');
             const corruptGuard = await runSyncScenario({remote:null,localData:true,legacyBackupRaw:'{contenido-corrupto'});
             if (corruptGuard.reads || corruptGuard.uploads.length || corruptGuard.downloads.length) throw new Error('Una copia antigua no verificable no bloqueó la sincronización.');
-            console.log('Pruebas de syncNow con Supabase simulado superadas: 6/6. No se hicieron peticiones reales ni escrituras externas.');
+            console.log('Pruebas de syncNow con Supabase simulado superadas: 8/8. No se hicieron peticiones reales ni escrituras externas.');
             const backupStart = html.indexOf('    function collectDataBackup()');
             const backupEnd = html.indexOf('    function downloadDataBackup()', backupStart);
             const restoreStart = html.indexOf('    async function restoreDataBackup(file)', backupEnd);
