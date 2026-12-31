@@ -97,6 +97,26 @@ jobs:
           }
           console.log('Marcador real de versión anterior: secuencia incrementada y cambios pendientes.');
 
+          const legacyEditFunctions = [
+            ['saveToArchive', "localStorage.setItem(userKey('eso_archive')"],
+            ['updateScheduleCell', "localStorage.setItem(userKey('eso_schedule')"],
+            ['resetSchedule', "localStorage.setItem(userKey('eso_schedule')"],
+            ['addExam', "localStorage.setItem(userKey('eso_exams')"],
+            ['deleteExam', "localStorage.setItem(userKey('eso_exams')"],
+            ['clearArchive', "localStorage.removeItem(userKey('eso_archive')"]
+          ];
+          for (const [fn, write] of legacyEditFunctions) {
+            const fnStart = legacyHtml.indexOf('function ' + fn + '(');
+            const fnEnd = legacyHtml.indexOf('\\n    function ', fnStart + 10);
+            const source = legacyHtml.slice(fnStart, fnEnd < 0 ? legacyHtml.length : fnEnd);
+            const writeAt = source.indexOf(write);
+            const markAt = source.indexOf('markProfileChanged();', writeAt);
+            if (fnStart < 0 || writeAt < 0 || markAt < writeAt || markAt - writeAt > 300) {
+              throw new Error('La edición ' + fn + ' de la versión anterior no marca los cambios pendientes.');
+            }
+          }
+          console.log('Ediciones de versión anterior: horario, exámenes y archivo marcan cambios pendientes.');
+
           const schema = fs.readFileSync('supabase/schema.sql', 'utf8').replace(/\s+/g, '');
           const requiredSchema = [
             'altertablepublic.excelencia_profilesenablerowlevelsecurity;',
