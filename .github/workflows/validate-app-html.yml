@@ -202,7 +202,7 @@ jobs:
             if(remoteRace.uploads.length!==1||remoteRace.downloads.length||!remoteRace.messages.some(x=>x.includes('perfil remoto cambió')))throw new Error('El CAS no detuvo un cambio remoto concurrente.');
             const firstUpload=await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z',localData:true,dirty:true,ownerId:null});
             if(firstUpload.uploads.length!==1||firstUpload.uploads[0].mode!=='insert'||firstUpload.store.get('eso_sync_owner_id_javier_recio')!=='mock-user')throw new Error('La creación inicial no usa insert o no vincula la cuenta.');
-            console.log('Pruebas de sincronización por versión remota, desfase de reloj, conflicto y concurrencia superadas: 21 escenarios.');
+            console.log('Pruebas de sincronización por versión remota, desfase de reloj, conflicto y concurrencia superadas: 24 escenarios.');
             const markerSync=html.includes("localStorage.setItem(userKey('eso_sync_dirty'),'true')")&&html.includes("localStorage.setItem(baselineKey,savedVersion)")&&html.includes("remoteUpdatedAt!==baselineVersion");
             if(!markerSync)throw new Error('Faltan las salvaguardas de versión remota y cambios pendientes.');
             const backupStart = html.indexOf('    function collectDataBackup()');
