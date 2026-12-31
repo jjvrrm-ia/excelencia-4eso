@@ -61,8 +61,8 @@ jobs:
           const syncFunction = html.slice(syncStart, syncEnd);
           const cases = [
             ['remote available, clean local profile without data downloads', {remoteExists:true,hasLocalData:false,hasBaseline:false,baselineVersion:null,remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'download'],
-            ['remote version changed and local is clean downloads', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'v1',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'download'],
-            ['remote and local both changed pauses', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'v1',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:true}, 'conflict'],
+            ['remote version changed and local is clean downloads', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'2026-01-01T00:00:00Z',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'download'],
+            ['remote and local both changed pauses', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'2026-01-01T00:00:00Z',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:true}, 'conflict'],
             ['same remote version and dirty local uploads', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'2026-01-02T00:00:00Z',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:true}, 'upload'],
             ['same remote version and clean local is current', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'2026-01-02T00:00:00Z',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'current'],
             ['existing local data without baseline pauses', {remoteExists:true,hasLocalData:true,hasBaseline:false,baselineVersion:null,remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'conflict'],
