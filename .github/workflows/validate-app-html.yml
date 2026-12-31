@@ -40,7 +40,7 @@ jobs:
           const end = html.indexOf('    async function syncNow()', start);
           if (start < 0 || end < 0) throw new Error('No se encontró la función de decisión de sincronización.');
           const helper = html.slice(start, end);
-          const decide = vm.runInNewContext(helper + '\\ndecideProfileSyncAction');
+          const decide = vm.runInNewContext(helper + '\ndecideProfileSyncAction');
           const cases = [
             ['remote wins when local data is absent', {remoteExists:true,hasLocalData:false,hasLocalTimestamp:false,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'download'],
             ['remote wins when local timestamp is absent', {remoteExists:true,hasLocalData:true,hasLocalTimestamp:false,remoteUpdatedAt:'2026-01-02T00:00:00Z',localUpdatedAt:'1970-01-01T00:00:00Z'}, 'download'],
