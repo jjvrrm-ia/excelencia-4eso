@@ -107,7 +107,7 @@ jobs:
             DEFAULT_SCHEDULE: defaultSchedule,
             JSON
           };
-          const buildPayload = vm.runInNewContext(payloadFunction+'\\nprofilePayload',payloadSandbox);
+          const buildPayload = vm.runInNewContext(payloadFunction+'\nprofilePayload',payloadSandbox);
           const payloadWithoutStoredSchedule = buildPayload();
           if (JSON.stringify(payloadWithoutStoredSchedule.schedule)!==JSON.stringify(defaultSchedule)) {
             throw new Error('Al sincronizar exámenes sin una clave de horario guardada se pierde el horario predeterminado visible.');
