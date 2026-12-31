@@ -1,8 +1,11 @@
 -- Project-level least-privilege defaults for objects created by postgres.
 -- Apply only after reviewing the impact on every public-schema client.
--- Run as postgres (or another superuser). Existing object grants are unchanged
--- except for the dedicated RLS event-trigger function described below.
+-- Existing object grants are unchanged except for the dedicated RLS event-trigger
+-- function described below.
 --
+-- PostgreSQL's global default EXECUTE grant to PUBLIC is revoked for functions
+-- created by postgres. This affects every schema, not just public. Preserve the
+-- existing extension-function behavior explicitly in the extensions schema.
 -- Supabase's internal supabase_admin defaults are intentionally not modified.
 
 alter default privileges for role postgres in schema public
@@ -19,6 +22,12 @@ alter default privileges for role postgres in schema public
 -- created by postgres. Add explicit EXECUTE grants only where required.
 alter default privileges for role postgres
   revoke execute on functions from public;
+
+-- Existing postgres-owned extension functions are publicly executable. Keep
+-- that behavior for future extension functions; otherwise the global revoke
+-- above could break extension upgrades or newly installed functions.
+alter default privileges for role postgres in schema extensions
+  grant execute on functions to public;
 
 do $$
 declare
