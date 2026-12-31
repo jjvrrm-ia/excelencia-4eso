@@ -97,12 +97,15 @@ jobs:
           }
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
 
-          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
+          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', legacyBackup = null, legacyBackupRaw = null, onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
             if (localTimestamp) store.set('eso_sync_updated_at_javier_recio', localTimestamp);
             store.set('eso_sync_change_seq_javier_recio','1');
             if (baselineVersion) store.set('eso_sync_remote_version_javier_recio', baselineVersion);
-            if (dirty) store.set('eso_sync_dirty_javier_recio', 'true');
+            if (dirtyMarker !== undefined) { if (dirtyMarker !== null) store.set('eso_sync_dirty_javier_recio', dirtyMarker); }
+            else if (baselineVersion) store.set('eso_sync_dirty_javier_recio', dirty ? 'true' : 'false');
+            else if (dirty) store.set('eso_sync_dirty_javier_recio', 'true');
+            if (changeSeqRaw !== null) store.set('eso_sync_change_seq_javier_recio', changeSeqRaw);
             if (legacyBackupRaw !== null) store.set('excelencia_schedule_repair_backup_v1', legacyBackupRaw);
             else if (legacyBackup) store.set('excelencia_schedule_repair_backup_v1', JSON.stringify(legacyBackup));
             const uploads = [];
@@ -163,6 +166,12 @@ jobs:
             const bothChanged=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-03T00:00:00Z',dirty:true});
             if(bothChanged.uploads.length||bothChanged.downloads.length||!bothChanged.messages.some(x=>x.includes('versión remota ha cambiado')))throw new Error('No se detectó el conflicto de cambios simultáneos.');
             const current=await runSyncScenario({remote:{payload:{schedule:{Lunes:['Matemáticas']},exams:[],archive:[],previews:{}},updated_at:'2026-01-03T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z',dirty:false});
+            const corruptMetadata=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirtyMarker:'desconocido'});
+            if(corruptMetadata.reads||corruptMetadata.uploads.length||corruptMetadata.downloads.length||!corruptMetadata.messages.some(x=>x.includes('metadatos locales')))throw new Error('Los metadatos de sincronización corruptos no bloquearon la operación.');
+            const missingDirtyMarker=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirtyMarker:null});
+            if(missingDirtyMarker.reads||missingDirtyMarker.uploads.length||missingDirtyMarker.downloads.length)throw new Error('La falta de marca dirty junto a una versión base no bloqueó la operación.');
+            const corruptSequence=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirty:false,changeSeqRaw:'not-a-number'});
+            if(corruptSequence.reads||corruptSequence.uploads.length||corruptSequence.downloads.length)throw new Error('Una secuencia local corrupta no bloqueó la operación.');
             if(current.uploads.length||current.downloads.length||!current.messages.some(x=>x.includes('ya está sincronizado')))throw new Error('Una versión ya sincronizada no se reconoció como actual.');
             const empty=await runSyncScenario({remote:null,localData:false,localTimestamp:null,dirty:false});
             if(empty.uploads.length||empty.downloads.length||!empty.messages.some(x=>x.includes('perfil vacío')))throw new Error('Se intentó crear un perfil vacío.');
