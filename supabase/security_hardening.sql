@@ -1,42 +1,31 @@
--- Project-level least-privilege defaults for the exposed public schema.
+-- Project-level least-privilege defaults for objects created by postgres.
 -- Apply only after reviewing the impact on every public-schema client.
--- Run as postgres (or another superuser). This does not change existing table
--- grants except the dedicated RLS event-trigger function described below.
+-- Run as postgres (or another superuser). Existing object grants are unchanged
+-- except for the dedicated RLS event-trigger function described below.
+--
+-- Supabase's internal supabase_admin defaults are intentionally not modified.
+
+alter default privileges for role postgres in schema public
+  revoke all on tables from anon, authenticated;
+
+alter default privileges for role postgres in schema public
+  revoke all on sequences from anon, authenticated;
+
+alter default privileges for role postgres in schema public
+  revoke execute on functions from anon, authenticated;
+
+-- PostgreSQL grants EXECUTE to PUBLIC by default globally. A per-schema
+-- REVOKE cannot subtract that global default, so remove it for functions
+-- created by postgres. Add explicit EXECUTE grants only where required.
+alter default privileges for role postgres
+  revoke execute on functions from public;
 
 do $$
 declare
-  role_to_harden name;
   rls_function oid;
 begin
-  -- New public tables and sequences should not be reachable by client roles
-  -- until an explicit GRANT is added for that particular object.
-  for role_to_harden in
-    select rolname from pg_roles where rolname in ('postgres', 'supabase_admin')
-  loop
-    execute format(
-      'alter default privileges for role %I in schema public revoke all on tables from anon, authenticated',
-      role_to_harden
-    );
-    execute format(
-      'alter default privileges for role %I in schema public revoke all on sequences from anon, authenticated',
-      role_to_harden
-    );
-    execute format(
-      'alter default privileges for role %I in schema public revoke execute on functions from anon, authenticated',
-      role_to_harden
-    );
-    -- PostgreSQL grants EXECUTE to PUBLIC by default globally; a per-schema
-    -- REVOKE cannot subtract that global default, so remove it for these
-    -- object-creating roles. Explicit grants remain available where needed.
-    execute format(
-      'alter default privileges for role %I revoke execute on functions from public',
-      role_to_harden
-    );
-  end loop;
-
-  -- This project has an event-trigger function that automatically enables
-  -- RLS on new public tables. Keep it attached to the event trigger, but do
-  -- not expose its SECURITY DEFINER EXECUTE privilege to API client roles.
+  -- Keep the SECURITY DEFINER function attached to the event trigger, but
+  -- remove unnecessary direct EXECUTE access from API roles.
   rls_function := to_regprocedure('public.rls_auto_enable()');
   if rls_function is not null and exists (
     select 1
