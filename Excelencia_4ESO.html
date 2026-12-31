@@ -278,7 +278,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
             <p class="text-sm text-slate-500">Haz clic en cualquier casilla para cambiar la asignatura. Lunes y martes incluyen 7ª hora.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="alignProfileSchedules()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[#0f2942]">Alinear horarios de los 3 perfiles</button>
             <button onclick="resetSchedule()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-[#0f2942]">Restaurar horario ejemplo</button>
           </div>
         </div>
@@ -1175,43 +1174,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     function alignProfileSchedules() {
-      if (!confirm('Se descargará primero una copia de seguridad. Se tomará el horario guardado de Gema como modelo y se aplicarán las excepciones de Sofía y Javier. ¿Continuar?')) return;
-      const backup = collectDataBackup();
-      try {
-        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'EXCELENCIA_antes_de_alinear_horarios_' + new Date().toISOString().slice(0,10) + '.json';
-        document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
-      } catch (error) { alert('No se pudo descargar la copia. No se han modificado los horarios.'); return; }
-
-      const gemaKey = profileStorageKey('eso_schedule', 'GEMA RECIO');
-      let base;
-      try { base = JSON.parse(localStorage.getItem(gemaKey) || 'null'); } catch (_) { base = null; }
-      if (!base || !DAYS.some(day => Array.isArray(base[day]) && base[day].some(v => v && v !== '— Libre —'))) base = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
-      else base = JSON.parse(JSON.stringify(base));
-      DAYS.forEach(day => {
-        if (!Array.isArray(base[day])) base[day] = Array(7).fill('— Libre —');
-        while (base[day].length < 7) base[day].push('— Libre —');
-        base[day] = base[day].slice(0, 7);
-      });
-      base.Jueves[6] = 'ERASMUS PARIS';
-      ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'].forEach(profile => {
-        const next = JSON.parse(JSON.stringify(base));
-        if (profile === 'SOFÍA RECIO') next.Jueves[6] = '— Libre —';
-        if (profile === 'JAVIER RECIO') next.Viernes[6] = 'CONTROL';
-        localStorage.setItem(profileStorageKey('eso_schedule', profile), JSON.stringify(next));
-      });
-      loadUserData(); renderSchedule(); renderTodaySubjects();
-      alert('Horarios alineados en este dispositivo. La copia de seguridad se ha descargado. Sincroniza Gema, Sofía y Javier desde Nube e IA para enviar los cambios a los demás dispositivos.');
-    }
-
-    function resetSchedule() {
-      schedule = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
-      localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
-      markProfileChanged();
-      renderSchedule();
+      if (!confirm('Se des();
       renderTodaySubjects();
     }
 
