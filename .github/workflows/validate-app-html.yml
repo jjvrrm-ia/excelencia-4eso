@@ -105,5 +105,42 @@ jobs:
             const guarded = await runSyncScenario({remote:null,localData:true,legacyBackup:{createdAt:'2026-01-01T00:00:00Z',schedules:{}}});
             if (guarded.reads || guarded.uploads.length || guarded.downloads.length) throw new Error('La copia de reparación antigua no bloqueó la sincronización antes de consultar la nube.');
             console.log('Pruebas de syncNow con Supabase simulado superadas: 5/5. No se hicieron peticiones reales ni escrituras externas.');
+            const backupStart = html.indexOf('    function collectDataBackup()');
+            const backupEnd = html.indexOf('    function downloadDataBackup()', backupStart);
+            const restoreStart = html.indexOf('    async function restoreDataBackup(file)', backupEnd);
+            const restoreEnd = html.indexOf('    function openUpdateModal()', restoreStart);
+            if (backupStart < 0 || backupEnd < 0 || restoreStart < 0 || restoreEnd < 0) throw new Error('No se encontraron las funciones de copia/restauración.');
+            const backupFunction = html.slice(backupStart, backupEnd);
+            const restoreFunction = html.slice(restoreStart, restoreEnd);
+            function makeStorage(initial = {}) {
+              const values = new Map(Object.entries(initial));
+              return {
+                get length() { return values.size; },
+                key(index) { return [...values.keys()][index] ?? null; },
+                getItem(key) { return values.has(key) ? values.get(key) : null; },
+                setItem(key, value) { values.set(key, String(value)); },
+                snapshot() { return Object.fromEntries(values); }
+              };
+            }
+            const repairBackup = JSON.stringify({createdAt:'2026-01-01T00:00:00Z',schedules:{eso_schedule_javier_recio:'original'}});
+            const exportStorage = makeStorage({eso_schedule_javier_recio:'{"Lunes":["Matemáticas"]}',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-not-export'});
+            const exported = vm.runInNewContext(backupFunction + '\ncollectDataBackup()', {localStorage:exportStorage,Date});
+            if (exported.data.excelencia_schedule_repair_backup_v1 !== repairBackup) throw new Error('La copia exportada no conserva la copia histórica de reparación.');
+            if (Object.hasOwn(exported.data,'gemini_api_key')) throw new Error('La copia exportada incluye una clave que no pertenece a los datos de perfil.');
+            async function restoreScenario({backup,confirmResult=true}) {
+              const storage=makeStorage({eso_schedule_javier_recio:'old'});
+              const alerts=[];
+              const sandbox={localStorage:storage,file:{async text(){return JSON.stringify(backup);}},confirm(){return confirmResult;},alert(message){alerts.push(message);},USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],currentUser:'GEMA RECIO',updateUserLabels(){},loadUserData(){},renderTodaySubjects(){},renderSchedule(){},renderExams(){},renderArchive(){},document:{getElementById(){return {textContent:''};}}};
+              await vm.runInNewContext(restoreFunction + '\nrestoreDataBackup(file)',sandbox);
+              return {values:storage.snapshot(),alerts};
+            }
+            const validRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'restored',excelencia_schedule_repair_backup_v1:repairBackup,gemini_api_key:'must-ignore',untrusted_key:'must-ignore'}}});
+            if(validRestore.values.eso_schedule_javier_recio!=='restored'||validRestore.values.excelencia_schedule_repair_backup_v1!==repairBackup||Object.hasOwn(validRestore.values,'gemini_api_key')||Object.hasOwn(validRestore.values,'untrusted_key')) throw new Error('La restauración válida no conservó la copia histórica o aceptó claves no permitidas.');
+            const canceledRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'changed'}},confirmResult:false});
+            if(canceledRestore.values.eso_schedule_javier_recio!=='old') throw new Error('La restauración cancelada modificó datos.');
+            const invalidRestore=await restoreScenario({backup:{format:'invalid',data:{eso_schedule_javier_recio:'changed'}}});
+            if(invalidRestore.values.eso_schedule_javier_recio!=='old') throw new Error('Una copia inválida modificó datos.');
+            console.log('Pruebas de copia/restauración aisladas superadas: 4/4. Se conserva la copia histórica y se rechazan claves ajenas, cancelaciones y formatos inválidos.');
+
           })().catch(error => { console.error(error); process.exitCode = 1; });
           NODE
