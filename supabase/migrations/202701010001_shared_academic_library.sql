@@ -49,27 +49,27 @@ alter table public.excelencia_library_documents enable row level security;
 drop policy if exists "Library members can read their own membership" on public.excelencia_library_members;
 create policy "Library members can read their own membership"
   on public.excelencia_library_members for select to authenticated
-  using (auth.uid() = user_id and active = true);
+  using ((select auth.uid()) = user_id and active = true);
 
 drop policy if exists "Active library members can read documents" on public.excelencia_library_documents;
 create policy "Active library members can read documents"
   on public.excelencia_library_documents for select to authenticated
   using (exists (
     select 1 from public.excelencia_library_members m
-    where m.user_id = auth.uid() and m.active = true
+    where m.user_id = (select auth.uid()) and m.active = true
   ));
 
 drop policy if exists "Active library members can add documents" on public.excelencia_library_documents;
 create policy "Active library members can add documents"
   on public.excelencia_library_documents for insert to authenticated
   with check (
-    uploaded_by = auth.uid()
+    uploaded_by = (select auth.uid())
     and review_status = 'pending'
     and reviewed_by is null
     and reviewed_at is null
     and exists (
       select 1 from public.excelencia_library_members m
-      where m.user_id = auth.uid() and m.active = true
+      where m.user_id = (select auth.uid()) and m.active = true
     )
   );
 
@@ -108,10 +108,10 @@ create policy "Active library members can upload their own files"
   on storage.objects for insert to authenticated
   with check (
     bucket_id = 'excelencia-biblioteca'
-    and (storage.foldername(name))[1] = auth.uid()::text
+    and (storage.foldername(name))[1] = (select auth.uid())::text
     and exists (
       select 1 from public.excelencia_library_members m
-      where m.user_id = auth.uid() and m.active = true
+      where m.user_id = (select auth.uid()) and m.active = true
     )
   );
 
@@ -122,7 +122,7 @@ create policy "Active library members can read library files"
     bucket_id = 'excelencia-biblioteca'
     and exists (
       select 1 from public.excelencia_library_members m
-      where m.user_id = auth.uid() and m.active = true
+      where m.user_id = (select auth.uid()) and m.active = true
     )
     and exists (
       select 1 from public.excelencia_library_documents d
