@@ -104,7 +104,7 @@ Deno.serve(async req=>{
    return reply({answer:parsed.answer.trim(),provider:providerUsed},200);
   }
   const normalized=normalizeGeminiResult(parsed,providerUsed);
-  if(normalized.error)return reply({error:normalized.error},502);
+  if("error" in normalized)return reply({error:normalized.error},502);
   return reply(normalized.body,200);
  }catch(e){
   console.error(e);
