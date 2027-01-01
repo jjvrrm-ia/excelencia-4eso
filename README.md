@@ -1,26 +1,29 @@
-# EXCELENCIA · 4.º ESO — versión 3.0
+# EXCELENCIA · 4.º ESO
 
-Recupera el diseño de azul marino, dorado y marfil, con emblema «10», manteniendo perfiles, horario, asignaturas, radar de exámenes, análisis de apuntes y archivo.
+Aplicación de estudio con perfiles independientes para Gema, Sofía y Javier. Conserva horarios individuales y permite guardar apuntes, resúmenes, preguntas, exámenes y previsiones.
 
-## Activar sincronización e IA
+## Aplicación estable
 
-1. Crea un proyecto Supabase.
-2. Ejecuta `supabase/schema.sql` en SQL Editor.
-3. En Project Settings → API copia Project URL y clave pública anon/publishable.
-4. En Authentication → URL Configuration añade como Site URL y Redirect URL `https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html`.
-5. Instala Supabase CLI y ejecuta desde la raíz del repo:
+La versión estable publicada se encuentra en:
 
-```bash
-supabase login
-supabase link --project-ref TU_PROJECT_REF
-supabase secrets set GEMINI_API_KEY=TU_CLAVE_GEMINI
-supabase secrets set GEMINI_MODEL=gemini-2.5-flash
-supabase functions deploy ai-study
-```
+`https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html`
 
-6. En la aplicación, abre Nube e IA, pega Project URL y clave pública, guarda e inicia sesión mediante el enlace enviado al correo.
-7. Sincroniza ahora. Cada perfil se guarda como fila separada y RLS impide acceder a los datos de otras cuentas.
+## Proyecto Supabase existente
 
-La función ai-study valida el JWT y llama a Gemini desde el servidor. Nunca publiques la clave Gemini en el HTML ni en GitHub. Las fotos se envían a Gemini; no subas datos personales innecesarios.
+EXCELENCIA ya utiliza un proyecto Supabase existente. **No crees otro proyecto para continuar el uso diario y no ejecutes `supabase/schema.sql` contra el proyecto existente.** Ese archivo es un esquema inicial, no una migración de actualización.
 
-La sincronización y la IA no se activarán hasta configurar Supabase y desplegar la función. Los datos locales siguen guardándose en el navegador.
+La aplicación utiliza la URL del proyecto y una clave pública anon/publishable en el cliente. Las claves secretas, `service_role`, tokens privados y la clave Gemini deben permanecer exclusivamente en el servidor; nunca deben incluirse en el HTML, GitHub ni capturas.
+
+La autenticación se realiza mediante enlace de acceso enviado al correo. La sincronización existente debe conservar los perfiles y sus horarios independientes. No se debe cambiar el esquema, las políticas RLS, los secretos ni desplegar funciones de IA sin una revisión específica y autorización expresa.
+
+La función de IA llama a Gemini desde el servidor. El texto y las fotografías enviados para análisis, así como los fragmentos de resúmenes utilizados en previsiones, pueden enviarse a Gemini. Evita incluir nombres completos, datos personales o información innecesaria.
+
+## Guía didáctica por asignatura
+
+La guía de fuentes, cursos y límites curriculares está en [`docs/SUBJECT-GUIDANCE.md`](docs/SUBJECT-GUIDANCE.md). Prioriza los apuntes reales del día, diferencia las referencias antiguas de las actuales y no inventa temario ni criterios de evaluación.
+
+## Estado de consolidación
+
+Las mejoras se preparan en ramas aisladas desde la versión estable. Las pruebas automatizadas o simuladas no equivalen a una prueba real de navegador, de sincronización con Supabase ni de generación con Gemini. La integración, la fusión y el despliegue se revisan por separado.
+
+Sigue pendiente incorporar las programaciones, guías, materiales e instrucciones docentes actuales del Aula Virtual de EducaMadrid cuando estén disponibles. No se considerarán revisadas ni integradas hasta recibirlas y analizarlas.
