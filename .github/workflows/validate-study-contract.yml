@@ -2,7 +2,9 @@ name: Validate study question contract
 
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - candidate/consolidacion-verificada-2027-01-01
     paths:
       - "Excelencia_4ESO.html"
       - "supabase/functions/ai-study/**"
