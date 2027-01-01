@@ -758,7 +758,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const data = {};
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && (/^eso_(schedule|exams|archive|learning_previews|sync_updated_at)_/.test(key) || key === 'eso_active_user' || key === 'excelencia_schedule_repair_backup_v1' || key === 'excelencia_schedule_repair_review_v1')) data[key] = localStorage.getItem(key);
+        if (key && (/^eso_(schedule|exams|archive|learning_previews|sync_updated_at)_/.test(key) || key === 'eso_active_user' || key === 'excelencia_schedule_repair_backup_v1' || key === 'excelencia_schedule_repair_review_v1' || key.startsWith('excelencia_schedule_current_review_v1_'))) data[key] = localStorage.getItem(key);
       }
       return { app: 'EXCELENCIA 4.º ESO', format: 'excelencia-backup-v1', createdAt: new Date().toISOString(), data };
     }
@@ -1379,12 +1379,11 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());if(cloudUser&&supabaseClient){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncNow,1200);}}
     async function syncNow(){
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
-      const repairBackupRaw=localStorage.getItem('excelencia_schedule_repair_backup_v1');
-      if(repairBackupRaw){
-        let reviewed=false;
-        try{const review=JSON.parse(localStorage.getItem('excelencia_schedule_repair_review_v1')||'null');reviewed=review?.acknowledged===true&&review.raw===repairBackupRaw;}catch(_){reviewed=false;}
-        if(!reviewed){cloudMessage('Sincronización pausada: primero revisa la copia histórica de horarios. No se ha consultado ni modificado Supabase.');return;}
-      }
+      const scheduleRaw=localStorage.getItem(userKey('eso_schedule'));
+      const scheduleReviewKey='excelencia_schedule_current_review_v1_'+currentUser.toLowerCase().replace(/[^a-z0-9]/g,'_');
+      let scheduleReviewed=false;
+      try{const review=JSON.parse(localStorage.getItem(scheduleReviewKey)||'null');scheduleReviewed=!!scheduleRaw&&review?.acknowledged===true&&review.raw===scheduleRaw;}catch(_){scheduleReviewed=false;}
+      if(!scheduleReviewed){cloudMessage('Sincronización pausada: revisa y confirma primero el horario local de '+currentUser+'. No se ha consultado ni modificado Supabase.');return;}
       cloudMessage('Sincronizando '+currentUser+'…');
       try{
         const local=profilePayload(),hasLocal=hasLocalProfileData(),hasLocalTimestamp=!!localStorage.getItem(userKey('eso_sync_updated_at'));
@@ -1396,29 +1395,30 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       }catch(e){cloudMessage('Error de sincronización: '+(e.message||String(e))+' · Comprueba schema.sql y la configuración de Supabase.');}
     }
     function reviewLegacyScheduleRepairBackup(){
-      const raw=localStorage.getItem('excelencia_schedule_repair_backup_v1');
-      if(!raw){cloudMessage('No hay ninguna copia antigua de reparación de horarios en este dispositivo.');return;}
-      let backup;
-      try{backup=JSON.parse(raw);}catch(_){cloudMessage('La copia histórica no tiene un formato JSON válido. Se conserva intacta y la sincronización seguirá pausada.');return;}
-      const lines=['COPIA HISTÓRICA · SOLO LECTURA','Creada: '+(backup.createdAt||'fecha no disponible'),'','Esta copia NO es necesariamente el horario actual. No se restaurará.'];
       const dayNames=['Lunes','Martes','Miércoles','Jueves','Viernes'];
+      const legacyRaw=localStorage.getItem('excelencia_schedule_repair_backup_v1');
+      const legacyBackup=(()=>{try{return JSON.parse(legacyRaw||'null');}catch(_){return null;}})();
+      const results=[];
       USERS.forEach(profile=>{
         const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
         const key='eso_schedule_'+slug;
-        let oldSchedule=null,currentSchedule=null;
-        try{oldSchedule=JSON.parse(backup.schedules?.[key]||'null');}catch(_){}
-        try{currentSchedule=JSON.parse(localStorage.getItem(key)||'null');}catch(_){}
-        const format=schedule=>schedule?dayNames.map(day=>day+': '+(Array.isArray(schedule[day])?schedule[day].join(' · '):'sin datos')).join('\n'):'sin horario guardado';
-        lines.push('','=== '+profile+' ===','HORARIO ACTUAL (se conservará):',format(currentSchedule),'HORARIO DE LA COPIA HISTÓRICA (solo referencia):',format(oldSchedule));
+        const currentRaw=localStorage.getItem(key);
+        if(!currentRaw){results.push(profile+': no hay un horario guardado en este dispositivo; no se puede autorizar la sincronización.');return;}
+        let current=null,old=null;
+        try{current=JSON.parse(currentRaw);}catch(_){}
+        try{old=JSON.parse(legacyBackup?.schedules?.[key]||'null');}catch(_){}
+        const format=schedule=>schedule?dayNames.map(day=>day+': '+(Array.isArray(schedule[day])?schedule[day].join(' · '):'sin datos')).join('\n'):'sin horario histórico guardado';
+        const detail='PERFIL: '+profile+'\n\nHORARIO ACTUAL (se conservará):\n'+format(current)+'\n\nHORARIO HISTÓRICO (solo referencia; nunca se restaura):\n'+format(old);
+        const accepted=confirm(detail+'\n\n¿Confirmas que el HORARIO ACTUAL de '+profile+' es el correcto y debe preservarse? Esta confirmación solo habilita la revisión de sincronización para este horario exacto. No modifica ni restaura datos.');
+        if(accepted){
+          localStorage.setItem('excelencia_schedule_current_review_v1_'+slug,JSON.stringify({acknowledged:true,raw:currentRaw,acknowledgedAt:new Date().toISOString()}));
+          results.push(profile+': horario actual confirmado.');
+        }else results.push(profile+': pendiente de revisión.');
       });
-      alert(lines.join('\n'));
-      const accepted=confirm('¿Has podido revisar los horarios actuales de Gema, Sofía y Javier y compararlos con la copia histórica? Si confirmas, solo se registra que la copia ha sido revisada: NO se restaura ni se modifica ningún horario.');
-      if(!accepted){cloudMessage('Revisión no confirmada. La copia permanece intacta y la sincronización sigue pausada.');return;}
-      localStorage.setItem('excelencia_schedule_repair_review_v1',JSON.stringify({acknowledged:true,raw,acknowledgedAt:new Date().toISOString()}));
-      cloudMessage('Revisión registrada para esta copia exacta. Los horarios actuales no se han modificado; ya puedes volver a evaluar la sincronización.');
+      cloudMessage(results.join(' '));
     }
 
-    function scheduleCloudSave(){markProfileChanged();}
+        function scheduleCloudSave(){markProfileChanged();}
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', async () => {
