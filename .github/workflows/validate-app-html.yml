@@ -448,8 +448,27 @@ jobs:
           const previewSaveEnd=html.indexOf('    // ======= INSTALAR Y ACTUALIZAR LA PWA =======',previewSaveStart);
           if(previewSaveStart<0||previewSaveEnd<0)throw new Error('No se encontró el guardado de previsiones.');
           const previewSaveSource=html.slice(previewSaveStart,previewSaveEnd);
-          if(!previewSaveSource.includes("if(!savedPreviews||typeof savedPreviews!=='object'||Array.isArray(savedPreviews))savedPreviews={}"))throw new Error('El guardado de previsiones no protege contra un valor raíz local nulo, primitivo o array.');
-          console.log('Guardado de previsiones: los valores raíz locales dañados se normalizan antes de añadir una previsión nueva.');
+          const previewPayloadValidator=vm.runInNewContext(helper+'\\nisValidProfilePayload',{isValidSchedule:validateSchedule,isValidIsoDate:validIsoDate,SUBJECTS:scheduleSandbox.SUBJECTS});
+          async function runPreviewSaveScenario(raw){
+            const store=new Map();if(raw!==null)store.set('eso_learning_previews_javier_recio',raw);
+            const status={textContent:''},result={innerHTML:'',classList:{add(){},remove(){}}},elements={subjectSelect:{value:'Matemáticas B'},previewPeriod:{value:'semana'},previewStatus:status,previewResult:result};
+            const answer=JSON.stringify({forecast:'Previsión nueva',sourceLevel:'Previsión curricular',prerequisites:['Repaso'],essential:['Concepto clave'],plus:['Ampliación'],plan:['Paso 1']});
+            let changed=0;
+            const sandbox={currentUser:'JAVIER RECIO',schedule:fullTestSchedule,exams:[],archive:[],supabaseClient:{functions:{async invoke(){return {data:{answer},error:null};}}},cloudUser:{id:'mock-user'},document:{getElementById(id){return elements[id]||{};}},localStorage:{getItem(key){return store.has(key)?store.get(key):null;},setItem(key,value){store.set(key,String(value));}},parsePreviewPayload(value){try{return JSON.parse(value);}catch(_){return null;}},isValidProfilePayload:previewPayloadValidator,escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\\"/g,'&quot;');},markProfileChanged(){changed++;},Date,console};
+            await vm.runInNewContext(previewSaveSource+String.fromCharCode(10)+'generateSubjectPreview()',sandbox);
+            return {raw:store.get('eso_learning_previews_javier_recio')??null,writes:store.size,changed,status:status.textContent};
+          }
+          const malformedPreviewSave=await runPreviewSaveScenario('{');
+          const nullPreviewSave=await runPreviewSaveScenario('null');
+          const arrayPreviewSave=await runPreviewSaveScenario('[]');
+          const nestedPreviewSave=await runPreviewSaveScenario(JSON.stringify({'Matemáticas B|semana':{forecast:'Anterior',essential:[7],plus:[]}}));
+          if(malformedPreviewSave.raw!=='{'||malformedPreviewSave.changed||!malformedPreviewSave.status.includes('contenido original se conserva'))throw new Error('El guardado de previsiones sobrescribió JSON local dañado.');
+          if(nullPreviewSave.raw!=='null'||arrayPreviewSave.raw!=='[]'||nestedPreviewSave.changed||nestedPreviewSave.raw!==JSON.stringify({'Matemáticas B|semana':{forecast:'Anterior',essential:[7],plus:[]}}))throw new Error('El guardado de previsiones sobrescribió una estructura raíz o anidada dañada.');
+          const validExistingPreview=JSON.stringify({'Matemáticas B|quincena':{forecast:'Previsión anterior',essential:['Repasar'],plus:[]}});
+          const validPreviewSave=await runPreviewSaveScenario(validExistingPreview);
+          const validSavedObject=JSON.parse(validPreviewSave.raw||'{}');
+          if(!validSavedObject['Matemáticas B|quincena']||!validSavedObject['Matemáticas B|semana']||!validPreviewSave.changed)throw new Error('Una previsión válida anterior no se conservó al guardar otra nueva.');
+          console.log('Previsiones locales: JSON dañado, raíz nula/array y entradas anidadas inválidas se conservan; las previsiones válidas se amplían sin pérdida.');
 
 
           const backupValidatorStart=html.indexOf('    function isValidBackupData(');
