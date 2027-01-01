@@ -359,6 +359,7 @@ jobs:
               DAYS: ['Lunes','Martes','Miércoles','Jueves','Viernes'],
               DEFAULT_SCHEDULE: appDefaultSchedule,
               isValidSchedule: validateSchedule,
+              SUBJECTS: scheduleSandbox.SUBJECTS,
               localStorage: {
                 getItem(key) { return store.has(key) ? store.get(key) : null; },
                 setItem(key, value) { store.set(key, String(value)); }
