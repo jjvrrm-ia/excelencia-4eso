@@ -448,13 +448,13 @@ jobs:
           const previewSaveEnd=html.indexOf('    // ======= INSTALAR Y ACTUALIZAR LA PWA =======',previewSaveStart);
           if(previewSaveStart<0||previewSaveEnd<0)throw new Error('No se encontró el guardado de previsiones.');
           const previewSaveSource=html.slice(previewSaveStart,previewSaveEnd);
-          const previewPayloadValidator=vm.runInNewContext(helper+'\\nisValidProfilePayload',{isValidSchedule:validateSchedule,isValidIsoDate:validIsoDate,SUBJECTS:scheduleSandbox.SUBJECTS});
+          const previewPayloadValidator=vm.runInNewContext(helper+String.fromCharCode(10)+'isValidProfilePayload',{isValidSchedule:validateSchedule,isValidIsoDate:validIsoDate,SUBJECTS:scheduleSandbox.SUBJECTS});
           async function runPreviewSaveScenario(raw){
             const store=new Map();if(raw!==null)store.set('eso_learning_previews_javier_recio',raw);
             const status={textContent:''},result={innerHTML:'',classList:{add(){},remove(){}}},elements={subjectSelect:{value:'Matemáticas B'},previewPeriod:{value:'semana'},previewStatus:status,previewResult:result};
             const answer=JSON.stringify({forecast:'Previsión nueva',sourceLevel:'Previsión curricular',prerequisites:['Repaso'],essential:['Concepto clave'],plus:['Ampliación'],plan:['Paso 1']});
             let changed=0;
-            const sandbox={currentUser:'JAVIER RECIO',schedule:fullTestSchedule,exams:[],archive:[],supabaseClient:{functions:{async invoke(){return {data:{answer},error:null};}}},cloudUser:{id:'mock-user'},document:{getElementById(id){return elements[id]||{};}},localStorage:{getItem(key){return store.has(key)?store.get(key):null;},setItem(key,value){store.set(key,String(value));}},parsePreviewPayload(value){try{return JSON.parse(value);}catch(_){return null;}},isValidProfilePayload:previewPayloadValidator,escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\\"/g,'&quot;');},markProfileChanged(){changed++;},Date,console};
+            const sandbox={currentUser:'JAVIER RECIO',schedule:fullTestSchedule,exams:[],archive:[],supabaseClient:{functions:{async invoke(){return {data:{answer},error:null};}}},cloudUser:{id:'mock-user'},document:{getElementById(id){return elements[id]||{};}},localStorage:{getItem(key){return store.has(key)?store.get(key):null;},setItem(key,value){store.set(key,String(value));}},parsePreviewPayload(value){try{return JSON.parse(value);}catch(_){return null;}},isValidProfilePayload:previewPayloadValidator,escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');},markProfileChanged(){changed++;},Date,console};
             await vm.runInNewContext(previewSaveSource+String.fromCharCode(10)+'generateSubjectPreview()',sandbox);
             return {raw:store.get('eso_learning_previews_javier_recio')??null,writes:store.size,changed,status:status.textContent};
           }
