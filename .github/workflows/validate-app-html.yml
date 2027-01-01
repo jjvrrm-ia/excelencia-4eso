@@ -760,16 +760,19 @@ jobs:
               const storage=makeStorage(initial,failOnSet,failPersistently);
               let renders=0,error=null;
               const sandbox={localStorage:storage,userKey(base){return base+'_javier_recio';},loadUserData(){renders++;},renderTodaySubjects(){renders++;},renderSchedule(){renders++;},renderExams(){renders++;},renderArchive(){renders++;},Date};
-              try{vm.runInNewContext(profileWriteSource+'\nwriteProfilePayload(payload,metadata)',{...sandbox,payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{},updatedAt:'2027-01-01T12:00:00.000Z'},metadata:{remoteVersion:'2027-01-01T12:00:00Z',ownerId:'mock-user'}});}catch(e){error=String(e.message||e);}
+              try{vm.runInNewContext(profileWriteSource+'\nwriteProfilePayload(payload,metadata)',{...sandbox,payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{},updatedAt:'2027-01-01T12:00:00+00:00'},metadata:{remoteVersion:'2027-01-01T12:00:00+00:00',ownerId:'mock-user'}});}catch(e){error=String(e.message||e);}
               return {values:storage.snapshot(),initial,renders,error};
             }
             const successfulProfileDownload=profileDownloadScenario();
-            if(successfulProfileDownload.error||successfulProfileDownload.values.eso_schedule_javier_recio!==JSON.stringify(fullTestSchedule)||successfulProfileDownload.values.eso_sync_remote_version_javier_recio!=='2027-01-01T12:00:00Z'||successfulProfileDownload.values.eso_sync_owner_id_javier_recio!=='mock-user'||successfulProfileDownload.values.eso_sync_dirty_javier_recio!=='false'||successfulProfileDownload.renders!==5)throw new Error('La descarga remota no aplicó de forma completa los datos y metadatos.');
+            if(successfulProfileDownload.error||successfulProfileDownload.values.eso_schedule_javier_recio!==JSON.stringify(fullTestSchedule)||successfulProfileDownload.values.eso_sync_remote_version_javier_recio!=='2027-01-01T12:00:00+00:00'||successfulProfileDownload.values.eso_sync_updated_at_javier_recio!=='2027-01-01T12:00:00.000Z'||!validateBackup(successfulProfileDownload.values)||successfulProfileDownload.values.eso_sync_owner_id_javier_recio!=='mock-user'||successfulProfileDownload.values.eso_sync_dirty_javier_recio!=='false'||successfulProfileDownload.renders!==5)throw new Error('La descarga remota no aplicó de forma completa los datos y metadatos.');
             const failedProfileDownload=profileDownloadScenario({failOnSet:4});
             if(!failedProfileDownload.error?.includes('Se ha recuperado el estado local anterior')||JSON.stringify(failedProfileDownload.values)!==JSON.stringify(failedProfileDownload.initial)||failedProfileDownload.renders!==0)throw new Error('Un fallo de escritura durante la descarga dejó datos parciales o no recuperó el estado previo.');
             const persistentProfileDownload=profileDownloadScenario({failOnSet:4,failPersistently:true});
             if(!persistentProfileDownload.error?.includes('no pudo recuperar todos los valores locales anteriores')||persistentProfileDownload.renders!==0)throw new Error('Un fallo persistente durante la descarga no se comunicó como recuperación incompleta.');
             console.log('Descarga remota transaccional: éxito completo, rollback ante fallo único y aviso explícito ante fallo persistente comprobados.');
+            if(!html.includes("localStorage.setItem(timestampKey,new Date(Date.parse(savedVersion)).toISOString())"))throw new Error('La subida no normaliza el timestamp local al formato ISO canónico.');
+            console.log('Timestamps de Supabase con zona +00:00: baseline exacta conservada, timestamp local normalizado y copia exportable validada.');
+
 
 
             const scheduleStart = html.indexOf('    function updateScheduleCell(');
