@@ -303,6 +303,9 @@ jobs:
               }
             };
             sandbox = {
+              DAYS:['Lunes','Martes','Miércoles','Jueves','Viernes'],
+              HOURS:Array(7),
+              SUBJECTS:['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa','— Libre —'].map(id=>({id})),
               syncInProgress: false,
               supabaseClient: { from() { return Object.create(db); } },
               cloudUser: { id: 'mock-user', email: 'mock@example.test' },
