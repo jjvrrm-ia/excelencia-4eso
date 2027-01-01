@@ -119,7 +119,7 @@ test("valida payloads remotos completos y conserva compatibilidad con previews a
 
 test("el diagnóstico local es de solo lectura y no consulta la nube", () => {
   const start = html.indexOf("// Diagnóstico estrictamente local");
-  const end = html.indexOf("async function syncNow()", start);
+  const end = html.indexOf("// Consulta únicamente metadatos/validez remotos.", start);
   assert.ok(start >= 0 && end > start, "No se encontró el diagnóstico local.");
   const source = html.slice(start, end);
   assert.doesNotMatch(source, /supabaseClient|\.from\s*\(/);
@@ -159,7 +159,7 @@ test("el diagnóstico local es de solo lectura y no consulta la nube", () => {
 
 test("el diagnóstico detecta metadatos de secuencia dañados sin corregirlos", () => {
   const start = html.indexOf("// Diagnóstico estrictamente local");
-  const end = html.indexOf("async function syncNow()", start);
+  const end = html.indexOf("// Consulta únicamente metadatos/validez remotos.", start);
   const store = new Map([["eso_sync_change_seq_gema_recio", "7x"]]);
   const sandbox = {
     currentUser: "GEMA RECIO",
@@ -177,7 +177,7 @@ test("el diagnóstico detecta metadatos de secuencia dañados sin corregirlos", 
 
 test("el diagnóstico señala metadatos incompletos cuando existe baseline remoto", () => {
   const start = html.indexOf("// Diagnóstico estrictamente local");
-  const end = html.indexOf("async function syncNow()", start);
+  const end = html.indexOf("// Consulta únicamente metadatos/validez remotos.", start);
   const store = new Map([["eso_sync_remote_version_sof_a_recio", "2027-01-01T10:00:00Z"]]);
   const sandbox = {
     currentUser: "SOFÍA RECIO",
@@ -273,4 +273,63 @@ test("la vista previa de rescate valida el perfil sin importar datos", async () 
   assert.match(messages.at(-1), /claves ajenas, de otro perfil/);
   const oversized = await sandbox.preview({ size: 3000000, async text() { throw new Error("no debe leerse"); } });
   assert.match(messages.at(-1), /supera el límite/);
+});
+
+
+test("la inspección remota es de solo lectura y no vincula ni aplica perfiles", async () => {
+  const start = html.indexOf("// Consulta únicamente metadatos/validez remotos.");
+  const end = html.indexOf("async function syncNow()", start);
+  assert.ok(start >= 0 && end > start);
+  const store = new Map();
+  const calls = [];
+  let message = "";
+  const remote = { updated_at: "2027-01-01T10:00:00Z", payload: { marker: "no mostrar" } };
+  const client = {
+    from(table) { calls.push(["from", table]); return this; },
+    select(columns) { calls.push(["select", columns]); return this; },
+    eq(column, value) { calls.push(["eq", column, value]); return this; },
+    async maybeSingle() { calls.push(["maybeSingle"]); return { data: remote, error: null }; }
+  };
+  const sandbox = {
+    currentUser: "JAVIER RECIO",
+    cloudUser: { id: "user-1" },
+    supabaseClient: client,
+    syncInProgress: false,
+    remoteInspectionInProgress: false,
+    localStorage: { getItem(key) { return store.has(key) ? store.get(key) : null; } },
+    userKey(base) { return base + "_javier_recio"; },
+    isValidProfilePayload() { return true; },
+    isValidIsoTimestamp() { return true; },
+    cloudMessage(value) { message = value; },
+    Number, Date, JSON, Object, Array
+  };
+  vm.runInNewContext(html.slice(start, end) + "\nthis.inspect=inspectRemoteProfile;", sandbox);
+  await sandbox.inspect();
+  assert.match(message, /Fila remota visible/);
+  assert.match(message, /solo lectura/);
+  assert.equal(calls.some(call => call[0] === "update" || call[0] === "insert" || call[0] === "upsert"), false);
+  assert.deepEqual([...store.entries()], []);
+  assert.equal(sandbox.remoteInspectionInProgress, false);
+});
+
+test("la inspección remota bloquea una cuenta distinta antes de consultar Supabase", async () => {
+  const start = html.indexOf("// Consulta únicamente metadatos/validez remotos.");
+  const end = html.indexOf("async function syncNow()", start);
+  let queried = false;
+  let message = "";
+  const sandbox = {
+    currentUser: "GEMA RECIO",
+    cloudUser: { id: "user-2" },
+    supabaseClient: { from() { queried = true; throw new Error("no debe consultar"); } },
+    syncInProgress: false,
+    remoteInspectionInProgress: false,
+    localStorage: { getItem() { return "user-1"; } },
+    userKey(base) { return base + "_gema_recio"; },
+    cloudMessage(value) { message = value; },
+    Number, Date, JSON, Object, Array
+  };
+  vm.runInNewContext(html.slice(start, end) + "\nthis.inspect=inspectRemoteProfile;", sandbox);
+  await sandbox.inspect();
+  assert.equal(queried, false);
+  assert.match(message, /vinculado a otra cuenta/);
 });
