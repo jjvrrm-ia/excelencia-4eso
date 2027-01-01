@@ -298,6 +298,18 @@ jobs:
             if (actual !== expected) throw new Error('Remote payload validation: ' + name + ' expected ' + expected + ', got ' + actual);
           }
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
+          const localLoadStart=html.indexOf('    function readProfileJson(');
+          const localLoadEnd=html.indexOf('    function switchUser(',localLoadStart);
+          if(localLoadStart<0||localLoadEnd<0)throw new Error('No se encontró el cargador local tolerante a errores.');
+          const localLoadSource=html.slice(localLoadStart,localLoadEnd);
+          const localCorruptStore=new Map([['eso_schedule_javier_recio','{'],['eso_exams_javier_recio','[null]'],['eso_archive_javier_recio','not-json']]);
+          const localLoadStatus={textContent:''};
+          const localLoadSandbox={currentUser:'JAVIER RECIO',schedule:{},exams:[],archive:[],DEFAULT_SCHEDULE:appDefaultSchedule,USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],userKey(base){return base+'_javier_recio';},localStorage:{getItem(key){return localCorruptStore.has(key)?localCorruptStore.get(key):null;}},document:{getElementById(){return localLoadStatus;}},console:{warn(){}},isValidSchedule:validateSchedule,SUBJECTS:scheduleSandbox.SUBJECTS};
+          vm.runInNewContext(localLoadSource+'\\n'+helper+'\\nloadUserData()',localLoadSandbox);
+          if(JSON.stringify(localLoadSandbox.schedule)!==JSON.stringify(appDefaultSchedule)||localLoadSandbox.exams.length!==0||localLoadSandbox.archive.length!==0)throw new Error('Los datos locales dañados impidieron cargar el perfil con valores de respaldo en memoria.');
+          if(localCorruptStore.get('eso_schedule_javier_recio')!=='{'||localCorruptStore.get('eso_exams_javier_recio')!=='[null]'||localCorruptStore.get('eso_archive_javier_recio')!=='not-json'||!localLoadStatus.textContent.includes('No se han borrado ni sobrescrito'))throw new Error('La recuperación local sobrescribió los datos dañados o no avisó al usuario.');
+          console.log('Carga local tolerante: JSON dañado aislado, datos originales conservados y aviso mostrado.');
+
           const backupValidatorStart=html.indexOf('    function isValidBackupData(');
           const backupValidatorEnd=html.indexOf('    async function restoreDataBackup(',backupValidatorStart);
           if(backupValidatorStart<0||backupValidatorEnd<0)throw new Error('No se encontró el validador de copias de seguridad.');
