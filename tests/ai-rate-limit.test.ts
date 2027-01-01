@@ -29,7 +29,7 @@ Deno.test("usa el UUID autenticado como identificador y separa operaciones",asyn
   const expectedIdentifier=Array.from(new Uint8Array(expectedDigest)).map(x=>x.toString(16).padStart(2,"0")).join("");
   assertEquals(f.calls.find(x=>x.kind==="limit").identifier,expectedIdentifier);
   assertEquals(f.calls.find(x=>x.kind==="limit").identifier==="auth-user-123",false);
-  assertEquals(f.calls.find(x=>x.kind==="redis").options.enableTelemetry,false);
+  assertEquals(f.calls.find(x=>x.kind==="limiter").options.enableTelemetry,false);
   assertEquals(f.calls.find(x=>x.kind==="window").max,3);
   assertEquals(f.calls.find(x=>x.kind==="limiter").options.prefix,"excelencia:ai:analyze:v1");
 });
