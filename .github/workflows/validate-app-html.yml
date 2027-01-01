@@ -359,6 +359,11 @@ jobs:
           ];
           for(const [name,value,expected] of localScheduleCases){const actual=validateSchedule(value);if(actual!==expected)throw new Error('Local schedule validation '+name+': expected '+expected+', got '+actual);}
           console.log('Validación de horarios locales/importados: '+localScheduleCases.length+'/'+localScheduleCases.length+'.');
+          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload',{isValidSchedule:validateSchedule,isValidIsoDate:validIsoDate,SUBJECTS:scheduleSandbox.SUBJECTS});
+          const defaultScheduleStart = html.indexOf('    const DEFAULT_SCHEDULE = {');
+          const defaultScheduleEnd = html.indexOf('\n    };', defaultScheduleStart);
+          if(defaultScheduleStart<0||defaultScheduleEnd<0)throw new Error('No se pudo extraer DEFAULT_SCHEDULE para probar el primer acceso.');
+          const appDefaultSchedule = vm.runInNewContext(html.slice(defaultScheduleStart,defaultScheduleEnd+7)+'\nDEFAULT_SCHEDULE');
           const resetStart=html.indexOf('    function resetSchedule()');
           const resetEnd=html.indexOf('\n    function updateScheduleCell(',resetStart);
           if(resetStart<0||resetEnd<0)throw new Error('No se encontró resetSchedule para probar la protección de datos locales.');
@@ -379,11 +384,6 @@ jobs:
           vm.runInNewContext(resetSource+'\\nresetSchedule()',validReset.sandbox);
           if(JSON.stringify(JSON.parse(validReset.values.get('eso_schedule_javier_recio')))!==JSON.stringify(appDefaultSchedule)||validReset.writes.length!==1)throw new Error('Restaurar un horario válido no aplicó el horario predeterminado esperado.');
           console.log('Restauración de horario: conserva datos locales dañados y permite restablecer un horario válido.');
-          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload',{isValidSchedule:validateSchedule,isValidIsoDate:validIsoDate,SUBJECTS:scheduleSandbox.SUBJECTS});
-          const defaultScheduleStart = html.indexOf('    const DEFAULT_SCHEDULE = {');
-          const defaultScheduleEnd = html.indexOf('\n    };', defaultScheduleStart);
-          if(defaultScheduleStart<0||defaultScheduleEnd<0)throw new Error('No se pudo extraer DEFAULT_SCHEDULE para probar el primer acceso.');
-          const appDefaultSchedule = vm.runInNewContext(html.slice(defaultScheduleStart,defaultScheduleEnd+7)+'\nDEFAULT_SCHEDULE');
           const validPayload = {schedule:fullTestSchedule,exams:[],archive:[],previews:{}};
           const payloadCases = [
             ['valid empty collections', validPayload, true],
