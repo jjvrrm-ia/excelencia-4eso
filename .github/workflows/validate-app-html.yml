@@ -263,11 +263,11 @@ jobs:
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
           if (!html.includes('<span>${escapeHtml(item.subject)} — ${escapeHtml(item.date)}</span>')) throw new Error('La fecha del archivo remoto no está escapada antes de insertarse en HTML.');
 
-          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, onRead = null, onUpload = null, casConflict = false }) {
+          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, scheduleReviewRaw = 'match', onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
             const reviewedScheduleRaw=JSON.stringify(fullTestSchedule);
             store.set('eso_schedule_javier_recio',reviewedScheduleRaw);
-            store.set('excelencia_schedule_current_review_v1_javier_recio',JSON.stringify({acknowledged:true,raw:reviewedScheduleRaw,acknowledgedAt:'2026-01-01T00:00:00Z'}));
+            if(scheduleReviewRaw!==null)store.set('excelencia_schedule_current_review_v1_javier_recio',JSON.stringify({acknowledged:true,raw:scheduleReviewRaw==='match'?reviewedScheduleRaw:scheduleReviewRaw,acknowledgedAt:'2026-01-01T00:00:00Z'}));
             if (localTimestamp) store.set('eso_sync_updated_at_javier_recio', localTimestamp);
             store.set('eso_sync_change_seq_javier_recio','1');
             if (baselineVersion) store.set('eso_sync_remote_version_javier_recio', baselineVersion);
@@ -323,6 +323,10 @@ jobs:
 
           (async () => {
             const validRemote={payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'};
+            const unreviewedSchedule=await runSyncScenario({remote:validRemote,scheduleReviewRaw:null});
+            const staleScheduleReview=await runSyncScenario({remote:validRemote,scheduleReviewRaw:'different-schedule-raw'});
+            if(unreviewedSchedule.reads||unreviewedSchedule.uploads.length||unreviewedSchedule.downloads.length||!unreviewedSchedule.messages.some(x=>x.includes('revisa y confirma')))throw new Error('Un horario sin revisión permitió consultar Supabase.');
+            if(staleScheduleReview.reads||staleScheduleReview.uploads.length||staleScheduleReview.downloads.length)throw new Error('Una revisión vinculada a otro contenido de horario permitió sincronizar.');
             const remoteOnlyChanged=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-03T00:00:00Z',dirty:false});
             const initialDownload=await runSyncScenario({remote:validRemote,localData:false,localTimestamp:null,baselineVersion:null,dirty:false,ownerId:null});
             if(initialDownload.downloads.length!==1||initialDownload.store.get('eso_sync_owner_id_javier_recio')!=='mock-user'||initialDownload.store.get('eso_sync_remote_version_javier_recio')!=='2026-01-04T00:00:00Z'||initialDownload.store.get('eso_sync_dirty_javier_recio')!=='false')throw new Error('La primera descarga no vinculó la cuenta y versión remota.');
@@ -403,6 +407,34 @@ jobs:
             const reviewMissing=reviewScenario({raw:null,confirmResult:true});
             if(reviewMissing.values.has('excelencia_schedule_repair_review_v1'))throw new Error('Se creó una revisión sin copia histórica.');
             console.log('Revisión explícita de copia histórica: aceptación, cancelación y ausencia de copia comprobadas.');
+
+            const currentReviewStart=html.indexOf('    function reviewCurrentProfileSchedules()');
+            const currentReviewEnd=html.indexOf('    function scheduleCloudSave()',currentReviewStart);
+            if(currentReviewStart<0||currentReviewEnd<0)throw new Error('No se encontró la revisión de horarios actuales.');
+            const currentReviewFunction=html.slice(currentReviewStart,currentReviewEnd);
+            const profileNames=['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'];
+            const profileValues=new Map();
+            const originalProfileSchedules=new Map();
+            profileNames.forEach((profile,index)=>{
+              const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
+              const key='eso_schedule_'+slug;
+              const schedule=Object.fromEntries(['Lunes','Martes','Miércoles','Jueves','Viernes'].map((day,dayIndex)=>[day,Array(7).fill(profile+' · '+dayIndex)]));
+              const raw=JSON.stringify(schedule);
+              profileValues.set(key,raw);
+              originalProfileSchedules.set(key,raw);
+            });
+            const profileReviewMessages=[];
+            const currentReviewSandbox={USERS:profileNames,localStorage:{getItem(key){return profileValues.has(key)?profileValues.get(key):null;},setItem(key,value){profileValues.set(key,String(value));}},confirm(){return true;},cloudMessage(message){profileReviewMessages.push(message);},Date};
+            vm.runInNewContext(currentReviewFunction+'\\nreviewCurrentProfileSchedules()',currentReviewSandbox);
+            for(const profile of profileNames){
+              const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
+              const scheduleKey='eso_schedule_'+slug;
+              const reviewKey='excelencia_schedule_current_review_v1_'+slug;
+              const review=JSON.parse(profileValues.get(reviewKey)||'null');
+              if(profileValues.get(scheduleKey)!==originalProfileSchedules.get(scheduleKey)||review?.acknowledged!==true||review.raw!==originalProfileSchedules.get(scheduleKey))throw new Error('La revisión actual no confirmó de forma independiente y sin modificar el horario de '+profile+'.');
+            }
+            console.log('Revisión de horarios actuales: 3/3 perfiles confirmados de forma independiente, sin modificar sus datos.');
+
 
             const markerSync=html.includes("localStorage.setItem(userKey('eso_sync_dirty'),'true')")&&html.includes("localStorage.setItem(baselineKey,savedVersion)")&&html.includes("remoteUpdatedAt!==baselineVersion");
             if(!markerSync)throw new Error('Faltan las salvaguardas de versión remota y cambios pendientes.');
