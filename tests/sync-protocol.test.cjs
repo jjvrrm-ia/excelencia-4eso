@@ -119,7 +119,7 @@ test("valida payloads remotos completos y conserva compatibilidad con previews a
 
 test("el diagnóstico local es de solo lectura y no consulta la nube", () => {
   const start = html.indexOf("// Diagnóstico estrictamente local");
-  const end = html.indexOf("// Descarga una instantánea remota autorizada por RLS", start);
+  const end = html.indexOf("function summarizeProfilePayload(payload)", start);
   assert.ok(start >= 0 && end > start, "No se encontró el diagnóstico local.");
   const source = html.slice(start, end);
   assert.doesNotMatch(source, /supabaseClient|\.from\s*\(/);
@@ -159,7 +159,7 @@ test("el diagnóstico local es de solo lectura y no consulta la nube", () => {
 
 test("el diagnóstico detecta metadatos de secuencia dañados sin corregirlos", () => {
   const start = html.indexOf("// Diagnóstico estrictamente local");
-  const end = html.indexOf("// Descarga una instantánea remota autorizada por RLS", start);
+  const end = html.indexOf("function summarizeProfilePayload(payload)", start);
   const store = new Map([["eso_sync_change_seq_gema_recio", "7x"]]);
   const sandbox = {
     currentUser: "GEMA RECIO",
@@ -177,7 +177,7 @@ test("el diagnóstico detecta metadatos de secuencia dañados sin corregirlos", 
 
 test("el diagnóstico señala metadatos incompletos cuando existe baseline remoto", () => {
   const start = html.indexOf("// Diagnóstico estrictamente local");
-  const end = html.indexOf("// Descarga una instantánea remota autorizada por RLS", start);
+  const end = html.indexOf("function summarizeProfilePayload(payload)", start);
   const store = new Map([["eso_sync_remote_version_sof_a_recio", "2027-01-01T10:00:00Z"]]);
   const sandbox = {
     currentUser: "SOFÍA RECIO",
