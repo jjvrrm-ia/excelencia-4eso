@@ -83,16 +83,19 @@ test("valida payloads remotos completos y conserva compatibilidad con previews a
   const scheduleEnd = html.indexOf("let currentUser", scheduleStart);
   const dateStart = html.indexOf("function isValidIsoDate(value)");
   const dateEnd = html.indexOf("function isValidIsoTimestamp(value)", dateStart);
+  const timestampStart = dateEnd;
+  const timestampEnd = html.indexOf("function isValidBackupData(data)", timestampStart);
   const payloadStart = html.indexOf("function isValidProfilePayload(payload)");
   const payloadEnd = html.indexOf("async function syncNow()", payloadStart);
   assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart);
   assert.ok(dateStart >= 0 && dateEnd > dateStart);
+  assert.ok(timestampStart >= 0 && timestampEnd > timestampStart);
   assert.ok(payloadStart >= 0 && payloadEnd > payloadStart);
   const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
   const HOURS = Array(7);
   const SUBJECTS = ["Matemáticas B", "Física y Química", "Biología y Geología (EN)", "Lengua y Literatura", "Inglés B2+", "INGLÉS B2 – EOI COMUNIDAD DE MADRID", "Geografía e Historia (EN)", "Educación Física", "Debate", "ERASMUS PARIS", "CONTROL", "Plástica", "Atención Educativa", "— Libre —"].map(id => ({ id }));
   const sandbox = { DAYS, HOURS, SUBJECTS, Date, Number, Set, Object, Array };
-  vm.runInNewContext(html.slice(scheduleStart, scheduleEnd) + html.slice(dateStart, dateEnd) + html.slice(payloadStart, payloadEnd) + "\nthis.validate=isValidProfilePayload;", sandbox);
+  vm.runInNewContext(html.slice(scheduleStart, scheduleEnd) + html.slice(dateStart, dateEnd) + html.slice(timestampStart, timestampEnd) + html.slice(payloadStart, payloadEnd) + "\nthis.validate=isValidProfilePayload;", sandbox);
   const valid = {
     schedule: Object.fromEntries(DAYS.map(day => [day, Array(7).fill("Matemáticas B")])),
     exams: [{ id: 1798800000000, subject: "Matemáticas B", topic: "Logaritmos", date: "2027-02-15" }],
