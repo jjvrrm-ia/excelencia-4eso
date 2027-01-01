@@ -340,9 +340,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Clave pública anon / publishable</label><input id="supabaseAnonKey" type="password" placeholder="Clave pública de Supabase" autocomplete="off" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Correo para iniciar sesión</label><input id="cloudEmail" type="email" placeholder="Tu correo electrónico" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label><div id="cloudStatus">Sin configurar</div></div></div>
-<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
+<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="diagnoseProfileSync()" class="border border-sky-300 bg-sky-50 text-sky-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Diagnosticar perfil local</button><button onclick="downloadDataBackup()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Descargar copia de seguridad</button><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
 <p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p>
-<div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Activación:</strong> crea el proyecto Supabase, ejecuta <code>supabase/schema.sql</code> y despliega la función <code>ai-study</code>. Sigue la guía del README. La clave Gemini debe guardarse como secreto del servidor.</div>
+<div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Protección:</strong> este proyecto ya tiene una configuración Supabase existente. No ejecutes <code>supabase/schema.sql</code>, no cambies RLS ni secretos y no despliegues funciones sobre producción como solución a un problema de sincronización. Las migraciones y pruebas remotas requieren revisión y autorización específicas.</div>
 <p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
 </div></section>
 </main>
@@ -1518,6 +1518,54 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           return true;
         }
     
+
+    // Diagnóstico estrictamente local: no consulta Supabase ni cambia datos o metadatos.
+    function diagnoseProfileSync(){
+      const profileName=currentUser;
+      const keys=['eso_schedule','eso_exams','eso_archive','eso_learning_previews','eso_sync_updated_at','eso_sync_remote_version','eso_sync_dirty','eso_sync_change_seq','eso_sync_owner_id'];
+      const data={};
+      let present=0;
+      for(const base of keys){
+        const key=userKey(base);
+        const raw=localStorage.getItem(key);
+        if(raw!==null){data[key]=raw;present++;}
+      }
+      const hasLocalData=['eso_schedule','eso_exams','eso_archive','eso_learning_previews'].some(base=>localStorage.getItem(userKey(base))!==null);
+      const baseline=localStorage.getItem(userKey('eso_sync_remote_version'));
+      const dirty=localStorage.getItem(userKey('eso_sync_dirty'));
+      const seq=localStorage.getItem(userKey('eso_sync_change_seq'));
+      const owner=localStorage.getItem(userKey('eso_sync_owner_id'));
+      const repairRaw=localStorage.getItem('excelencia_schedule_repair_backup_v1');
+      let repairReviewed=false;
+      if(repairRaw!==null&&repairRaw!==''){
+        try{const review=JSON.parse(localStorage.getItem('excelencia_schedule_repair_review_v1')||'null');repairReviewed=review?.acknowledged===true&&review.raw===repairRaw;}catch(_){repairReviewed=false;}
+      }
+      const valid=isValidBackupData(data);
+      return {
+        profileName,hasLocalData,valid,baselinePresent:!!baseline,dirtyState:dirty===null?'sin marca':dirty==='true'?'pendiente':dirty==='false'?'limpio':'dañada',
+        sequenceValid:seq===null||(/^\\d+$/.test(seq)&&Number.isSafeInteger(Number(seq))),
+        ownerLinked:!!owner,repairState:repairRaw===null||repairRaw===''?'sin copia histórica':repairReviewed?'copia revisada':'revisión pendiente',keysPresent:present
+      };
+    }
+
+    function showProfileSyncDiagnostic(){
+      const result=diagnoseProfileSync();
+      const status=result.valid?'válidos':'requieren revisión';
+      const baseline=result.baselinePresent?'sí':'no';
+      const lines=[
+        'Diagnóstico local de '+result.profileName,
+        'Datos locales: '+(result.hasLocalData?'presentes':'no detectados'),
+        'Estructura de los datos: '+status,
+        'Referencia remota conocida: '+baseline,
+        'Cambios locales: '+result.dirtyState,
+        'Secuencia local: '+(result.sequenceValid?'válida':'dañada'),
+        'Vínculo de cuenta: '+(result.ownerLinked?'existe':'no existe'),
+        'Copia histórica: '+result.repairState,
+        'Claves locales examinadas: '+result.keysPresent,
+        'No se ha consultado ni modificado Supabase.'
+      ];
+      cloudMessage(lines.join(' · '));
+    }
 
     async function syncNow(){
       if(syncInProgress){cloudMessage('Ya hay una sincronización en curso. Espera a que termine antes de iniciar otra.');return;}
