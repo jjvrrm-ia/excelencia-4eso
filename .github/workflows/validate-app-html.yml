@@ -77,7 +77,7 @@ jobs:
           const makeExamSandbox=(subject,topic,date)=>{
             const values={examSubject:{value:subject},examTopic:{value:topic},examDate:{value:date}};
             const writes=new Map(),alerts=[];
-            const sandbox={exams:[],SUBJECTS:scheduleSandbox.SUBJECTS,isValidIsoDate:validIsoDate,document:{getElementById(id){return values[id]||{};}},alert(message){alerts.push(message);},localStorage:{setItem(key,value){writes.set(key,String(value));}},userKey(base){return base+'_javier_recio';},markProfileChanged(){writes.set('dirty','true');},renderExams(){}};
+            const sandbox={exams:[],SUBJECTS:[{id:'Matemáticas B'}],isValidIsoDate:validIsoDate,document:{getElementById(id){return values[id]||{};}},alert(message){alerts.push(message);},localStorage:{setItem(key,value){writes.set(key,String(value));}},userKey(base){return base+'_javier_recio';},markProfileChanged(){writes.set('dirty','true');},renderExams(){}};
             return {sandbox,writes,alerts};
           };
           const validExam=makeExamSandbox('Matemáticas B','Ecuaciones','2027-02-28');
