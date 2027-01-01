@@ -204,3 +204,49 @@ test('a matching remote schedule can be downloaded only after exact local review
   assert.deepEqual(harness.counts(), { remoteReads: 1, remoteWrites: 0 });
   assert.ok(harness.downloaded(), 'newer matching remote payload should be downloaded');
 });
+
+
+test('schedule review confirms each profile independently without changing any schedule', () => {
+  const profiles = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
+  const values = new Map();
+  const originalSchedules = new Map();
+  profiles.forEach((profile, index) => {
+    const slug = profile.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    const key = 'eso_schedule_' + slug;
+    const schedule = Object.fromEntries(
+      ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'].map((day, dayIndex) =>
+        [day, Array(7).fill('Perfil ' + (index + 1) + ' · Día ' + (dayIndex + 1))])
+    );
+    const raw = JSON.stringify(schedule);
+    values.set(key, raw);
+    originalSchedules.set(key, raw);
+  });
+  const localStorage = {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, String(value))
+  };
+  const context = vm.createContext({
+    USERS: profiles,
+    localStorage,
+    confirm: () => true,
+    cloudMessage: () => {},
+    Date,
+    JSON
+  });
+  const start = html.indexOf('function reviewLegacyScheduleRepairBackup()');
+  const end = html.indexOf('function scheduleCloudSave()', start);
+  assert.ok(start >= 0 && end > start);
+  vm.runInContext(html.slice(start, end), context);
+  context.reviewLegacyScheduleRepairBackup();
+
+  for (const profile of profiles) {
+    const slug = profile.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    const scheduleKey = 'eso_schedule_' + slug;
+    const reviewKey = 'excelencia_schedule_current_review_v1_' + slug;
+    assert.equal(values.get(scheduleKey), originalSchedules.get(scheduleKey),
+      profile + ' schedule must remain byte-for-byte unchanged');
+    const review = JSON.parse(values.get(reviewKey));
+    assert.equal(review.acknowledged, true);
+    assert.equal(review.raw, originalSchedules.get(scheduleKey));
+  }
+});
