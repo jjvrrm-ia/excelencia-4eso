@@ -1,0 +1,31 @@
+name: Validate shared academic library
+
+on:
+  pull_request:
+    paths:
+      - "Excelencia_4ESO.html"
+      - "supabase/migrations/**"
+      - "tests/shared-library-safety.test.cjs"
+      - "docs/SHARED-ACADEMIC-LIBRARY.md"
+      - ".github/workflows/validate-shared-library.yml"
+  push:
+    paths:
+      - "Excelencia_4ESO.html"
+      - "supabase/migrations/**"
+      - "tests/shared-library-safety.test.cjs"
+      - "docs/SHARED-ACADEMIC-LIBRARY.md"
+      - ".github/workflows/validate-shared-library.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  library-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate library security contract and JavaScript syntax
+        run: node --test tests/shared-library-safety.test.cjs
