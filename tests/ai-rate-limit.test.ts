@@ -25,7 +25,11 @@ Deno.test("usa el UUID autenticado como identificador y separa operaciones",asyn
   const f=setup();
   const result=await checkAiRateLimit({userId:"auth-user-123",action:"analyze",env:f.env,Redis:f.Redis as any,Ratelimit:f.Ratelimit});
   assertEquals(result,{allowed:true,reset:123456,remaining:2});
-  assertEquals(f.calls.find(x=>x.kind==="limit").identifier,"auth-user-123");
+  const expectedDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("auth-user-123"));
+  const expectedIdentifier=Array.from(new Uint8Array(expectedDigest)).map(x=>x.toString(16).padStart(2,"0")).join("");
+  assertEquals(f.calls.find(x=>x.kind==="limit").identifier,expectedIdentifier);
+  assertEquals(f.calls.find(x=>x.kind==="limit").identifier==="auth-user-123",false);
+  assertEquals(f.calls.find(x=>x.kind==="redis").options.enableTelemetry,false);
   assertEquals(f.calls.find(x=>x.kind==="window").max,3);
   assertEquals(f.calls.find(x=>x.kind==="limiter").options.prefix,"excelencia:ai:analyze:v1");
 });
