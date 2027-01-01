@@ -425,7 +425,7 @@ jobs:
             });
             const profileReviewMessages=[];
             const currentReviewSandbox={USERS:profileNames,localStorage:{getItem(key){return profileValues.has(key)?profileValues.get(key):null;},setItem(key,value){profileValues.set(key,String(value));}},confirm(){return true;},cloudMessage(message){profileReviewMessages.push(message);},Date};
-            vm.runInNewContext(currentReviewFunction+'\\nreviewCurrentProfileSchedules()',currentReviewSandbox);
+            vm.runInNewContext(currentReviewFunction+'\nreviewCurrentProfileSchedules()',currentReviewSandbox);
             for(const profile of profileNames){
               const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
               const scheduleKey='eso_schedule_'+slug;
