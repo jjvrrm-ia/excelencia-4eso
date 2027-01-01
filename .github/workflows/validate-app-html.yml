@@ -568,6 +568,7 @@ jobs:
               DAYS: ['Lunes','Martes','Miércoles','Jueves','Viernes'],
               DEFAULT_SCHEDULE: appDefaultSchedule,
               isValidSchedule: validateSchedule,
+              isValidIsoTimestamp: validIsoTimestamp,
               SUBJECTS: scheduleSandbox.SUBJECTS,
               localStorage: {
                 getItem(key) { return store.has(key) ? store.get(key) : null; },
@@ -604,6 +605,8 @@ jobs:
             if(legacyConflict.downloads.length||legacyConflict.uploads.length||!legacyConflict.messages.some(x=>x.includes('falta una referencia')))throw new Error('Los datos locales sin versión base no se protegieron.');
             const invalidRemoteTime=await runSyncScenario({remote:{payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'invalid'},localData:false});
             if(invalidRemoteTime.downloads.length||invalidRemoteTime.uploads.length)throw new Error('Una versión remota inválida no pausó.');
+            const invalidLocalTimestamp=await runSyncScenario({remote:validRemote,localTimestamp:'2027-02-30T10:00:00.000Z'});
+            if(invalidLocalTimestamp.reads||invalidLocalTimestamp.uploads.length||invalidLocalTimestamp.downloads.length||!invalidLocalTimestamp.messages.some(x=>x.includes('metadatos locales')))throw new Error('Un timestamp local imposible permitió consultar o modificar Supabase.');
             const localDirty=await runSyncScenario({remote:{payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},baselineVersion:'2026-01-02T00:00:00Z',dirty:true,localTimestamp:'2025-12-01T00:00:00Z'});
             const clockAhead=await runSyncScenario({remote:{payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},baselineVersion:'2026-01-02T00:00:00Z',dirty:true,localTimestamp:'2035-12-01T00:00:00Z'});
             if(clockAhead.uploads.length!==1||clockAhead.downloads.length)throw new Error('Un reloj local adelantado alteró la decisión de sincronización.');
