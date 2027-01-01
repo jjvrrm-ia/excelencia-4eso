@@ -21,7 +21,7 @@ function setup(overrides:Record<string,string>={}) {
   return {env,calls,Redis:FakeRedis,Ratelimit:FakeRatelimit};
 }
 
-Deno.test("usa el UUID autenticado como identificador y separa operaciones",async()=>{
+Deno.test("deriva un identificador pseudónimo del UUID autenticado y separa operaciones",async()=>{
   const f=setup();
   const result=await checkAiRateLimit({userId:"auth-user-123",action:"analyze",env:f.env,Redis:f.Redis as any,Ratelimit:f.Ratelimit});
   assertEquals(result,{allowed:true,reset:123456,remaining:2});
