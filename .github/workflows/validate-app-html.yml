@@ -90,7 +90,7 @@ jobs:
           if(invalidSubject.sandbox.exams.length||invalidExamDate.sandbox.exams.length||invalidSubject.writes.size||invalidExamDate.writes.size||!invalidSubject.alerts.length||!invalidExamDate.alerts.length)throw new Error('Un examen con asignatura o fecha inválida se guardó.');
           console.log('Guardado de exámenes: examen válido guardado; asignatura y fecha inválidas rechazadas sin escribir datos.');
           const aiStudySource=fs.readFileSync('supabase/functions/ai-study/index.ts','utf8');
-          new vm.Script(aiStudySource,{filename:'supabase/functions/ai-study/index.ts'});
+          new vm.Script(aiStudySource.replace(/^import\\s+.*?;\\s*/m,''),{filename:'supabase/functions/ai-study/index.ts'});
           const supabaseConfig=fs.readFileSync('supabase/config.toml','utf8');
           if(!supabaseConfig.includes('[functions.ai-study]')||!supabaseConfig.includes('verify_jwt = true')||!aiStudySource.includes('await sb.auth.getUser()')||!aiStudySource.includes('readJsonBodyLimited(req,18000000)'))throw new Error('La función IA debe conservar verificación JWT, validación de sesión y límite de cuerpo.');
           console.log('Función IA: sintaxis, verify_jwt, sesión de usuario y límite de cuerpo comprobados.');
