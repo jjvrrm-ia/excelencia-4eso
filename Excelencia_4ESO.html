@@ -278,7 +278,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
             <p class="text-sm text-slate-500">Haz clic en cualquier casilla para cambiar la asignatura. Lunes y martes incluyen 7ª hora.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="alignProfileSchedules()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[#0f2942]">Alinear horarios de los 3 perfiles</button>
+            <span class="text-xs font-semibold text-emerald-800 px-2 py-2">Cada perfil conserva su horario independiente.</span>
             <button onclick="resetSchedule()" class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-[#0f2942]">Restaurar horario ejemplo</button>
           </div>
         </div>
@@ -340,8 +340,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Clave pública anon / publishable</label><input id="supabaseAnonKey" type="password" placeholder="Clave pública de Supabase" autocomplete="off" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Correo para iniciar sesión</label><input id="cloudEmail" type="email" placeholder="Tu correo electrónico" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label><div id="cloudStatus">Sin configurar</div></div></div>
-<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
-<p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p>
+<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar horarios antes de sincronizar</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
+<p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p><p class="text-xs text-amber-800 mt-2">Si existe una copia antigua de reparación, la sincronización se pausará hasta revisar su contenido. La copia se conservará intacta y nunca se restaurará automáticamente.</p>
 <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Activación:</strong> crea el proyecto Supabase, ejecuta <code>supabase/schema.sql</code> y despliega la función <code>ai-study</code>. Sigue la guía del README. La clave Gemini debe guardarse como secreto del servidor.</div>
 <p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
 </div></section>
@@ -494,37 +494,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       return `${base}_${slug}`;
     }
 
-    function repairProfilesFromGemaSchedule() {
-      const slug = name => name.toLowerCase().replace(/[^a-z0-9]/g, '_');
-      const gemaKey = 'eso_schedule_' + slug('GEMA RECIO');
-      let source = null;
-      try { source = JSON.parse(localStorage.getItem(gemaKey) || 'null'); } catch (_) {}
-      const valid = source && DAYS.every(day => Array.isArray(source[day]) && source[day].length >= 6) &&
-        DAYS.some(day => source[day].some(value => value && value !== '— Libre —'));
-      if (!valid) return false;
-      const backupKey = 'excelencia_schedule_repair_backup_v1';
-      if (!localStorage.getItem(backupKey)) {
-        const previous = {};
-        USERS.forEach(name => {
-          const key = 'eso_schedule_' + slug(name);
-          previous[key] = localStorage.getItem(key);
-        });
-        localStorage.setItem(backupKey, JSON.stringify({ createdAt: new Date().toISOString(), schedules: previous }));
-      }
-      USERS.forEach(name => {
-        const next = JSON.parse(JSON.stringify(source));
-        while (next.Jueves.length < 7) next.Jueves.push('— Libre —');
-        while (next.Viernes.length < 7) next.Viernes.push('— Libre —');
-        next.Jueves = next.Jueves.slice(0,7);
-        next.Viernes = next.Viernes.slice(0,7);
-        next.Jueves[6] = name === 'SOFÍA RECIO' ? '— Libre —' : 'ERASMUS PARIS';
-        if (name === 'JAVIER RECIO') next.Viernes[6] = 'CONTROL';
-        localStorage.setItem('eso_schedule_' + slug(name), JSON.stringify(next));
-        localStorage.setItem('eso_sync_updated_at_' + slug(name), new Date().toISOString());
-      });
-      return true;
-    }
-
     function loadUserData() {
       schedule = JSON.parse(localStorage.getItem(userKey('eso_schedule'))) || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
       exams = JSON.parse(localStorage.getItem(userKey('eso_exams'))) || [];
@@ -560,7 +529,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       document.getElementById('modalCurrentVersion').textContent = APP_VERSION;
       document.getElementById('footerVersion').textContent = APP_VERSION;
       updateUserLabels();
-      const schedulesRepaired = repairProfilesFromGemaSchedule();
       loadUserData();
       updateApiKeyButton();
       populateSubjectDropdowns();
@@ -569,12 +537,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       renderSchedule();
       renderExams();
       renderArchive();
-      if (schedulesRepaired) {
-        const notice = document.createElement('div');
-        notice.className = 'mx-auto max-w-6xl px-4 pb-3 text-xs text-emerald-800';
-        notice.textContent = 'Horarios de Gema, Sofía y Javier ajustados a partir del horario guardado de Gema. Se ha conservado una copia local previa; sincroniza los tres perfiles para compartir el cambio.';
-        document.querySelector('main').prepend(notice);
-      }
     });
 
     function switchTab(tabId) {
@@ -796,7 +758,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const data = {};
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && (/^eso_(schedule|exams|archive|learning_previews|sync_updated_at)_/.test(key) || key === 'eso_active_user')) data[key] = localStorage.getItem(key);
+        if (key && (/^eso_(schedule|exams|archive|learning_previews|sync_updated_at)_/.test(key) || key === 'eso_active_user' || key === 'excelencia_schedule_repair_backup_v1' || key === 'excelencia_schedule_repair_review_v1' || key.startsWith('excelencia_schedule_current_review_v1_'))) data[key] = localStorage.getItem(key);
       }
       return { app: 'EXCELENCIA 4.º ESO', format: 'excelencia-backup-v1', createdAt: new Date().toISOString(), data };
     }
@@ -822,7 +784,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         if (backup.format !== 'excelencia-backup-v1' || !backup.data || typeof backup.data !== 'object') throw new Error('El archivo no es una copia válida de EXCELENCIA.');
         if (!confirm('Los datos actuales incluidos en la copia serán sustituidos. ¿Has descargado antes una copia del estado actual?')) return;
         Object.entries(backup.data).forEach(([key, value]) => {
-          if ((/^eso_(schedule|exams|archive|learning_previews|sync_updated_at)_/.test(key) || key === 'eso_active_user') && typeof value === 'string') localStorage.setItem(key, value);
+          if ((/^eso_(schedule|exams|archive|learning_previews|sync_updated_at)_/.test(key) || key === 'eso_active_user' || key.startsWith('excelencia_schedule_current_review_v1_') || key === 'excelencia_schedule_repair_backup_v1' || key === 'excelencia_schedule_repair_review_v1') && typeof value === 'string') localStorage.setItem(key, value);
         });
         currentUser = localStorage.getItem('eso_active_user') || currentUser;
         if (!USERS.includes(currentUser)) currentUser = USERS[0];
@@ -1208,44 +1170,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       renderTodaySubjects();
     }
 
-    function profileStorageKey(base, profile) {
-      const slug = profile.toLowerCase().replace(/[^a-z0-9]/g, '_');
-      return base + '_' + slug;
-    }
-
-    function alignProfileSchedules() {
-      if (!confirm('Se descargará primero una copia de seguridad. Se tomará el horario guardado de Gema como modelo y se aplicarán las excepciones de Sofía y Javier. ¿Continuar?')) return;
-      const backup = collectDataBackup();
-      try {
-        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'EXCELENCIA_antes_de_alinear_horarios_' + new Date().toISOString().slice(0,10) + '.json';
-        document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
-      } catch (error) { alert('No se pudo descargar la copia. No se han modificado los horarios.'); return; }
-
-      const gemaKey = profileStorageKey('eso_schedule', 'GEMA RECIO');
-      let base;
-      try { base = JSON.parse(localStorage.getItem(gemaKey) || 'null'); } catch (_) { base = null; }
-      if (!base || !DAYS.some(day => Array.isArray(base[day]) && base[day].some(v => v && v !== '— Libre —'))) base = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
-      else base = JSON.parse(JSON.stringify(base));
-      DAYS.forEach(day => {
-        if (!Array.isArray(base[day])) base[day] = Array(7).fill('— Libre —');
-        while (base[day].length < 7) base[day].push('— Libre —');
-        base[day] = base[day].slice(0, 7);
-      });
-      base.Jueves[6] = 'ERASMUS PARIS';
-      ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'].forEach(profile => {
-        const next = JSON.parse(JSON.stringify(base));
-        if (profile === 'SOFÍA RECIO') next.Jueves[6] = '— Libre —';
-        if (profile === 'JAVIER RECIO') next.Viernes[6] = 'CONTROL';
-        localStorage.setItem(profileStorageKey('eso_schedule', profile), JSON.stringify(next));
-      });
-      loadUserData(); renderSchedule(); renderTodaySubjects();
-      alert('Horarios alineados en este dispositivo. La copia de seguridad se ha descargado. Sincroniza Gema, Sofía y Javier desde Nube e IA para enviar los cambios a los demás dispositivos.');
-    }
-
     function resetSchedule() {
       schedule = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
       localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
@@ -1430,7 +1354,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       catch(err){body.textContent='No se pudo completar la consulta: '+(err.message||'comprueba la configuración.');}finally{btn.disabled=false;}
     }
 
-    let supabaseClient=null,cloudUser=null,cloudTimer=null;
+    let supabaseClient=null,cloudUser=null,cloudTimer=null,syncInProgress=false,syncQueued=false;
     const CLOUD_CONFIG_KEY='excelencia_supabase_config';
     function cloudMessage(message){const el=document.getElementById('cloudMessage');if(el)el.textContent=message;}
     function cloudStatus(message){const el=document.getElementById('cloudStatus');if(el)el.textContent=message;}
@@ -1451,21 +1375,63 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function cloudSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();cloudUser=null;cloudStatus('Sesión cerrada');cloudMessage(error?'No se pudo cerrar la sesión: '+error.message:'Has cerrado la sesión de la nube.');}
     function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||'{}'),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),previews:JSON.parse(localStorage.getItem(userKey('eso_learning_previews'))||'{}'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
     function hasLocalProfileData(){return ['eso_schedule','eso_exams','eso_archive','eso_learning_previews'].some(key=>localStorage.getItem(userKey(key))!==null);}
-    function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();if(currentUser==='GEMA RECIO'&&repairProfilesFromGemaSchedule()){loadUserData();renderTodaySubjects();renderSchedule();}}
+    function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
     function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());if(cloudUser&&supabaseClient){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncNow,1200);}}
     async function syncNow(){
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
-      cloudMessage('Sincronizando '+currentUser+'…');
+      const scheduleRaw=localStorage.getItem(userKey('eso_schedule'));
+      const scheduleReviewKey='excelencia_schedule_current_review_v1_'+currentUser.toLowerCase().replace(/[^a-z0-9]/g,'_');
+      let scheduleReviewed=false;
+      try{const review=JSON.parse(localStorage.getItem(scheduleReviewKey)||'null');scheduleReviewed=!!scheduleRaw&&review?.acknowledged===true&&review.raw===scheduleRaw;}catch(_){scheduleReviewed=false;}
+      if(!scheduleReviewed){cloudMessage('Sincronización pausada: revisa y confirma primero el horario local de '+currentUser+'. No se ha consultado ni modificado Supabase.');return;}
+      if(syncInProgress){syncQueued=true;return;}
+      const syncingProfile=currentUser;
+      const syncingUserId=cloudUser.id;
+      const localStorageKeys=['eso_schedule','eso_exams','eso_archive','eso_learning_previews','eso_sync_updated_at'];
+      const localStorageSnapshot=localStorageKeys.map(key=>localStorage.getItem(userKey(key)));
+      syncInProgress=true;
+      cloudMessage('Sincronizando '+syncingProfile+'…');
       try{
         const local=profilePayload(),hasLocal=hasLocalProfileData(),hasLocalTimestamp=!!localStorage.getItem(userKey('eso_sync_updated_at'));
-        const {data:remote,error}=await supabaseClient.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',currentUser).maybeSingle();if(error)throw error;
+        const {data:remote,error}=await supabaseClient.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',syncingProfile).maybeSingle();if(error)throw error;
+        if(currentUser!==syncingProfile||cloudUser?.id!==syncingUserId){cloudMessage('Sincronización pausada: el perfil o la sesión han cambiado mientras se consultaba la nube. No se ha descargado ni sobrescrito ningún dato.');return;}
+        const currentLocalStorageSnapshot=localStorageKeys.map(key=>localStorage.getItem(userKey(key)));
+        if(currentLocalStorageSnapshot.some((value,index)=>value!==localStorageSnapshot[index])){cloudMessage('Sincronización pausada: los datos locales de '+syncingProfile+' han cambiado mientras se consultaba la nube. No se ha descargado ni sobrescrito ningún dato. Vuelve a sincronizar.');return;}
+        if(remote&&DAYS.some(day=>JSON.stringify(remote.payload?.schedule?.[day]??null)!==JSON.stringify(local.schedule?.[day]??null))){cloudMessage('Sincronización pausada: el horario de '+syncingProfile+' en la nube es distinto del horario local confirmado. No se ha descargado ni sobrescrito ningún dato. Hay que resolver el conflicto de horarios antes de continuar.');return;}
         const remoteTime=remote?Date.parse(remote.updated_at||0):0,localTime=Date.parse(local.updatedAt||0);
         if(remote&&remoteTime>localTime&&(!hasLocal||hasLocalTimestamp)){writeProfilePayload({...remote.payload,updatedAt:remote.updated_at});cloudMessage('Se ha descargado la versión más reciente de '+currentUser+'.');}
-        else{const updatedAt=new Date().toISOString(),payload={...local,updatedAt};const {error:saveError}=await supabaseClient.from('excelencia_profiles').upsert({user_id:cloudUser.id,profile_name:currentUser,payload,updated_at:updatedAt},{onConflict:'user_id,profile_name'});if(saveError)throw saveError;localStorage.setItem(userKey('eso_sync_updated_at'),updatedAt);cloudMessage('Perfil '+currentUser+' sincronizado correctamente.');}
+        else{const updatedAt=new Date().toISOString(),payload={...local,updatedAt};const {error:saveError}=await supabaseClient.from('excelencia_profiles').upsert({user_id:syncingUserId,profile_name:syncingProfile,payload,updated_at:updatedAt},{onConflict:'user_id,profile_name'});if(saveError)throw saveError;const afterUploadSnapshot=localStorageKeys.map(key=>localStorage.getItem(userKey(key)));if(currentUser!==syncingProfile||cloudUser?.id!==syncingUserId||afterUploadSnapshot.some((value,index)=>value!==localStorageSnapshot[index])){cloudMessage('La nube recibió una instantánea anterior, pero los cambios locales posteriores se han conservado. Se necesita una nueva sincronización.');return;}localStorage.setItem(userKey('eso_sync_updated_at'),updatedAt);cloudMessage('Perfil '+syncingProfile+' sincronizado correctamente.');}
         cloudStatus('Conectada · '+cloudUser.email);
       }catch(e){cloudMessage('Error de sincronización: '+(e.message||String(e))+' · Comprueba schema.sql y la configuración de Supabase.');}
+      finally{syncInProgress=false;if(syncQueued){syncQueued=false;setTimeout(syncNow,0);}}
     }
-    function scheduleCloudSave(){markProfileChanged();}
+    function reviewLegacyScheduleRepairBackup(){
+      const dayNames=['Lunes','Martes','Miércoles','Jueves','Viernes'];
+      const legacyRaw=localStorage.getItem('excelencia_schedule_repair_backup_v1');
+      const legacyBackup=(()=>{try{return JSON.parse(legacyRaw||'null');}catch(_){return null;}})();
+      const results=[];
+      USERS.forEach(profile=>{
+        const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
+        const key='eso_schedule_'+slug;
+        const currentRaw=localStorage.getItem(key);
+        if(!currentRaw){results.push(profile+': no hay un horario guardado en este dispositivo; no se puede autorizar la sincronización.');return;}
+        let current=null,old=null;
+        try{current=JSON.parse(currentRaw);}catch(_){}
+        try{old=JSON.parse(legacyBackup?.schedules?.[key]||'null');}catch(_){}
+        const validDays=current&&dayNames.every(day=>Array.isArray(current[day])&&current[day].length===7&&current[day].every(value=>typeof value==='string'));
+        if(!validDays){results.push(profile+': el horario guardado no tiene una estructura válida; no se autoriza la sincronización.');return;}
+        const format=schedule=>schedule?dayNames.map(day=>day+': '+(Array.isArray(schedule[day])?schedule[day].join(' · '):'sin datos')).join('\n'):'sin horario histórico guardado';
+        const detail='PERFIL: '+profile+'\n\nHORARIO ACTUAL (se conservará):\n'+format(current)+'\n\nHORARIO HISTÓRICO (solo referencia; nunca se restaura):\n'+format(old);
+        const accepted=confirm(detail+'\n\n¿Confirmas que el HORARIO ACTUAL de '+profile+' es el correcto y debe preservarse? Esta confirmación solo habilita la revisión de sincronización para este horario exacto. No modifica ni restaura datos.');
+        if(accepted){
+          localStorage.setItem('excelencia_schedule_current_review_v1_'+slug,JSON.stringify({acknowledged:true,raw:currentRaw,acknowledgedAt:new Date().toISOString()}));
+          results.push(profile+': horario actual confirmado.');
+        }else results.push(profile+': pendiente de revisión.');
+      });
+      cloudMessage(results.join(' '));
+    }
+
+        function scheduleCloudSave(){markProfileChanged();}
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', async () => {
