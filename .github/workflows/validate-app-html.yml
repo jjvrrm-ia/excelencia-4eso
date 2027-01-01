@@ -365,7 +365,7 @@ jobs:
           if(defaultScheduleStart<0||defaultScheduleEnd<0)throw new Error('No se pudo extraer DEFAULT_SCHEDULE para probar el primer acceso.');
           const appDefaultSchedule = vm.runInNewContext(html.slice(defaultScheduleStart,defaultScheduleEnd+7)+'\nDEFAULT_SCHEDULE');
           const resetStart=html.indexOf('    function resetSchedule()');
-          const resetEnd=html.indexOf('\n    function updateScheduleCell(',resetStart);
+          const resetEnd=html.indexOf('\n    // ======= EXÁMENES =======',resetStart);
           if(resetStart<0||resetEnd<0)throw new Error('No se encontró resetSchedule para probar la protección de datos locales.');
           const resetSource=html.slice(resetStart,resetEnd);
           const makeResetSandbox=raw=>{
