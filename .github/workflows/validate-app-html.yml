@@ -89,6 +89,19 @@ jobs:
           vm.runInNewContext(addExamSource+'\naddExam()',invalidExamDate.sandbox);
           if(invalidSubject.sandbox.exams.length||invalidExamDate.sandbox.exams.length||invalidSubject.writes.size||invalidExamDate.writes.size||!invalidSubject.alerts.length||!invalidExamDate.alerts.length)throw new Error('Un examen con asignatura o fecha inválida se guardó.');
           console.log('Guardado de exámenes: examen válido guardado; asignatura y fecha inválidas rechazadas sin escribir datos.');
+          const aiStudySource=fs.readFileSync('supabase/functions/ai-study/index.ts','utf8');
+          const bodyReaderStart=aiStudySource.indexOf('async function readJsonBodyLimited(');
+          const bodyReaderEnd=aiStudySource.indexOf('\\nfunction delay(',bodyReaderStart);
+          if(bodyReaderStart<0||bodyReaderEnd<0)throw new Error('No se encontró el límite de tamaño del cuerpo de la función IA.');
+          const readJsonBodyLimited=vm.runInNewContext(aiStudySource.slice(bodyReaderStart,bodyReaderEnd)+'\\nreadJsonBodyLimited',{TextDecoder,Uint8Array,JSON,Number});
+          const makeBodyRequest=(chunks,contentLength='')=>({headers:{get(name){return name==='content-length'?contentLength:null;}},body:new ReadableStream({start(controller){for(const chunk of chunks)controller.enqueue(new TextEncoder().encode(chunk));controller.close();}})});
+          const validBody=await readJsonBodyLimited(makeBodyRequest(['{"ok":','true}']),100);
+          const oversizedBody=await readJsonBodyLimited(makeBodyRequest(['{"long":"abcdef"}']),10);
+          const oversizedHeader=await readJsonBodyLimited(makeBodyRequest(['{}'],'1000'),10);
+          const malformedBody=await readJsonBodyLimited(makeBodyRequest(['{bad json}']),100);
+          if(validBody.error||validBody.body?.ok!==true||oversizedBody.status!==413||oversizedHeader.status!==413||malformedBody.status!==400)throw new Error('El límite de tamaño o el análisis JSON de la función IA no rechazó las peticiones inválidas.');
+          console.log('Función IA: JSON fragmentado válido aceptado; cuerpo excesivo (con y sin Content-Length) rechazado; JSON mal formado rechazado.');
+
 
 
 
