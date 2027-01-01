@@ -316,9 +316,9 @@ jobs:
           const learningPanel={classList:{remove(){}},innerHTML:''};
           let storedPreview='null';
           const learningSandbox={currentUser:'JAVIER RECIO',localStorage:{getItem(){return storedPreview;}},document:{getElementById(id){return id==='learningFolderContent'?learningPanel:{value:'Matemáticas B'};}},escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}};
-          vm.runInNewContext(learningFolderSource+'\\nopenLearningFolder("essential")',learningSandbox);
+          vm.runInNewContext(learningFolderSource+'\nopenLearningFolder("essential")',learningSandbox);
           storedPreview=JSON.stringify({'Matemáticas B|semana':{forecast:'Previsión',essential:'mal formado',plus:null}});
-          vm.runInNewContext(learningFolderSource+'\\nopenLearningFolder("plus")',learningSandbox);
+          vm.runInNewContext(learningFolderSource+'\nopenLearningFolder("plus")',learningSandbox);
           if(!learningPanel.innerHTML.includes('Genera la previsión')||learningPanel.innerHTML.includes('undefined'))throw new Error('Una previsión local nula o incompleta rompió la vista de aprendizaje.');
           console.log('Vista de aprendizaje tolerante: previsiones nulas/incompletas no provocan errores.');
 
