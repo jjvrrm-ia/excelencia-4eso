@@ -18,7 +18,7 @@ La función mantiene autenticación JWT y validación de usuario con `supabase.a
 No se almacenan valores de secretos en Git. No pegues tokens ni claves en incidencias, commits o chats.
 
 ## Verificación
-El workflow ejecuta las pruebas aisladas existentes y comprueba tipos del limitador y de la función preview. Las pruebas usan dobles; no demuestran conectividad real con Redis ni llamadas reales a Gemini.
+El workflow ejecuta las pruebas aisladas existentes y comprueba tipos del helper Redis. La función preview heredada contiene diagnósticos TypeScript previos (parámetros implícitos y errores `unknown`); por eso no se presenta su archivo completo como typechecked. Antes de desplegar conviene completar esa limpieza de tipos o una compilación aislada equivalente. Las pruebas usan dobles; no demuestran conectividad real con Redis ni llamadas reales a Gemini.
 
 ## Activación pendiente
 Antes de desplegar, un administrador adulto debe revisar y autorizar explícitamente el despliegue exclusivo de `ai-study-preview`. Después se deben hacer pruebas controladas con una cuenta de prueba:
