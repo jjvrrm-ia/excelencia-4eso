@@ -13,6 +13,7 @@ on:
       - "experiment/integrated-schedule-sync-safety-v2-2027-01-01"
       - "fix/allow-default-schedule-review-before-first-sync-2027-01-01"
       - "fix/validate-imported-schedules-and-escape-subjects-2027-01-01"
+      - "fix/validate-imported-profile-nested-data-2027-01-01"
 
 jobs:
   inline-javascript:
@@ -41,6 +42,121 @@ jobs:
           }
           if (!checked) throw new Error('No se encontraron bloques JavaScript inline para validar.');
           console.log('Sintaxis correcta: ' + checked + ' bloque(s) JavaScript inline revisado(s). No se ejecutó la aplicación.');
+          const analysisStart=html.indexOf('function isValidStudyAnalysis(');
+          const analysisEnd=html.indexOf('\n    async function analyzeNotes(',analysisStart);
+          if(analysisStart<0||analysisEnd<0)throw new Error('No se encontró el validador de análisis de apuntes.');
+          const analysisValidator=html.slice(analysisStart,analysisEnd);
+          const analysisSandbox={};
+          vm.runInNewContext(analysisValidator,analysisSandbox);
+          const validAnalysis={resumen:'Resumen correcto',preguntas:Array.from({length:4},(_,i)=>({pregunta:'Pregunta '+i,rubrica:'Rúbrica '+i}))};
+          const invalidAnalyses=[
+            null,
+            {resumen:{html:'no'},preguntas:validAnalysis.preguntas},
+            {resumen:'Resumen',preguntas:validAnalysis.preguntas.slice(0,3)},
+            {resumen:'Resumen',preguntas:[...validAnalysis.preguntas,{pregunta:'<img>',rubrica:'Rúbrica'}]},
+            {resumen:'Resumen',preguntas:[{pregunta:'',rubrica:'Rúbrica'},...validAnalysis.preguntas.slice(1)]},
+            {resumen:'Resumen',preguntas:[{pregunta:'Pregunta',rubrica:7},...validAnalysis.preguntas.slice(1)]}
+          ];
+          if(!analysisSandbox.isValidStudyAnalysis(validAnalysis)||invalidAnalyses.some(value=>analysisSandbox.isValidStudyAnalysis(value)))throw new Error('El validador de análisis acepta respuestas incompletas o mal formadas.');
+          console.log('Análisis IA: respuesta completa válida aceptada y 6 respuestas incompletas/mal formadas rechazadas.');
+          if(html.includes('Gemini 3.8 Flash'))throw new Error('La interfaz afirma un modelo Gemini no verificado.');
+          console.log('Modelo IA en la interfaz: no se anuncia una versión distinta de la configurada en el servidor.');
+          const readme = fs.readFileSync('README.md', 'utf8');
+          if(html.includes('ejecuta <code>supabase/schema.sql</code>')||readme.includes('2. Ejecuta `supabase/schema.sql`')||readme.includes('supabase functions deploy ai-study'))throw new Error('La documentación recomienda ejecutar el esquema inicial o desplegar una función experimental sobre el proyecto existente.');
+          if(!html.includes('No ejecutes')||!readme.includes('no ejecutes `supabase/schema.sql`'))throw new Error('Falta la advertencia para proteger el proyecto Supabase existente.');
+          if(!readme.includes('fragmentos de resúmenes guardados que se utilicen en previsiones'))throw new Error('El README no informa de que los resúmenes previos usados en previsiones se envían a Gemini.');
+          console.log('Documentación Supabase: no recomienda reejecutar schema.sql ni desplegar funciones experimentales.');
+          if(!html.includes('El texto que escribas, las fotografías que subas y los fragmentos de resúmenes guardados que se utilicen para preparar previsiones se envían a Gemini.')||!html.includes('Evita incluir nombres completos, datos personales o información que no sea necesaria.'))throw new Error('El aviso de privacidad no informa de que se envían tanto texto como fotografías a Gemini.');
+          console.log('Aviso de privacidad: informa del envío de texto y fotografías a Gemini y recomienda no incluir datos personales.');
+          if(!html.includes('Las consultas, textos, fotos y fragmentos de resúmenes usados en previsiones se envían a Gemini. No incluyas datos personales.'))throw new Error('El buscador IA no muestra el aviso de privacidad antes de enviar consultas.');
+          console.log('Buscador IA: aviso de privacidad visible junto al campo de consulta.');
+          if(html.includes('apiKeyModal')||html.includes('apiKeyInput')||html.includes("localStorage.setItem('gemini_api_key'")||!html.includes("localStorage.removeItem('gemini_api_key')"))throw new Error('La interfaz conserva un formulario obsoleto que guarda la clave Gemini en localStorage.');
+          console.log('Claves Gemini: formulario local obsoleto retirado; la app usa la función de servidor configurada.');
+          const dateValidatorStart=html.indexOf('function isValidIsoDate(');
+          const dateValidatorEnd=html.indexOf('\n',dateValidatorStart);
+          if(dateValidatorStart<0||dateValidatorEnd<0)throw new Error('No se encontró el validador de fechas ISO.');
+          const validIsoDate=vm.runInNewContext(html.slice(dateValidatorStart,dateValidatorEnd)+'\nisValidIsoDate');
+          const dateCases=[['valid date', '2027-01-15',true],['leap date','2028-02-29',true],['impossible day','2027-02-29',false],['impossible month','2027-13-01',false],['wrong format','15/01/2027',false],['empty date','',false]];
+          for(const [name,value,expected] of dateCases){const actual=validIsoDate(value);if(actual!==expected)throw new Error('ISO date validation '+name+': expected '+expected+', got '+actual);}
+          console.log('Fechas de examen: '+dateCases.length+'/'+dateCases.length+' casos válidos e inválidos comprobados.');
+          const addExamStart=html.indexOf('    function addExam()');
+          const addExamEnd=html.indexOf('    function deleteExam(',addExamStart);
+          if(addExamStart<0||addExamEnd<0)throw new Error('No se encontró el guardado de exámenes.');
+          const addExamSource=html.slice(addExamStart,addExamEnd);
+          const makeExamSandbox=(subject,topic,date)=>{
+            const values={examSubject:{value:subject},examTopic:{value:topic},examDate:{value:date}};
+            const writes=new Map(),alerts=[];
+            const sandbox={exams:[],SUBJECTS:[{id:'Matemáticas B'}],isValidIsoDate:validIsoDate,document:{getElementById(id){return values[id]||{};}},alert(message){alerts.push(message);},localStorage:{setItem(key,value){writes.set(key,String(value));}},userKey(base){return base+'_javier_recio';},markProfileChanged(){writes.set('dirty','true');},renderExams(){}};
+            return {sandbox,writes,alerts};
+          };
+          const validExam=makeExamSandbox('Matemáticas B','Ecuaciones','2027-02-28');
+          vm.runInNewContext(addExamSource+'\naddExam()',validExam.sandbox);
+          if(validExam.sandbox.exams.length!==1||!validExam.writes.has('eso_exams_javier_recio'))throw new Error('No se guardó un examen válido.');
+          const invalidSubject=makeExamSandbox('<img>','Tema','2027-02-28');
+          vm.runInNewContext(addExamSource+'\naddExam()',invalidSubject.sandbox);
+          const invalidExamDate=makeExamSandbox('Matemáticas B','Tema','2027-02-29');
+          vm.runInNewContext(addExamSource+'\naddExam()',invalidExamDate.sandbox);
+          if(invalidSubject.sandbox.exams.length||invalidExamDate.sandbox.exams.length||invalidSubject.writes.size||invalidExamDate.writes.size||!invalidSubject.alerts.length||!invalidExamDate.alerts.length)throw new Error('Un examen con asignatura o fecha inválida se guardó.');
+          console.log('Guardado de exámenes: examen válido guardado; asignatura y fecha inválidas rechazadas sin escribir datos.');
+          const aiStudySource=fs.readFileSync('supabase/functions/ai-study/index.ts','utf8');
+          new vm.Script(aiStudySource.replace(/^import\s+.*?;\s*/m,''),{filename:'supabase/functions/ai-study/index.ts'});
+          const supabaseConfig=fs.readFileSync('supabase/config.toml','utf8');
+          if(!supabaseConfig.includes('[functions.ai-study]')||!supabaseConfig.includes('verify_jwt = true')||!aiStudySource.includes('await sb.auth.getUser()')||!aiStudySource.includes('readJsonBodyLimited(req,18000000)'))throw new Error('La función IA debe conservar verificación JWT, validación de sesión y límite de cuerpo.');
+          console.log('Función IA: sintaxis, verify_jwt, sesión de usuario y límite de cuerpo comprobados.');
+          const guidanceStart=aiStudySource.indexOf('const subjectGuidance=');
+          const guidanceEnd=aiStudySource.indexOf(String.fromCharCode(10)+'};',guidanceStart);
+          if(guidanceStart<0||guidanceEnd<0)throw new Error('No se encontró el mapa didáctico por asignatura.');
+          const subjectGuidance=vm.runInNewContext(aiStudySource.slice(guidanceStart,guidanceEnd+3)+String.fromCharCode(10)+'subjectGuidance');
+          const expectedGuidanceSubjects=['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa'];
+          if(expectedGuidanceSubjects.some(subject=>!subjectGuidance[subject])||!aiStudySource.includes('Enfoque didáctico específico:')||!aiStudySource.includes('no presentes criterios antiguos como vigentes'))throw new Error('Falta el enfoque didáctico de alguna asignatura o la protección frente a criterios desactualizados.');
+          const subjectGuidanceDoc=fs.readFileSync('docs/SUBJECT-GUIDANCE.md','utf8');
+          if(!subjectGuidanceDoc.includes('Matemáticas B')||!subjectGuidanceDoc.includes('2026-27')||!subjectGuidanceDoc.includes('Documentación pendiente'))throw new Error('La guía curricular no documenta fuentes, fechas y documentación pendiente.');
+          console.log('Guía IA: las 13 asignaturas tienen enfoque específico y se bloquean afirmaciones de criterios desactualizados.');
+          const bodyReaderStart=aiStudySource.indexOf('async function readJsonBodyLimited(');
+          const bodyReaderEnd=aiStudySource.indexOf('\nfunction delay(',bodyReaderStart);
+          if(bodyReaderStart<0||bodyReaderEnd<0)throw new Error('No se encontró el límite de tamaño del cuerpo de la función IA.');
+          const readJsonBodyLimited=vm.runInNewContext(aiStudySource.slice(bodyReaderStart,bodyReaderEnd)+'\nreadJsonBodyLimited',{TextDecoder,Uint8Array,JSON,Number});
+          const resultValidatorStart=aiStudySource.indexOf('function normalizeGeminiResult(');
+          const resultValidatorEnd=aiStudySource.indexOf('\nfunction delay(',resultValidatorStart);
+          if(resultValidatorStart<0||resultValidatorEnd<0)throw new Error('No se encontró el validador de respuestas Gemini.');
+          const normalizeGeminiResult=vm.runInNewContext(aiStudySource.slice(resultValidatorStart,resultValidatorEnd)+'\nnormalizeGeminiResult');
+          const imageValidatorStart=aiStudySource.indexOf('function isValidInlineImage(');
+          const imageValidatorEnd=aiStudySource.indexOf('\nfunction normalizeGeminiResult(',imageValidatorStart);
+          if(imageValidatorStart<0||imageValidatorEnd<0)throw new Error('No se encontró el validador de fotografías.');
+          const isValidInlineImage=vm.runInNewContext(aiStudySource.slice(imageValidatorStart,imageValidatorEnd)+'\nisValidInlineImage');
+          const makeBodyRequest=(chunks,contentLength='')=>({headers:{get(name){return name==='content-length'?contentLength:null;}},body:new ReadableStream({start(controller){for(const chunk of chunks)controller.enqueue(new TextEncoder().encode(chunk));controller.close();}})});
+          (async()=>{
+            const validBody=await readJsonBodyLimited(makeBodyRequest(['{"ok":','true}']),100);
+            const oversizedBody=await readJsonBodyLimited(makeBodyRequest(['{"long":"abcdef"}']),10);
+            const oversizedHeader=await readJsonBodyLimited(makeBodyRequest(['{}'],'1000'),10);
+            const malformedBody=await readJsonBodyLimited(makeBodyRequest(['{bad json}']),100);
+            const invalidShapes=await Promise.all(['null','[]','"texto"','42'].map(value=>readJsonBodyLimited(makeBodyRequest([value]),100)));
+            const expectedDifficulties=['Básica','Media','Alta','Reto'];
+            const validAnalysis={resumen:'Resumen correcto',preguntas:expectedDifficulties.map((dificultad,i)=>({pregunta:'Pregunta '+i,dificultad,rubrica:'Respuesta modelo '+i}))};
+            const invalidQuestionSets=[
+              {...validAnalysis,preguntas:[null,...validAnalysis.preguntas.slice(1)]},
+              {...validAnalysis,preguntas:validAnalysis.preguntas.map((q,i)=>i===1?{...q,pregunta:''}:q)},
+              {...validAnalysis,preguntas:validAnalysis.preguntas.map((q,i)=>i===2?{...q,dificultad:'Reto'}:q)},
+              {...validAnalysis,preguntas:validAnalysis.preguntas.map((q,i)=>i===3?{...q,rubrica:''}:q)},
+              {...validAnalysis,preguntas:validAnalysis.preguntas.slice(0,3)},
+              {...validAnalysis,resumen:' '}
+            ];
+            const invalidAnalysisResults=invalidQuestionSets.map(value=>normalizeGeminiResult(value,'analyze','Gemini'));
+            const validAnalysisResult=normalizeGeminiResult(validAnalysis,'analyze','Gemini');
+            const invalidSearchResults=[null,[],{}, {answer:42},{answer:' '}].map(value=>normalizeGeminiResult(value,'search','Gemini'));
+            const validImage={mimeType:'IMAGE/JPEG',data:'aGVsbG8='};
+            const invalidImages=[null,{}, {mimeType:'image/gif',data:'aGVsbG8='},{mimeType:'image/jpeg',data:''},{mimeType:'image/jpeg',data:'not base64!'}, {mimeType:'image/jpeg',data:'abc'}];
+            const validImageAccepted=isValidInlineImage(validImage)&&validImage.mimeType==='image/jpeg';
+            const invalidImagesRejected=invalidImages.every(value=>!isValidInlineImage(value));
+            if(validBody.error||validBody.body?.ok!==true||oversizedBody.status!==413||oversizedHeader.status!==413||malformedBody.status!==400||invalidShapes.some(result=>result.status!==400))throw new Error('El límite de tamaño o la validación estructural JSON de la función IA no rechazó las peticiones inválidas.');
+            if(validAnalysisResult.error||validAnalysisResult.body?.preguntas?.length!==4||invalidAnalysisResults.some(result=>result.status!==502)||invalidSearchResults.some(result=>result.status!==502))throw new Error('El validador Gemini aceptó una respuesta incompleta o rechazó una respuesta completa.');
+            if(!validImageAccepted||!invalidImagesRejected||!aiStudySource.includes('const subjects=new Set(')||!aiStudySource.includes('if(!subjects.has(subject))'))throw new Error('La validación de asignaturas o imágenes aceptó contenido no permitido.');
+            console.log('Función IA: límite de cuerpo, validación Gemini (6 análisis y 5 búsquedas inválidos), asignaturas permitidas y formatos/base64 de imágenes comprobados.');
+          })().catch(error=>{console.error(error);process.exitCode=1;});
+
+
+
+
           if (!html.includes('function reviewLegacyScheduleRepairBackup()') || !html.includes('review.raw===repairBackupRaw') || !html.includes('excelencia_schedule_repair_review_v1')) throw new Error('La revisión de la copia histórica no está vinculada al contenido exacto.');
           if (html.includes('repairProfilesFromGemaSchedule')) throw new Error('La reparación automática de horarios sigue presente.');
           if (html.includes('alignProfileSchedules') || html.includes('Alinear horarios de los 3 perfiles')) throw new Error('Sigue disponible la acción que sobrescribe los horarios de los tres perfiles desde una plantilla común.');
@@ -206,6 +322,12 @@ jobs:
             throw new Error('La escritura remota no conserva los filtros de propietario/perfil/versión y la protección frente a UPSERT.');
           }
           console.log('Filtros CAS: propietario, perfil y versión remota comprobados; sin UPSERT.');
+          const localPayloadAt=syncFunction.indexOf('const local=profilePayload()');
+          const localValidationAt=syncFunction.indexOf('if(!isValidProfilePayload(local))');
+          const firstRemoteReadForLocal=syncFunction.indexOf('.maybeSingle()');
+          if(localPayloadAt<0||localValidationAt<localPayloadAt||firstRemoteReadForLocal<localValidationAt)throw new Error('Los datos locales no se validan antes de consultar Supabase.');
+          console.log('Validación local: perfil completo validado antes de cualquier consulta remota.');
+
           const ownerBindAt=syncFunction.indexOf("if(hasLocal&&!boundUserId)localStorage.setItem(ownerKey,authUserId)");
           const remoteReadAt=syncFunction.indexOf(".maybeSingle()");
           if(ownerBindAt<0||remoteReadAt<0||ownerBindAt>remoteReadAt)throw new Error('El perfil local no queda vinculado a la cuenta iniciadora antes de la primera petición de red.');
@@ -255,11 +377,31 @@ jobs:
           ];
           for(const [name,value,expected] of localScheduleCases){const actual=validateSchedule(value);if(actual!==expected)throw new Error('Local schedule validation '+name+': expected '+expected+', got '+actual);}
           console.log('Validación de horarios locales/importados: '+localScheduleCases.length+'/'+localScheduleCases.length+'.');
-          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload',{isValidSchedule:validateSchedule});
+          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload',{isValidSchedule:validateSchedule,isValidIsoDate:validIsoDate,SUBJECTS:scheduleSandbox.SUBJECTS});
           const defaultScheduleStart = html.indexOf('    const DEFAULT_SCHEDULE = {');
           const defaultScheduleEnd = html.indexOf('\n    };', defaultScheduleStart);
           if(defaultScheduleStart<0||defaultScheduleEnd<0)throw new Error('No se pudo extraer DEFAULT_SCHEDULE para probar el primer acceso.');
           const appDefaultSchedule = vm.runInNewContext(html.slice(defaultScheduleStart,defaultScheduleEnd+7)+'\nDEFAULT_SCHEDULE');
+          const resetStart=html.indexOf('    function resetSchedule()');
+          const resetEnd=html.indexOf('\n    // ======= EXÁMENES =======',resetStart);
+          if(resetStart<0||resetEnd<0)throw new Error('No se encontró resetSchedule para probar la protección de datos locales.');
+          const resetSource=html.slice(resetStart,resetEnd);
+          const makeResetSandbox=raw=>{
+            const values=new Map(raw===null?[]:[['eso_schedule_javier_recio',raw]]);
+            const writes=[],alerts=[];
+            return {values,writes,alerts,sandbox:{
+              localStorage:{getItem:key=>values.has(key)?values.get(key):null,setItem:(key,value)=>{values.set(key,value);writes.push(key);}},
+              userKey:base=>base+'_javier_recio',isValidSchedule:validateSchedule,DEFAULT_SCHEDULE:appDefaultSchedule,
+              schedule:{},markProfileChanged(){},renderSchedule(){},renderTodaySubjects(){},alert:message=>alerts.push(message)
+            }};
+          };
+          const damagedReset=makeResetSandbox('{');
+          vm.runInNewContext(resetSource+'\nresetSchedule()',damagedReset.sandbox);
+          if(damagedReset.values.get('eso_schedule_javier_recio')!=='{'||damagedReset.writes.length||damagedReset.alerts.length!==1)throw new Error('Restaurar el horario sobrescribió un horario local dañado.');
+          const validReset=makeResetSandbox(JSON.stringify(fullTestSchedule));
+          vm.runInNewContext(resetSource+'\nresetSchedule()',validReset.sandbox);
+          if(JSON.stringify(JSON.parse(validReset.values.get('eso_schedule_javier_recio')))!==JSON.stringify(appDefaultSchedule)||validReset.writes.length!==1)throw new Error('Restaurar un horario válido no aplicó el horario predeterminado esperado.');
+          console.log('Restauración de horario: conserva datos locales dañados y permite restablecer un horario válido.');
           const validPayload = {schedule:fullTestSchedule,exams:[],archive:[],previews:{}};
           const payloadCases = [
             ['valid empty collections', validPayload, true],
@@ -274,7 +416,15 @@ jobs:
             ['incomplete weekday is rejected', {...validPayload,schedule:{...fullTestSchedule,Lunes:Array(6).fill('Matemáticas B')}}, false],
             ['empty schedule is rejected', {...validPayload,schedule:{}}, false],
             ['exams must be an array', {...validPayload,exams:{}}, false],
-            ['archive entries must contain question arrays', {...validPayload,archive:[{subject:'Historia'}]}, false],
+            ['valid archive entry preserves the app date format', {...validPayload,archive:[{subject:'Geografía e Historia (EN)',date:'01/01/2027',resumen:'Resumen',preguntas:[{pregunta:'Pregunta',rubrica:'Rúbrica'}]}]}, true],
+            ['archive question entries must contain text fields', {...validPayload,archive:[{subject:'Geografía e Historia (EN)',date:'2027-01-03',resumen:'Resumen',preguntas:[null]}]}, false],
+            ['valid exam entry with ISO date is accepted', {...validPayload,exams:[{id:42,date:'2027-01-02',subject:'Matemáticas B',topic:'Tema'}]}, true],
+            ['exam entries must contain safe typed fields', {...validPayload,exams:[{id:'1);alert(1);//',date:'2027-01-02',subject:'Matemáticas B',topic:'Tema'}]}, false],
+            ['exam entries reject invalid dates', {...validPayload,exams:[{id:1,date:'no-date',subject:'Matemáticas B',topic:'Tema'}]}, false],
+            ['exam entries reject impossible calendar dates', {...validPayload,exams:[{id:1,date:'2027-02-31',subject:'Matemáticas B',topic:'Tema'}]}, false],
+            ['preview entries must contain usable lists', {...validPayload,previews:{'Matemáticas B|semana':{forecast:'Previsión',essential:'no es una lista',plus:[]}}}, false],
+            ['preview list entries must be strings', {...validPayload,previews:{'Matemáticas B|semana':{forecast:'Previsión',essential:[{}],plus:[]}}}, false],
+            ['valid structured preview is accepted', {...validPayload,previews:{'Matemáticas B|semana':{forecast:'Previsión',essential:['Concepto'],plus:['Reto'],prerequisites:['Base'],plan:['Repasar']}}}, true],
             ['previews must be an object', {...validPayload,previews:[]}, false],
             ['null payload is invalid', null, false]
           ];
@@ -283,6 +433,91 @@ jobs:
             if (actual !== expected) throw new Error('Remote payload validation: ' + name + ' expected ' + expected + ', got ' + actual);
           }
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
+          const localLoadStart=html.indexOf('    function readProfileJson(');
+          const localLoadEnd=html.indexOf('    function loadUserData(',localLoadStart);
+          if(localLoadStart<0||localLoadEnd<0)throw new Error('No se encontró el cargador local tolerante a errores.');
+          const localLoadSource=html.slice(localLoadStart,localLoadEnd);
+          const localCorruptStore=new Map([['eso_schedule_javier_recio','{'],['eso_exams_javier_recio','[null]'],['eso_archive_javier_recio','not-json']]);
+          const localLoadStatus={textContent:''};
+          const localLoadSandbox={currentUser:'JAVIER RECIO',localStorage:{getItem(key){return localCorruptStore.has(key)?localCorruptStore.get(key):null;}},document:{getElementById(){return localLoadStatus;}},console:{warn(){}}};
+          const localFallback=vm.runInNewContext(localLoadSource+'\nreadProfileJson("eso_schedule_javier_recio",{safe:true},()=>false,"horario")',localLoadSandbox);
+          if(!localFallback.safe)throw new Error('El cargador local no devolvió un valor seguro de respaldo.');
+          if(localCorruptStore.get('eso_schedule_javier_recio')!=='{'||localCorruptStore.get('eso_exams_javier_recio')!=='[null]'||localCorruptStore.get('eso_archive_javier_recio')!=='not-json'||!localLoadStatus.textContent.includes('No se han borrado ni sobrescrito'))throw new Error('La recuperación local sobrescribió los datos dañados o no avisó al usuario.');
+          console.log('Carga local tolerante: JSON dañado aislado, datos originales conservados y aviso mostrado.');
+          const learningFolderStart=html.indexOf('    function openLearningFolder(');
+          const learningFolderEnd=html.indexOf('    function parsePreviewPayload(',learningFolderStart);
+          if(learningFolderStart<0||learningFolderEnd<0)throw new Error('No se encontró la vista de carpetas de aprendizaje.');
+          const learningFolderSource=html.slice(learningFolderStart,learningFolderEnd);
+          const learningPanel={classList:{remove(){}},innerHTML:''};
+          let storedPreview='null';
+          const learningSandbox={currentUser:'JAVIER RECIO',localStorage:{getItem(){return storedPreview;}},document:{getElementById(id){return id==='learningFolderContent'?learningPanel:{value:'Matemáticas B'};}},escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}};
+          vm.runInNewContext(learningFolderSource+'\nopenLearningFolder("essential")',learningSandbox);
+          storedPreview=JSON.stringify({'Matemáticas B|semana':{forecast:'Previsión',essential:'mal formado',plus:null}});
+          vm.runInNewContext(learningFolderSource+'\nopenLearningFolder("plus")',learningSandbox);
+          if(!learningPanel.innerHTML.includes('Genera la previsión')||learningPanel.innerHTML.includes('undefined'))throw new Error('Una previsión local nula o incompleta rompió la vista de aprendizaje.');
+          console.log('Vista de aprendizaje tolerante: previsiones nulas/incompletas no provocan errores.');
+          const previewSaveStart=html.indexOf('    async function generateSubjectPreview()');
+          const previewSaveEnd=html.indexOf('    // ======= INSTALAR Y ACTUALIZAR LA PWA =======',previewSaveStart);
+          if(previewSaveStart<0||previewSaveEnd<0)throw new Error('No se encontró el guardado de previsiones.');
+          const previewSaveSource=html.slice(previewSaveStart,previewSaveEnd);
+          const previewPayloadValidator=vm.runInNewContext(helper+String.fromCharCode(10)+'isValidProfilePayload',{isValidSchedule:validateSchedule,isValidIsoDate:validIsoDate,SUBJECTS:scheduleSandbox.SUBJECTS});
+          const previewSaveTests=(async()=>{
+          async function runPreviewSaveScenario(raw){
+            const store=new Map();if(raw!==null)store.set('eso_learning_previews_javier_recio',raw);
+            const status={textContent:''},result={innerHTML:'',classList:{add(){},remove(){}}},elements={subjectSelect:{value:'Matemáticas B'},previewPeriod:{value:'semana'},previewStatus:status,previewResult:result};
+            const answer=JSON.stringify({forecast:'Previsión nueva',sourceLevel:'Previsión curricular',prerequisites:['Repaso'],essential:['Concepto clave'],plus:['Ampliación'],plan:['Paso 1']});
+            let changed=0;
+            const sandbox={currentUser:'JAVIER RECIO',schedule:fullTestSchedule,exams:[],archive:[],supabaseClient:{functions:{async invoke(){return {data:{answer},error:null};}}},cloudUser:{id:'mock-user'},document:{getElementById(id){return elements[id]||{};}},localStorage:{getItem(key){return store.has(key)?store.get(key):null;},setItem(key,value){store.set(key,String(value));}},parsePreviewPayload(value){try{return JSON.parse(value);}catch(_){return null;}},isValidProfilePayload:previewPayloadValidator,escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');},markProfileChanged(){changed++;},Date,console};
+            await vm.runInNewContext(previewSaveSource+String.fromCharCode(10)+'generateSubjectPreview()',sandbox);
+            return {raw:store.get('eso_learning_previews_javier_recio')??null,writes:store.size,changed,status:status.textContent};
+          }
+          const malformedPreviewSave=await runPreviewSaveScenario('{');
+          const nullPreviewSave=await runPreviewSaveScenario('null');
+          const arrayPreviewSave=await runPreviewSaveScenario('[]');
+          const nestedPreviewSave=await runPreviewSaveScenario(JSON.stringify({'Matemáticas B|semana':{forecast:'Anterior',essential:[7],plus:[]}}));
+          if(malformedPreviewSave.raw!=='{'||malformedPreviewSave.changed||!malformedPreviewSave.status.includes('contenido original se conserva'))throw new Error('El guardado de previsiones sobrescribió JSON local dañado.');
+          if(nullPreviewSave.raw!=='null'||arrayPreviewSave.raw!=='[]'||nestedPreviewSave.changed||nestedPreviewSave.raw!==JSON.stringify({'Matemáticas B|semana':{forecast:'Anterior',essential:[7],plus:[]}}))throw new Error('El guardado de previsiones sobrescribió una estructura raíz o anidada dañada.');
+          const validExistingPreview=JSON.stringify({'Matemáticas B|quincena':{forecast:'Previsión anterior',essential:['Repasar'],plus:[]}});
+          const validPreviewSave=await runPreviewSaveScenario(validExistingPreview);
+          const validSavedObject=JSON.parse(validPreviewSave.raw||'{}');
+          if(!validSavedObject['Matemáticas B|quincena']||!validSavedObject['Matemáticas B|semana']||!validPreviewSave.changed)throw new Error('Una previsión válida anterior no se conservó al guardar otra nueva.');
+          })();
+
+
+          const backupValidatorStart=html.indexOf('    function isValidBackupData(');
+          const backupValidatorEnd=html.indexOf('    async function restoreDataBackup(',backupValidatorStart);
+          if(backupValidatorStart<0||backupValidatorEnd<0)throw new Error('No se encontró el validador de copias de seguridad.');
+          const backupValidatorSource=html.slice(backupValidatorStart,backupValidatorEnd);
+          const timestampValidatorStart=html.indexOf('    function isValidIsoTimestamp(');
+          const timestampValidatorEnd=html.indexOf('\n',timestampValidatorStart);
+          if(timestampValidatorStart<0||timestampValidatorEnd<0)throw new Error('No se encontró el validador de timestamps ISO.');
+          const validIsoTimestamp=vm.runInNewContext(html.slice(timestampValidatorStart,timestampValidatorEnd)+String.fromCharCode(10)+'isValidIsoTimestamp',{isValidIsoDate:validIsoDate,Date});
+          const validateBackup=vm.runInNewContext(backupValidatorSource+'\n'+helper+'\nisValidBackupData',{USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],DEFAULT_SCHEDULE:appDefaultSchedule,isValidSchedule:validateSchedule,isValidIsoDate:validIsoDate,isValidIsoTimestamp:validIsoTimestamp,SUBJECTS:scheduleSandbox.SUBJECTS});
+          const validBackup={eso_active_user:'JAVIER RECIO',eso_schedule_javier_recio:JSON.stringify(fullTestSchedule),eso_exams_javier_recio:JSON.stringify([{id:42,date:'2027-01-02',subject:'Matemáticas B',topic:'Tema'}]),eso_archive_javier_recio:JSON.stringify([]),eso_learning_previews_javier_recio:JSON.stringify({})};
+          const backupCases=[
+            ['valid profile backup accepted',validBackup,true],
+            ['malformed JSON rejected', {...validBackup,eso_exams_javier_recio:'{'},false],
+            ['unknown profile key rejected', {...validBackup,eso_schedule_perfil_inventado:JSON.stringify(fullTestSchedule)},false],
+            ['unrelated keys are ignored safely', {...validBackup,unexpected:'value'},true],
+            ['invalid schedule rejected', {...validBackup,eso_schedule_javier_recio:JSON.stringify({Lunes:['Asignatura inventada']})},false],
+            ['invalid nested preview rejected', {...validBackup,eso_learning_previews_javier_recio:JSON.stringify({x:{forecast:'Previsión',essential:[{}],plus:[]}})},false],
+            ['schedule review not matching restored schedule rejected', {...validBackup,excelencia_schedule_current_review_v1_javier_recio:JSON.stringify({acknowledged:true,raw:JSON.stringify(appDefaultSchedule)})},false],
+            ['matching schedule review accepted', {...validBackup,excelencia_schedule_current_review_v1_javier_recio:JSON.stringify({acknowledged:true,raw:JSON.stringify(fullTestSchedule)})},true],
+            ['valid sync metadata accepted', {...validBackup,eso_sync_remote_version_javier_recio:'2027-01-01T10:00:00+00:00',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'12',eso_sync_owner_id_javier_recio:'user-123',eso_sync_updated_at_javier_recio:'2027-01-01T10:00:00+00:00'},true],
+            ['invalid dirty marker rejected', {...validBackup,eso_sync_dirty_javier_recio:'yes'},false],
+            ['invalid sequence rejected', {...validBackup,eso_sync_change_seq_javier_recio:'12x'},false],
+            ['unsafe sequence rejected', {...validBackup,eso_sync_change_seq_javier_recio:'999999999999999999999'},false],
+            ['invalid timestamp rejected', {...validBackup,eso_sync_updated_at_javier_recio:'2027-02-30T10:00:00.000Z'},false],
+            ['invalid clock time rejected', {...validBackup,eso_sync_updated_at_javier_recio:'2027-01-01T25:00:00.000Z'},false],
+            ['invalid timezone offset rejected', {...validBackup,eso_sync_updated_at_javier_recio:'2027-01-01T10:00:00+15:00'},false],
+            ['invalid remote baseline rejected', {...validBackup,eso_sync_remote_version_javier_recio:' '},false],
+            ['non-date remote baseline rejected', {...validBackup,eso_sync_remote_version_javier_recio:'remote-v1'},false],
+            ['baseline without dirty and owner rejected', {...validBackup,eso_sync_remote_version_javier_recio:'2027-01-01T10:00:00.000Z'},false],
+            ['dirty marker without baseline accepted for local pending changes', {...validBackup,eso_sync_dirty_javier_recio:'true'},true]
+          ];
+          for(const [name,data,expected] of backupCases){const actual=validateBackup(data);if(actual!==expected)throw new Error('Backup validation '+name+': expected '+expected+', got '+actual);}
+          console.log('Validación previa a restauración de copias: '+backupCases.length+'/'+backupCases.length+'.');
+
 
           const renderTodayStart=html.indexOf('    function renderTodaySubjects()');
           const renderTodayEnd=html.indexOf('    function renderSubjectWorkspace()',renderTodayStart);
@@ -306,6 +541,19 @@ jobs:
           vm.runInNewContext(renderExamsSource+'\nrenderExams()',examSandbox);
           if(!examList.innerHTML.includes('deleteExam(-1)')||!examList.innerHTML.includes('deleteExam(42)')||examList.innerHTML.includes('alert(1)'))throw new Error('Un ID de examen importado se insertó como código ejecutable.');
           console.log('Renderizado seguro de exámenes: ID hostil neutralizado y ID numérico preservado.');
+
+          const renderArchiveStart=html.indexOf('    function renderArchive()');
+          const renderArchiveEnd=html.indexOf('    function clearArchive()',renderArchiveStart);
+          if(renderArchiveStart<0||renderArchiveEnd<0)throw new Error('No se encontró el renderizado del archivo de resúmenes.');
+          const renderArchiveSource=html.slice(renderArchiveStart,renderArchiveEnd);
+          const archiveList={};
+          const hostileArchive=[{subject:'<img src=x onerror=alert(1)>',date:'<svg onload=alert(2)>',resumen:'</div><script>alert(3)</script>',preguntas:[{pregunta:'<iframe src=x>',rubrica:'<script>alert(4)</script>'}]}];
+          const archiveSandbox={archive:hostileArchive,currentUser:'JAVIER RECIO',document:{getElementById(){return archiveList;}},escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}};
+          vm.runInNewContext(renderArchiveSource+String.fromCharCode(10)+'renderArchive()',archiveSandbox);
+          if(['<img','<svg','<script','<iframe'].some(tag=>archiveList.innerHTML.includes(tag)))throw new Error('Un dato importado del archivo de resúmenes se insertó como HTML ejecutable.');
+          if(!archiveList.innerHTML.includes('&lt;img')||!archiveList.innerHTML.includes('&lt;script'))throw new Error('La prueba no confirmó el escape de los campos hostiles del archivo.');
+          console.log('Renderizado seguro del archivo: asignatura, fecha, resumen, preguntas y rúbricas hostiles escapados.');
+
           if (!html.includes('<span>${escapeHtml(item.subject)} — ${escapeHtml(item.date)}</span>')) throw new Error('La fecha del archivo remoto no está escapada antes de insertarse en HTML.');
 
           async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, scheduleReviewRaw = 'match', scheduleStored = true, localSchedule = fullTestSchedule, onRead = null, onUpload = null, casConflict = false }) {
@@ -352,6 +600,8 @@ jobs:
               DAYS: ['Lunes','Martes','Miércoles','Jueves','Viernes'],
               DEFAULT_SCHEDULE: appDefaultSchedule,
               isValidSchedule: validateSchedule,
+              isValidIsoTimestamp: validIsoTimestamp,
+              SUBJECTS: scheduleSandbox.SUBJECTS,
               localStorage: {
                 getItem(key) { return store.has(key) ? store.get(key) : null; },
                 setItem(key, value) { store.set(key, String(value)); }
@@ -359,7 +609,7 @@ jobs:
               userKey(base) { return base + '_javier_recio'; },
               profilePayload() { return { schedule: localSchedule, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
               hasLocalProfileData() { return localData; },
-              writeProfilePayload(payload) { downloads.push(payload); },
+              writeProfilePayload(payload,metadata) { downloads.push(payload); if(metadata){store.set('eso_sync_remote_version_javier_recio',metadata.remoteVersion);store.set('eso_sync_owner_id_javier_recio',metadata.ownerId);store.set('eso_sync_dirty_javier_recio','false');} },
               cloudMessage(message) { messages.push(message); },
               cloudStatus() {},
               Date
@@ -369,6 +619,8 @@ jobs:
           }
 
           (async () => {
+            await previewSaveTests;
+          console.log('Previsiones locales: JSON dañado, raíz nula/array y entradas anidadas inválidas se conservan; las previsiones válidas se amplían sin pérdida.');
             const validRemote={payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'};
             const unreviewedSchedule=await runSyncScenario({remote:validRemote,scheduleReviewRaw:null});
             const staleScheduleReview=await runSyncScenario({remote:validRemote,scheduleReviewRaw:'different-schedule-raw'});
@@ -387,6 +639,8 @@ jobs:
             if(legacyConflict.downloads.length||legacyConflict.uploads.length||!legacyConflict.messages.some(x=>x.includes('falta una referencia')))throw new Error('Los datos locales sin versión base no se protegieron.');
             const invalidRemoteTime=await runSyncScenario({remote:{payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'invalid'},localData:false});
             if(invalidRemoteTime.downloads.length||invalidRemoteTime.uploads.length)throw new Error('Una versión remota inválida no pausó.');
+            const invalidLocalTimestamp=await runSyncScenario({remote:validRemote,localTimestamp:'2027-02-30T10:00:00.000Z'});
+            if(invalidLocalTimestamp.reads||invalidLocalTimestamp.uploads.length||invalidLocalTimestamp.downloads.length||!invalidLocalTimestamp.messages.some(x=>x.includes('metadatos locales')))throw new Error('Un timestamp local imposible permitió consultar o modificar Supabase.');
             const localDirty=await runSyncScenario({remote:{payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},baselineVersion:'2026-01-02T00:00:00Z',dirty:true,localTimestamp:'2025-12-01T00:00:00Z'});
             const clockAhead=await runSyncScenario({remote:{payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-02T00:00:00Z'},baselineVersion:'2026-01-02T00:00:00Z',dirty:true,localTimestamp:'2035-12-01T00:00:00Z'});
             if(clockAhead.uploads.length!==1||clockAhead.downloads.length)throw new Error('Un reloj local adelantado alteró la decisión de sincronización.');
@@ -433,7 +687,7 @@ jobs:
             if(remoteRace.uploads.length!==1||remoteRace.downloads.length||!remoteRace.messages.some(x=>x.includes('perfil remoto cambió')))throw new Error('El CAS no detuvo un cambio remoto concurrente.');
             const firstUpload=await runSyncScenario({remote:null,localTimestamp:'2026-01-03T00:00:00Z',localData:true,dirty:true,ownerId:null});
             if(firstUpload.uploads.length!==1||firstUpload.uploads[0].mode!=='insert'||firstUpload.store.get('eso_sync_owner_id_javier_recio')!=='mock-user')throw new Error('La creación inicial no usa insert o no vincula la cuenta.');
-            console.log('Pruebas de sincronización por versión remota, desfase de reloj, conflicto y concurrencia superadas: 25 escenarios.');
+            console.log('Pruebas de sincronización por versión remota, desfase de reloj, conflicto y concurrencia superadas: 26 escenarios.');
             const reviewStart=html.indexOf('    function reviewLegacyScheduleRepairBackup()');
             const reviewEnd=html.indexOf('    function scheduleCloudSave()',reviewStart);
             if(reviewStart<0||reviewEnd<0)throw new Error('No se encontró la función de revisión de la copia histórica.');
@@ -518,40 +772,72 @@ jobs:
             if (backupStart < 0 || backupEnd < 0 || restoreStart < 0 || restoreEnd < 0) throw new Error('No se encontraron las funciones de copia/restauración.');
             const backupFunction = html.slice(backupStart, backupEnd);
             const restoreFunction = html.slice(restoreStart, restoreEnd);
-            function makeStorage(initial = {}) {
-              const values = new Map(Object.entries(initial));
+            if(!restoreFunction.includes('instantánea completa de EXCELENCIA para los tres perfiles')||!restoreFunction.includes('claves de EXCELENCIA que no aparezcan en la copia'))throw new Error('La confirmación de restauración no explica que afecta a los tres perfiles y elimina claves ausentes.');
+            console.log('Restauración: la confirmación explica el alcance completo sobre los tres perfiles y las claves ausentes.');
+            function makeStorage(initial = {},failOnSet=Infinity,failPersistently=false) {
+              const values = new Map(Object.entries(initial));let setCount=0;
               return {
                 get length() { return values.size; },
                 key(index) { return [...values.keys()][index] ?? null; },
                 getItem(key) { return values.has(key) ? values.get(key) : null; },
-                setItem(key, value) { values.set(key, String(value)); },
+                setItem(key, value) { setCount++;if(failPersistently?setCount>=failOnSet:setCount===failOnSet)throw new Error('quota simulada');values.set(key, String(value)); },
+                removeItem(key) { values.delete(key); },
                 snapshot() { return Object.fromEntries(values); }
               };
             }
             const repairBackup = JSON.stringify({createdAt:'2026-01-01T00:00:00Z',schedules:{eso_schedule_javier_recio:'original'}});
-            const exportStorage = makeStorage({eso_schedule_javier_recio:'{"Lunes":["Matemáticas"]}',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',eso_sync_owner_id_javier_recio:'mock-user',excelencia_schedule_repair_backup_v1:repairBackup,excelencia_schedule_repair_review_v1:JSON.stringify({acknowledged:true,raw:repairBackup}),gemini_api_key:'must-not-export'});
+            const exportStorage = makeStorage({eso_schedule_javier_recio:JSON.stringify(appDefaultSchedule),eso_sync_remote_version_javier_recio:'2026-01-01T00:00:00Z',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',eso_sync_owner_id_javier_recio:'mock-user',excelencia_schedule_repair_backup_v1:repairBackup,excelencia_schedule_repair_review_v1:JSON.stringify({acknowledged:true,raw:repairBackup}),gemini_api_key:'must-not-export'});
             const exported = vm.runInNewContext(backupFunction + '\ncollectDataBackup()', {localStorage:exportStorage,Date});
             if (exported.data.excelencia_schedule_repair_backup_v1 !== repairBackup) throw new Error('La copia exportada no conserva la copia histórica de reparación.');
             const exportedReview=JSON.parse(exported.data.excelencia_schedule_repair_review_v1||'null');
             if(!exportedReview||exportedReview.raw!==repairBackup||exportedReview.acknowledged!==true)throw new Error('La copia exportada no conserva la revisión vinculada al contenido histórico.');
-            if(exported.data.eso_sync_remote_version_javier_recio!=='v1'||exported.data.eso_sync_dirty_javier_recio!=='false')throw new Error('La copia exportada no conserva la referencia de versión y el estado de sincronización.');
+            if(exported.data.eso_sync_remote_version_javier_recio!=='2026-01-01T00:00:00Z'||exported.data.eso_sync_dirty_javier_recio!=='false')throw new Error('La copia exportada no conserva la referencia de versión y el estado de sincronización.');
             if(exported.data.eso_sync_change_seq_javier_recio!=='5')throw new Error('La copia exportada no conserva la secuencia de cambios.');
             if(exported.data.eso_sync_owner_id_javier_recio!=='mock-user')throw new Error('La copia exportada no conserva el propietario de nube.');
             if (Object.hasOwn(exported.data,'gemini_api_key')) throw new Error('La copia exportada incluye una clave que no pertenece a los datos de perfil.');
-            async function restoreScenario({backup,confirmResult=true}) {
-              const storage=makeStorage({eso_schedule_javier_recio:'old'});
+            async function restoreScenario({backup,confirmResult=true,failOnSet=Infinity,failPersistently=false}) {
+              const storage=makeStorage({eso_schedule_javier_recio:'old',eso_exams_javier_recio:'old-exams',eso_archive_gema_recio:'stale-archive',eso_learning_previews_sof_a_recio:'stale-preview',eso_sync_owner_id_gema_recio:'stale-owner',excelencia_schedule_current_review_v1_gema_recio:'stale-review',thirdparty_app_data:'preserve-me'},failOnSet,failPersistently);
               const alerts=[];
-              const sandbox={localStorage:storage,file:{async text(){return JSON.stringify(backup);}},confirm(){return confirmResult;},alert(message){alerts.push(message);},USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],currentUser:'GEMA RECIO',updateUserLabels(){},loadUserData(){},renderTodaySubjects(){},renderSchedule(){},renderExams(){},renderArchive(){},document:{getElementById(){return {textContent:''};}}};
+              const sandbox={localStorage:storage,file:{async text(){return JSON.stringify(backup);}},confirm(){return confirmResult;},alert(message){alerts.push(message);},isValidBackupData:validateBackup,USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],currentUser:'GEMA RECIO',updateUserLabels(){},loadUserData(){},renderTodaySubjects(){},renderSchedule(){},renderExams(){},renderArchive(){},document:{getElementById(){return {textContent:''};}}};
               await vm.runInNewContext(restoreFunction + '\nrestoreDataBackup(file)',sandbox);
               return {values:storage.snapshot(),alerts};
             }
-            const validRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'restored',eso_sync_remote_version_javier_recio:'v1',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',eso_sync_owner_id_javier_recio:'mock-user',excelencia_schedule_repair_backup_v1:repairBackup,excelencia_schedule_repair_review_v1:JSON.stringify({acknowledged:true,raw:repairBackup}),gemini_api_key:'must-ignore',untrusted_key:'must-ignore'}}});
-            if(validRestore.values.eso_schedule_javier_recio!=='restored'||validRestore.values.eso_sync_remote_version_javier_recio!=='v1'||validRestore.values.eso_sync_dirty_javier_recio!=='true'||validRestore.values.eso_sync_change_seq_javier_recio!=='6'||validRestore.values.eso_sync_owner_id_javier_recio!=='mock-user'||validRestore.values.excelencia_schedule_repair_backup_v1!==repairBackup||!JSON.parse(validRestore.values.excelencia_schedule_repair_review_v1||'null')||Object.hasOwn(validRestore.values,'gemini_api_key')||Object.hasOwn(validRestore.values,'untrusted_key')) throw new Error('La restauración no conservó metadatos o no marcó los datos como pendientes.');
-            const canceledRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:'changed'}},confirmResult:false});
+            const validRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:JSON.stringify(appDefaultSchedule),eso_sync_remote_version_javier_recio:'2026-01-01T00:00:00Z',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'5',eso_sync_owner_id_javier_recio:'mock-user',excelencia_schedule_repair_backup_v1:repairBackup,excelencia_schedule_repair_review_v1:JSON.stringify({acknowledged:true,raw:repairBackup}),gemini_api_key:'must-ignore',untrusted_key:'must-ignore'}}});
+            if(validRestore.values.eso_schedule_javier_recio!==JSON.stringify(appDefaultSchedule)||validRestore.values.eso_sync_remote_version_javier_recio!=='2026-01-01T00:00:00Z'||validRestore.values.eso_sync_dirty_javier_recio!=='true'||validRestore.values.eso_sync_change_seq_javier_recio!=='6'||validRestore.values.eso_sync_owner_id_javier_recio!=='mock-user'||validRestore.values.excelencia_schedule_repair_backup_v1!==repairBackup||!JSON.parse(validRestore.values.excelencia_schedule_repair_review_v1||'null')||Object.hasOwn(validRestore.values,'gemini_api_key')||Object.hasOwn(validRestore.values,'untrusted_key')) throw new Error('La restauración no conservó metadatos o no marcó los datos como pendientes.');
+            if(validRestore.values.thirdparty_app_data!=='preserve-me')throw new Error('La restauración modificó datos ajenos a EXCELENCIA.');
+            if(Object.hasOwn(validRestore.values,'eso_exams_javier_recio')||Object.hasOwn(validRestore.values,'eso_archive_gema_recio')||Object.hasOwn(validRestore.values,'eso_learning_previews_sof_a_recio')||Object.hasOwn(validRestore.values,'eso_sync_owner_id_gema_recio')||Object.hasOwn(validRestore.values,'excelencia_schedule_current_review_v1_gema_recio'))throw new Error('La restauración dejó datos o metadatos antiguos que no estaban en la copia, mezclando dos estados.');
+            const canceledRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:JSON.stringify(appDefaultSchedule)}},confirmResult:false});
             if(canceledRestore.values.eso_schedule_javier_recio!=='old') throw new Error('La restauración cancelada modificó datos.');
             const invalidRestore=await restoreScenario({backup:{format:'invalid',data:{eso_schedule_javier_recio:'changed'}}});
             if(invalidRestore.values.eso_schedule_javier_recio!=='old') throw new Error('Una copia inválida modificó datos.');
-            console.log('Pruebas de copia/restauración aisladas superadas: 4/4. Se conserva la copia histórica y su revisión vinculada; se rechazan claves ajenas, cancelaciones y formatos inválidos.');
+            const failedRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:JSON.stringify(appDefaultSchedule),eso_exams_javier_recio:'[]'}},failOnSet:2});
+            if(failedRestore.values.eso_schedule_javier_recio!=='old'||failedRestore.values.eso_exams_javier_recio!=='old-exams'||!failedRestore.alerts.some(message=>message.includes('Se ha recuperado el estado anterior')))throw new Error('Un fallo de almacenamiento dejó una restauración parcial o no recuperó los valores previos.');
+            const persistentFailureRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:JSON.stringify(appDefaultSchedule),eso_exams_javier_recio:'[]'}},failOnSet:2,failPersistently:true});
+            if(!persistentFailureRestore.alerts.some(message=>message.includes('no pudo recuperar todos los valores anteriores')))throw new Error('Un fallo persistente de almacenamiento no se comunicó como recuperación incompleta.');
+            console.log('Pruebas de copia/restauración aisladas superadas: 6 escenarios, incluido fallo único con rollback completo y fallo persistente comunicado sin afirmar recuperación.');
+            const profileWriteStart=html.indexOf('    function writeProfilePayload(');
+            const profileWriteEnd=html.indexOf('    // La secuencia de cambios detecta',profileWriteStart);
+            if(profileWriteStart<0||profileWriteEnd<0)throw new Error('No se encontró la escritura transaccional de perfiles descargados.');
+            const profileWriteSource=html.slice(profileWriteStart,profileWriteEnd);
+            function profileDownloadScenario({failOnSet=Infinity,failPersistently=false}={}){
+              const initial={eso_schedule_javier_recio:JSON.stringify(appDefaultSchedule),eso_exams_javier_recio:'[]',eso_archive_javier_recio:'[]',eso_learning_previews_javier_recio:'{}',eso_sync_updated_at_javier_recio:'2026-01-01T00:00:00.000Z',eso_sync_remote_version_javier_recio:'2026-01-01T00:00:00Z',eso_sync_owner_id_javier_recio:'mock-user',eso_sync_dirty_javier_recio:'true'};
+              const storage=makeStorage(initial,failOnSet,failPersistently);
+              let renders=0,error=null;
+              const sandbox={localStorage:storage,userKey(base){return base+'_javier_recio';},loadUserData(){renders++;},renderTodaySubjects(){renders++;},renderSchedule(){renders++;},renderExams(){renders++;},renderArchive(){renders++;},Date};
+              try{vm.runInNewContext(profileWriteSource+'\nwriteProfilePayload(payload,metadata)',{...sandbox,payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{},updatedAt:'2027-01-01T12:00:00+00:00'},metadata:{remoteVersion:'2027-01-01T12:00:00+00:00',ownerId:'mock-user'}});}catch(e){error=String(e.message||e);}
+              return {values:storage.snapshot(),initial,renders,error};
+            }
+            const successfulProfileDownload=profileDownloadScenario();
+            if(successfulProfileDownload.error||successfulProfileDownload.values.eso_schedule_javier_recio!==JSON.stringify(fullTestSchedule)||successfulProfileDownload.values.eso_sync_remote_version_javier_recio!=='2027-01-01T12:00:00+00:00'||successfulProfileDownload.values.eso_sync_updated_at_javier_recio!=='2027-01-01T12:00:00.000Z'||!validateBackup(successfulProfileDownload.values)||successfulProfileDownload.values.eso_sync_owner_id_javier_recio!=='mock-user'||successfulProfileDownload.values.eso_sync_dirty_javier_recio!=='false'||successfulProfileDownload.renders!==5)throw new Error('La descarga remota no aplicó de forma completa los datos y metadatos.');
+            const failedProfileDownload=profileDownloadScenario({failOnSet:4});
+            if(!failedProfileDownload.error?.includes('Se ha recuperado el estado local anterior')||JSON.stringify(failedProfileDownload.values)!==JSON.stringify(failedProfileDownload.initial)||failedProfileDownload.renders!==0)throw new Error('Un fallo de escritura durante la descarga dejó datos parciales o no recuperó el estado previo.');
+            const persistentProfileDownload=profileDownloadScenario({failOnSet:4,failPersistently:true});
+            if(!persistentProfileDownload.error?.includes('no pudo recuperar todos los valores locales anteriores')||persistentProfileDownload.renders!==0)throw new Error('Un fallo persistente durante la descarga no se comunicó como recuperación incompleta.');
+            console.log('Descarga remota transaccional: éxito completo, rollback ante fallo único y aviso explícito ante fallo persistente comprobados.');
+            if(!html.includes("localStorage.setItem(timestampKey,new Date(Date.parse(savedVersion)).toISOString())"))throw new Error('La subida no normaliza el timestamp local al formato ISO canónico.');
+            console.log('Timestamps de Supabase con zona +00:00: baseline exacta conservada, timestamp local normalizado y copia exportable validada.');
+
+
 
             const scheduleStart = html.indexOf('    function updateScheduleCell(');
             const scheduleEnd = html.indexOf('    function resetSchedule()', scheduleStart);
@@ -566,7 +852,10 @@ jobs:
             for (const [profile, slug, subject] of profiles) {
               const sandbox = {
                 currentUser: profile,
-                schedule: { Lunes: ['— Libre —'] },
+                schedule: { Lunes: Array(7).fill('— Libre —') },
+                DAYS: ['Lunes','Martes','Miércoles','Jueves','Viernes'],
+                HOURS: Array(7),
+                SUBJECTS: ['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa','— Libre —'].map(id=>({id})),
                 localStorage: {
                   setItem(key, value) { profileStore.set(key, String(value)); },
                   getItem(key) { return profileStore.has(key) ? profileStore.get(key) : null; }
@@ -579,9 +868,16 @@ jobs:
               const scheduleKey = 'eso_schedule_' + slug;
               const saved = JSON.parse(profileStore.get(scheduleKey) || 'null');
               if (!saved || saved.Lunes[0] !== subject) throw new Error('La edición del horario no se guardó en el perfil independiente de ' + profile + '.');
+              await vm.runInNewContext(scheduleFunction + "\nupdateScheduleCell('Domingo', 0, 'Matemáticas B'); updateScheduleCell('Lunes', 7, 'Matemáticas B'); updateScheduleCell('Lunes', 0, '<img src=x onerror=alert(1)>')", sandbox);
+              const afterInvalid=JSON.parse(profileStore.get(scheduleKey)||'null');
+              if(JSON.stringify(afterInvalid)!==JSON.stringify(saved))throw new Error('Una edición de horario inválida modificó los datos de '+profile+'.');
               if (!profileStore.has('eso_sync_updated_at_' + slug)) throw new Error('No se actualizó la marca temporal individual de ' + profile + '.');
               if(profileStore.get('eso_sync_dirty_'+slug)!=='true')throw new Error('La edición individual no quedó marcada como pendiente para '+profile+'.');
               if(profileStore.get('eso_sync_change_seq_'+slug)!=='1')throw new Error('La edición individual no incrementó su secuencia para '+profile+'.');
+              const beforeMalformedEdit=profileStore.get(scheduleKey);
+              sandbox.schedule.Lunes=['dato dañado'];
+              await vm.runInNewContext(scheduleFunction + "\nupdateScheduleCell('Lunes', 0, 'Matemáticas B')", sandbox);
+              if(profileStore.get(scheduleKey)!==beforeMalformedEdit)throw new Error('Una fila de horario mal formada se sobrescribió en '+profile+'.');
             }
             const scheduleKeys = [...profileStore.keys()].filter(key => key.startsWith('eso_schedule_'));
             if (scheduleKeys.length !== 3 || new Set(scheduleKeys).size !== 3) throw new Error('Las ediciones no quedaron aisladas en tres claves de horario distintas.');
@@ -591,15 +887,18 @@ jobs:
             const profileEnd = html.indexOf('    function updateUserLabels()', profileStart);
             if (profileStart < 0 || profileEnd < 0) throw new Error('No se encontraron userKey/loadUserData/switchUser.');
             const profileFunctions = html.slice(profileStart, profileEnd);
+            const profileSchedule = subject => ({...fullTestSchedule,Viernes:[subject,...fullTestSchedule.Viernes.slice(1)]});
             const independentStorage = makeStorage({
-              eso_schedule_gema_recio: JSON.stringify({Viernes:['GEMA - Debate']}),
-              eso_schedule_sof_a_recio: JSON.stringify({Viernes:['SOFÍA - Libre']}),
-              eso_schedule_javier_recio: JSON.stringify({Viernes:['JAVIER - Control']})
+              eso_schedule_gema_recio: JSON.stringify(profileSchedule('Debate')),
+              eso_schedule_sof_a_recio: JSON.stringify(profileSchedule('— Libre —')),
+              eso_schedule_javier_recio: JSON.stringify(profileSchedule('Geografía e Historia (EN)'))
             });
             const profileSandbox = {
               USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],
               currentUser:'GEMA RECIO',
-              schedule:{}, exams:[], archive:[],
+              schedule:{}, exams:[], archive:[], DEFAULT_SCHEDULE:appDefaultSchedule,
+              isValidSchedule:validateSchedule,
+              isValidProfilePayload:payload=>Boolean(payload&&validateSchedule(payload.schedule)&&Array.isArray(payload.exams)&&Array.isArray(payload.archive)),
               localStorage:independentStorage,
               updateUserLabels(){},
               renderTodaySubjects(){},
@@ -610,9 +909,9 @@ jobs:
             };
             vm.runInNewContext(profileFunctions + "\nloadUserData();\nswitchUser('SOFÍA RECIO');\nswitchUser('JAVIER RECIO');\nswitchUser('GEMA RECIO');", profileSandbox);
             const expectedSchedules = {
-              'GEMA RECIO':'GEMA - Debate',
-              'SOFÍA RECIO':'SOFÍA - Libre',
-              'JAVIER RECIO':'JAVIER - Control'
+              'GEMA RECIO':'Debate',
+              'SOFÍA RECIO':'— Libre —',
+              'JAVIER RECIO':'Geografía e Historia (EN)'
             };
             for (const [profile, expected] of Object.entries(expectedSchedules)) {
               profileSandbox.currentUser = profile;
@@ -621,9 +920,9 @@ jobs:
                 throw new Error('Al cargar/cambiar de perfil no se recuperó el horario propio de ' + profile + '.');
               }
             }
-            if (independentStorage.getItem('eso_schedule_gema_recio') !== JSON.stringify({Viernes:['GEMA - Debate']}) ||
-                independentStorage.getItem('eso_schedule_sof_a_recio') !== JSON.stringify({Viernes:['SOFÍA - Libre']}) ||
-                independentStorage.getItem('eso_schedule_javier_recio') !== JSON.stringify({Viernes:['JAVIER - Control']})) {
+            if (independentStorage.getItem('eso_schedule_gema_recio') !== JSON.stringify(profileSchedule('Debate')) ||
+                independentStorage.getItem('eso_schedule_sof_a_recio') !== JSON.stringify(profileSchedule('— Libre —')) ||
+                independentStorage.getItem('eso_schedule_javier_recio') !== JSON.stringify(profileSchedule('Geografía e Historia (EN)'))) {
               throw new Error('El cambio entre perfiles modificó una de las tres claves de horario.');
             }
             console.log('Prueba de carga y cambio entre perfiles superada: 3/3 horarios distintos recuperados sin alteración.');

@@ -117,7 +117,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <span>Actualizar app</span>
         </button>
 
-        <!-- API Key Button -->
+        <!-- Nube e IA -->
         <button id="apiKeyBtn" onclick="switchTab('nube')"
           class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100">
           <i data-lucide="key" class="w-4 h-4"></i>
@@ -144,6 +144,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         </button>
       </div>
       <div id="voiceSearchStatus" class="text-[11px] text-amber-800 mt-1 px-1 hidden"></div>
+      <p class="text-[10px] text-slate-500 mt-1 px-1">Las consultas, textos, fotos y fragmentos de resúmenes usados en previsiones se envían a Gemini. No incluyas datos personales.</p>
     </div>
 
     <!-- Navigation Tabs -->
@@ -341,8 +342,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label><div id="cloudStatus">Sin configurar</div></div></div>
 <div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="reviewCurrentProfileSchedules()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar horarios de perfiles</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
 <p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p><p class="text-xs text-slate-600 mt-2">Si existe una copia antigua de reparación, la sincronización permanecerá bloqueada hasta que confirmes expresamente que la has revisado y que no debe restaurarse. La copia original se conserva intacta.</p>
-<div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Activación:</strong> crea el proyecto Supabase, ejecuta <code>supabase/schema.sql</code> y despliega la función <code>ai-study</code>. Sigue la guía del README. La clave Gemini debe guardarse como secreto del servidor.</div>
-<p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
+<div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Configuración segura del proyecto existente:</strong> utiliza la URL y la clave pública de Supabase ya autorizadas. No ejecutes <code>supabase/schema.sql</code> ni vuelvas a aplicar migraciones sobre este proyecto. No despliegues funciones experimentales desde una rama de pruebas. La clave Gemini solo debe guardarse como secreto del servidor; nunca en esta página.</div>
+<p class="text-xs text-slate-500 mt-3">El texto que escribas, las fotografías que subas y los fragmentos de resúmenes guardados que se utilicen para preparar previsiones se envían a Gemini. Evita incluir nombres completos, datos personales o información que no sea necesaria.</p>
 </div></section>
 </main>
 
@@ -404,34 +405,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     </div>
   </div>
 
-  <!-- API KEY MODAL -->
-  <div id="apiKeyModal" class="fixed inset-0 bg-[#0f2942]/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-serif-title font-bold text-lg text-[#0f2942] flex items-center gap-2">
-          <i data-lucide="key" class="w-5 h-5 text-amber-600"></i>
-          Configurar API Key (Gemini)
-        </h3>
-        <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-slate-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <p class="text-sm text-slate-600 mb-3">
-        La clave se comparte de forma cómoda en este dispositivo para Gema, Sofía y Javier:
-      </p>
-      <ol class="text-xs text-slate-600 list-decimal pl-5 space-y-1 mb-4">
-        <li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[#0f2942] underline font-semibold">aistudio.google.com/apikey</a></li>
-        <li>Pulsa en <b>Create API key</b> y copia la clave (empieza por <code>AIza...</code>).</li>
-        <li>Pégala aquí abajo y pulsa <b>Guardar Clave</b>.</li>
-      </ol>
-      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm mb-4 focus:ring-2 focus:ring-[#0f2942]/20 outline-none" />
-      <div class="flex justify-end gap-2">
-        <button onclick="closeApiKeyModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancelar</button>
-        <button onclick="saveApiKey()" class="px-4 py-2 text-sm font-semibold navy-gradient hover:opacity-95 text-white rounded-xl">Guardar Clave</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
     Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.10</span>
@@ -480,6 +453,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       'Viernes':   ['Lengua y Literatura', 'Biología y Geología (EN)', 'Plástica', 'Geografía e Historia (EN)', 'Educación Física', 'Matemáticas B', '— Libre —']
     };
 
+    function isValidIsoDate(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00'))&&new Date(value+'T00:00:00').toISOString().slice(0,10)===value;}
+    function isValidIsoTimestamp(value){if(typeof value!=='string')return false;const match=value.match(/^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/i);return !!match&&isValidIsoDate(match[1])&&Number.isFinite(Date.parse(value));}
+
     function isValidSchedule(candidate) {
       if(!candidate||typeof candidate!=='object'||Array.isArray(candidate))return false;
       if(Object.keys(candidate).length!==DAYS.length)return false;
@@ -501,10 +477,23 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       return `${base}_${slug}`;
     }
 
+    function readProfileJson(key,fallback,validator,label) {
+      const raw=localStorage.getItem(key);
+      if(raw===null)return JSON.parse(JSON.stringify(fallback));
+      try {
+        const parsed=JSON.parse(raw);
+        if(validator(parsed))return parsed;
+      } catch(_) {}
+      console.warn('Datos locales de '+label+' inválidos en '+key+'. Se conservan sin sobrescribir.');
+      const status=document.getElementById('updateStatus');
+      if(status)status.textContent='Aviso: los datos locales de '+label+' de '+currentUser+' están dañados o tienen un formato antiguo. No se han borrado ni sobrescrito. Descarga una copia de seguridad antes de intentar repararlos.';
+      return JSON.parse(JSON.stringify(fallback));
+    }
+
     function loadUserData() {
-      schedule = JSON.parse(localStorage.getItem(userKey('eso_schedule'))) || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
-      exams = JSON.parse(localStorage.getItem(userKey('eso_exams'))) || [];
-      archive = JSON.parse(localStorage.getItem(userKey('eso_archive'))) || [];
+      schedule = readProfileJson(userKey('eso_schedule'),DEFAULT_SCHEDULE,isValidSchedule,'horario');
+      exams = readProfileJson(userKey('eso_exams'),[],value=>isValidProfilePayload({schedule,exams:value,archive:[],previews:{}}),'exámenes');
+      archive = readProfileJson(userKey('eso_archive'),[],value=>isValidProfilePayload({schedule,exams:[],archive:value,previews:{}}),'archivo de resúmenes');
     }
 
     function switchUser(userName) {
@@ -630,8 +619,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const essential = which === 'essential';
       panel.classList.remove('hidden');
       let saved = {}; try { saved = JSON.parse(localStorage.getItem('eso_learning_previews_' + currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_')) || '{}'); } catch (_) {}
-      const savedItem = Object.entries(saved).filter(([key]) => key.startsWith(subject + '|')).map(([,value]) => value).pop();
-      const list = savedItem ? (essential ? savedItem.essential : savedItem.plus) : [];
+      if(!saved||typeof saved!=='object'||Array.isArray(saved))saved={};
+      const savedItem = Object.entries(saved).filter(([key,value]) => key.startsWith(subject + '|')&&value&&typeof value==='object'&&!Array.isArray(value)).map(([,value]) => value).pop();
+      const candidateList = savedItem ? (essential ? savedItem.essential : savedItem.plus) : [];
+      const list = Array.isArray(candidateList) ? candidateList.filter(value=>typeof value==='string') : [];
       panel.innerHTML = essential
         ? `<h3 class="font-bold text-emerald-900 mb-2">IMPRESCINDIBLE · ${escapeHtml(subject)}</h3><p>Prioridad 1: conocimientos previos necesarios. Prioridad 2: aprendizajes vinculados directamente a los criterios de evaluación y competencias específicas del currículo de 4.º ESO. La etiqueta es una priorización pedagógica de EXCELENCIA, no una lista oficial publicada con ese nombre por la Comunidad de Madrid.</p>${list.length ? '<ul class="list-disc pl-5 mt-3">'+list.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')+'</ul>' : '<p class="mt-3 text-xs text-slate-500">Genera la previsión para guardar aquí los aprendizajes prioritarios de esta asignatura.</p>'}`
         : `<h3 class="font-bold text-amber-900 mb-2">PLUS++ · ${escapeHtml(subject)}</h3><p>Ampliación, razonamiento avanzado, aplicaciones científicas, conexiones entre materias y retos de dificultad alta para profundizar.</p>${list.length ? '<ul class="list-disc pl-5 mt-3">'+list.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')+'</ul>' : '<p class="mt-3 text-xs text-slate-500">Genera la previsión para guardar aquí los retos PLUS++ de esta asignatura.</p>'}`;
@@ -742,7 +733,16 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <div><b>Plan recomendado:</b><ul class="list-disc pl-5 mt-1">${plan.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>`;
         result.classList.remove('hidden');
         const previewKey = 'eso_learning_previews_' + currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_');
-        let savedPreviews = {}; try { savedPreviews = JSON.parse(localStorage.getItem(previewKey) || '{}'); } catch (_) {}
+        const previewRaw=localStorage.getItem(previewKey);
+        let savedPreviews={};
+        if(previewRaw!==null){
+          try{savedPreviews=JSON.parse(previewRaw);}
+          catch(_){status.textContent='La previsión se ha generado, pero no se ha guardado porque el archivo local de previsiones está dañado. El contenido original se conserva; descarga una copia antes de intentar repararlo.';return;}
+          if(!isValidProfilePayload({schedule,exams,archive,previews:savedPreviews})){
+            status.textContent='La previsión se ha generado, pero no se ha guardado porque las previsiones anteriores tienen una estructura dañada. El contenido original se conserva; descarga una copia antes de intentar repararlo.';
+            return;
+          }
+        }
         savedPreviews[subject + '|' + period] = { forecast: parsed.forecast, sourceLevel: parsed.sourceLevel || 'Previsión curricular', prerequisites, essential, plus, plan, generatedAt: new Date().toISOString() };
         localStorage.setItem(previewKey, JSON.stringify(savedPreviews));
         markProfileChanged();
@@ -785,32 +785,121 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       } catch (error) { alert('No se pudo crear la copia: ' + (error.message || error)); }
     }
 
+    function isValidBackupData(data) {
+      if(!data||typeof data!=='object'||Array.isArray(data))return false;
+      const profiles=new Map(USERS.map(profile=>[profile.toLowerCase().replace(/[^a-z0-9]/g,'_'),{schedule:JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),exams:[],archive:[],previews:{}}]));
+      const profileKey=/^eso_(schedule|exams|archive|learning_previews|sync_updated_at|sync_remote_version|sync_dirty|sync_change_seq|sync_owner_id)_([a-z0-9_]+)$/;
+      for(const [key,value] of Object.entries(data)){
+        if(typeof value!=='string')return false;
+        if(key==='eso_active_user'){if(!USERS.includes(value))return false;continue;}
+        if(key==='excelencia_schedule_repair_backup_v1'||key==='excelencia_schedule_repair_review_v1')continue;
+        const reviewMatch=key.match(/^excelencia_schedule_current_review_v1_([a-z0-9_]+)$/);
+        if(reviewMatch){
+          if(!profiles.has(reviewMatch[1]))return false;
+          let review;try{review=JSON.parse(value);}catch(_){return false;}
+          if(!review||review.acknowledged!==true||typeof review.raw!=='string')return false;
+          continue;
+        }
+        const match=key.match(profileKey);
+        if(!match){if(key.startsWith('eso_'))return false;continue;}
+        if(!profiles.has(match[2]))return false;
+        const [,kind,slug]=match;
+        if(kind==='sync_updated_at'){
+          if(!isValidIsoTimestamp(value))return false;
+          continue;
+        }
+        if(kind==='sync_remote_version'){
+          if(!isValidIsoTimestamp(value))return false;
+          continue;
+        }
+        if(kind==='sync_dirty'){
+          if(value!=='true'&&value!=='false')return false;
+          continue;
+        }
+        if(kind==='sync_change_seq'){
+          if(!/^\d+$/.test(value)||!Number.isSafeInteger(Number(value)))return false;
+          continue;
+        }
+        if(kind==='sync_owner_id'){
+          if(!value.trim()||value.length>200)return false;
+          continue;
+        }
+        let parsed;try{parsed=JSON.parse(value);}catch(_){return false;}
+        const profile=profiles.get(slug);
+        if(kind==='schedule')profile.schedule=parsed;
+        else if(kind==='exams')profile.exams=parsed;
+        else if(kind==='archive')profile.archive=parsed;
+        else if(kind==='learning_previews')profile.previews=parsed;
+      }
+      for(const profile of profiles.values()){
+        if(!isValidProfilePayload(profile))return false;
+      }
+      for(const slug of profiles.keys()){
+        const baseline=data['eso_sync_remote_version_'+slug];
+        const dirty=data['eso_sync_dirty_'+slug];
+        const owner=data['eso_sync_owner_id_'+slug];
+        if(baseline!==undefined&&(dirty===undefined||owner===undefined))return false;
+      }
+      for(const [key,value] of Object.entries(data)){
+        const reviewMatch=key.match(/^excelencia_schedule_current_review_v1_([a-z0-9_]+)$/);
+        if(!reviewMatch)continue;
+        const slug=reviewMatch[1];
+        const rawSchedule=data['eso_schedule_'+slug]||JSON.stringify(DEFAULT_SCHEDULE);
+        let review;try{review=JSON.parse(value);}catch(_){return false;}
+        if(review.raw!==rawSchedule)return false;
+      }
+      return true;
+    }
+
     async function restoreDataBackup(file) {
       if (!file) return;
       try {
         const backup = JSON.parse(await file.text());
         if (backup.format !== 'excelencia-backup-v1' || !backup.data || typeof backup.data !== 'object') throw new Error('El archivo no es una copia válida de EXCELENCIA.');
-        if (!confirm('Los datos actuales incluidos en la copia serán sustituidos. ¿Has descargado antes una copia del estado actual?')) return;
-        Object.entries(backup.data).forEach(([key, value]) => {
-          if ((/^eso_(schedule|exams|archive|learning_previews|sync_updated_at|sync_remote_version|sync_dirty|sync_change_seq|sync_owner_id)_/.test(key) || key === 'eso_active_user' || key === 'excelencia_schedule_repair_backup_v1' || key === 'excelencia_schedule_repair_review_v1' || key.startsWith('excelencia_schedule_current_review_v1_')) && typeof value === 'string') localStorage.setItem(key, value);
-        });
-        const legacyRaw=localStorage.getItem('excelencia_schedule_repair_backup_v1');
-        const legacyReviewRaw=localStorage.getItem('excelencia_schedule_repair_review_v1');
-        if(legacyReviewRaw){
-          try{const review=JSON.parse(legacyReviewRaw);if(!legacyRaw||review.raw!==legacyRaw||review.acknowledged!==true)localStorage.removeItem('excelencia_schedule_repair_review_v1');}
-          catch(_){localStorage.removeItem('excelencia_schedule_repair_review_v1');}
-        }
-        USERS.forEach(profile => {
+        if(!isValidBackupData(backup.data))throw new Error('La copia contiene datos incompletos, dañados o incompatibles. No se ha restaurado ningún dato.');
+        if (!confirm('La copia se restaurará como una instantánea completa de EXCELENCIA para los tres perfiles. Se sustituirán los datos incluidos y se eliminarán del dispositivo las claves de EXCELENCIA que no aparezcan en la copia. Descarga antes una copia del estado actual. ¿Quieres continuar?')) return;
+        const isRestorableKey=key=>(/^eso_(schedule|exams|archive|learning_previews|sync_updated_at|sync_remote_version|sync_dirty|sync_change_seq|sync_owner_id)_/.test(key)||key==='eso_active_user'||key==='excelencia_schedule_repair_backup_v1'||key==='excelencia_schedule_repair_review_v1'||key.startsWith('excelencia_schedule_current_review_v1_'));
+        // La copia es una instantánea completa de los datos EXCELENCIA exportables.
+        // Limpiar primero todas las claves conocidas evita mezclar datos antiguos del dispositivo
+        // cuando una clave o un perfil no aparece en la copia restaurada.
+        const affectedKeys=new Set(Object.keys(backup.data).filter(isRestorableKey));
+        affectedKeys.add('eso_active_user');
+        affectedKeys.add('excelencia_schedule_repair_backup_v1');
+        affectedKeys.add('excelencia_schedule_repair_review_v1');
+        USERS.forEach(profile=>{
           const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
-          const hasProfileData=['eso_schedule','eso_exams','eso_archive','eso_learning_previews'].some(base=>localStorage.getItem(base+'_'+slug)!==null);
-          if(hasProfileData){
-            const seqKey='eso_sync_change_seq_'+slug;
-            const current=Number(localStorage.getItem(seqKey)||0);
-            localStorage.setItem(seqKey,String(Number.isSafeInteger(current)&&current>=0?current+1:1));
-            localStorage.setItem('eso_sync_updated_at_'+slug,new Date().toISOString());
-            localStorage.setItem('eso_sync_dirty_'+slug,'true');
-          }
+          ['eso_schedule_','eso_exams_','eso_archive_','eso_learning_previews_','eso_sync_updated_at_','eso_sync_remote_version_','eso_sync_dirty_','eso_sync_change_seq_','eso_sync_owner_id_','excelencia_schedule_current_review_v1_'].forEach(prefix=>affectedKeys.add(prefix+slug));
         });
+        const beforeRestore=new Map([...affectedKeys].map(key=>[key,localStorage.getItem(key)]));
+        try{
+          for(const key of affectedKeys){if(!Object.prototype.hasOwnProperty.call(backup.data,key))localStorage.removeItem(key);}
+          Object.entries(backup.data).forEach(([key,value])=>{if(isRestorableKey(key)&&typeof value==='string')localStorage.setItem(key,value);});
+          const legacyRaw=localStorage.getItem('excelencia_schedule_repair_backup_v1');
+          const legacyReviewRaw=localStorage.getItem('excelencia_schedule_repair_review_v1');
+          if(legacyReviewRaw){
+            try{const review=JSON.parse(legacyReviewRaw);if(!legacyRaw||review.raw!==legacyRaw||review.acknowledged!==true)localStorage.removeItem('excelencia_schedule_repair_review_v1');}
+            catch(_){localStorage.removeItem('excelencia_schedule_repair_review_v1');}
+          }
+          USERS.forEach(profile=>{
+            const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
+            const hasProfileData=['eso_schedule','eso_exams','eso_archive','eso_learning_previews'].some(base=>localStorage.getItem(base+'_'+slug)!==null);
+            if(hasProfileData){
+              const seqKey='eso_sync_change_seq_'+slug;
+              const current=Number(localStorage.getItem(seqKey)||0);
+              localStorage.setItem(seqKey,String(Number.isSafeInteger(current)&&current>=0?current+1:1));
+              localStorage.setItem('eso_sync_updated_at_'+slug,new Date().toISOString());
+              localStorage.setItem('eso_sync_dirty_'+slug,'true');
+            }
+          });
+        }catch(restoreError){
+          let rollbackFailed=false;
+          for(const [key,previousValue] of beforeRestore){
+            try{if(previousValue===null)localStorage.removeItem(key);else localStorage.setItem(key,previousValue);}
+            catch(_){rollbackFailed=true;}
+          }
+          if(rollbackFailed)throw new Error('La restauración se interrumpió y el navegador no pudo recuperar todos los valores anteriores. No cierres esta pestaña; descarga una copia de seguridad si aún puedes.');
+          throw new Error('La restauración no se pudo completar. Se ha recuperado el estado anterior de este dispositivo; libera espacio e inténtalo de nuevo.');
+        }
         currentUser = localStorage.getItem('eso_active_user') || currentUser;
         if (!USERS.includes(currentUser)) currentUser = USERS[0];
         updateUserLabels(); loadUserData(); renderTodaySubjects(); renderSchedule(); renderExams(); renderArchive();
@@ -992,32 +1081,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       }
     });
 
-    // ======= API KEY MODAL =======
-    function openApiKeyModal() {
-      const modal = document.getElementById('apiKeyModal');
-      document.getElementById('apiKeyInput').value = localStorage.getItem('gemini_api_key') || '';
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function closeApiKeyModal() {
-      const modal = document.getElementById('apiKeyModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function saveApiKey() {
-      const val = document.getElementById('apiKeyInput').value.trim();
-      if (val) {
-        localStorage.setItem('gemini_api_key', val);
-      } else {
-        localStorage.removeItem('gemini_api_key');
-      }
-      updateApiKeyButton();
-      closeApiKeyModal();
-    }
-
     function updateApiKeyButton(){const txt=document.getElementById('apiKeyBtnText');if(txt)txt.textContent='Nube e IA';}
 
     // ======= FOTOS Y ANÁLISIS CON IA =======
@@ -1120,6 +1183,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if (status && selectedFilesBase64.length) status.textContent = selectedFilesBase64.length + ' de 10 fotografías preparadas.';
     }
 
+    function isValidStudyAnalysis(parsed){
+      return !!parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&typeof parsed.resumen==='string'&&parsed.resumen.trim().length>0&&Array.isArray(parsed.preguntas)&&parsed.preguntas.length===4&&parsed.preguntas.every(question=>question&&typeof question==='object'&&!Array.isArray(question)&&typeof question.pregunta==='string'&&question.pregunta.trim().length>0&&typeof question.rubrica==='string'&&question.rubrica.trim().length>0);
+    }
+
     async function analyzeNotes() {
       const subject=document.getElementById('subjectSelect').value,notesText=document.getElementById('notesText').value.trim();
       if(!selectedFilesBase64.length&&!notesText){alert('Sube al menos una foto de tus apuntes o escribe el tema visto en clase.');return;}
@@ -1127,7 +1194,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const btn=document.getElementById('analyzeBtn'),status=document.getElementById('analyzeStatus');btn.disabled=true;btn.classList.add('opacity-60');status.textContent='Analizando las fotografías y preparando cuatro preguntas…';
       try{
         const {data:parsed,error}=await supabaseClient.functions.invoke('ai-study',{body:{action:'analyze',profile:currentUser,subject,notes:notesText,images:selectedFilesBase64.map(img=>({mimeType:img.mimeType,data:img.data}))}});
-        if(error)throw new Error(await functionErrorMessage(error));if(!parsed||!parsed.resumen||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)throw new Error('La IA no devolvió un resumen y cuatro preguntas válidas.');
+        if(error)throw new Error(await functionErrorMessage(error));if(!isValidStudyAnalysis(parsed))throw new Error('La IA no devolvió un resumen y cuatro preguntas completas. No se ha guardado un resultado incompleto.');
         displayResult(subject,parsed);saveToArchive(subject,parsed);status.textContent='¡Listo! Resumen y examen guardados en Camino al 10.';
       }catch(err){console.error(err);status.textContent='No se pudo analizar: '+(err.message||'comprueba la configuración de Supabase.');}
       finally{btn.disabled=false;btn.classList.remove('opacity-60');}
@@ -1188,7 +1255,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     function updateScheduleCell(day, rowIdx, value) {
-      if (!schedule[day]) schedule[day] = [];
+      const allowedSubjects=new Set(SUBJECTS.map(subject=>subject.id));
+      if(!DAYS.includes(day)||!Number.isInteger(rowIdx)||rowIdx<0||rowIdx>=HOURS.length||!allowedSubjects.has(value)){console.warn('Cambio de horario rechazado: día, hora o asignatura no válidos.');return;}
+      if(!Array.isArray(schedule[day])||schedule[day].length!==HOURS.length){console.warn('Cambio de horario rechazado: la fila local no tiene la estructura esperada.');return;}
       schedule[day][rowIdx] = value;
       localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
       markProfileChanged();
@@ -1196,6 +1265,15 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     function resetSchedule() {
+      const storedRaw=localStorage.getItem(userKey('eso_schedule'));
+      if(storedRaw!==null){
+        let storedSchedule=null;
+        try{storedSchedule=JSON.parse(storedRaw);}catch(_){}
+        if(!isValidSchedule(storedSchedule)){
+          alert('No se ha restaurado el horario porque el dato guardado tiene una estructura dañada. Primero descarga una copia de seguridad; el contenido original se conserva.');
+          return;
+        }
+      }
       schedule = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
       localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
       markProfileChanged();
@@ -1210,6 +1288,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const date = document.getElementById('examDate').value;
       if (!topic || !date) {
         alert('Introduce el tema y la fecha del examen.');
+        return;
+      }
+      if(!SUBJECTS.some(item=>item.id===subject)||!isValidIsoDate(date)){
+        alert('Selecciona una asignatura válida e introduce una fecha real para el examen.');
         return;
       }
       exams.push({ id: Date.now(), subject, topic, date });
@@ -1361,7 +1443,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         btn.classList.remove('bg-rose-100', 'text-rose-700', 'border-rose-300', 'animate-pulse');
         const query = document.getElementById('geminiSearchInput').value.trim();
         if (query) {
-          statusEl.textContent = 'Búsqueda por voz capturada. Consultando a Gemini 3.8 Flash...';
+          statusEl.textContent = 'Búsqueda por voz capturada. Consultando al asistente de IA...';
           runGeminiSearch();
         } else {
           statusEl.classList.add('hidden');
@@ -1401,7 +1483,34 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function cloudSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();cloudUser=null;cloudStatus('Sesión cerrada');cloudMessage(error?'No se pudo cerrar la sesión: '+error.message:'Has cerrado la sesión de la nube.');}
     function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||JSON.stringify(DEFAULT_SCHEDULE)),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),previews:JSON.parse(localStorage.getItem(userKey('eso_learning_previews'))||'{}'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
     function hasLocalProfileData(){return ['eso_schedule','eso_exams','eso_archive','eso_learning_previews'].some(key=>localStorage.getItem(userKey(key))!==null);}
-    function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
+    function writeProfilePayload(payload,syncMetadata=null){
+      const keys=['eso_schedule','eso_exams','eso_archive','eso_learning_previews','eso_sync_updated_at'];
+      if(syncMetadata)keys.push('eso_sync_remote_version','eso_sync_owner_id','eso_sync_dirty');
+      const before=new Map(keys.map(base=>{const key=userKey(base);return[key,localStorage.getItem(key)];}));
+      try{
+        localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));
+        localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));
+        localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));
+        localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));
+        const updatedAtValue=payload.updatedAt||new Date().toISOString();
+        if(!Number.isFinite(Date.parse(updatedAtValue)))throw new Error('La fecha de la versión remota no es válida.');
+        localStorage.setItem(userKey('eso_sync_updated_at'),new Date(Date.parse(updatedAtValue)).toISOString());
+        if(syncMetadata){
+          localStorage.setItem(userKey('eso_sync_remote_version'),syncMetadata.remoteVersion);
+          localStorage.setItem(userKey('eso_sync_owner_id'),syncMetadata.ownerId);
+          localStorage.setItem(userKey('eso_sync_dirty'),'false');
+        }
+      }catch(error){
+        let rollbackFailed=false;
+        for(const [key,value] of before){
+          try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}
+          catch(_){rollbackFailed=true;}
+        }
+        if(rollbackFailed)throw new Error('La descarga remota se interrumpió y el navegador no pudo recuperar todos los valores locales anteriores. No cierres esta pestaña; descarga una copia si aún puedes.');
+        throw new Error('La descarga remota no se completó. Se ha recuperado el estado local anterior; libera espacio e inténtalo de nuevo.');
+      }
+      loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();
+    }
     // La secuencia de cambios detecta ediciones incluso si ocurren dentro del mismo milisegundo, también durante una petición.
     function markProfileChanged(){const seqKey=userKey('eso_sync_change_seq');const current=Number(localStorage.getItem(seqKey)||0);localStorage.setItem(seqKey,String(Number.isSafeInteger(current)&&current>=0?current+1:1));localStorage.setItem(userKey('eso_sync_dirty'),'true');localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());}
     function decideProfileSyncAction({remoteExists,hasLocalData,hasBaseline,baselineVersion,remoteUpdatedAt,isDirty}){
@@ -1426,9 +1535,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if(!Array.isArray(payload.exams)||!Array.isArray(payload.archive))return false;
       if(payload.previews!==undefined&&(!payload.previews||typeof payload.previews!=='object'||Array.isArray(payload.previews)))return false;
       if(!isValidSchedule(payload.schedule))return false;
-      if(!payload.exams.every(item=>item&&typeof item==='object'&&!Array.isArray(item)))return false;
-      if(!payload.archive.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&Array.isArray(item.preguntas)))return false;
-      if(!Object.values(payload.previews||{}).every(item=>item&&typeof item==='object'&&!Array.isArray(item)))return false;
+      const allowedSubjects=new Set(SUBJECTS.map(subject=>subject.id));
+      const validText=value=>typeof value==='string';
+      if(!payload.exams.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&typeof item.id==='number'&&Number.isSafeInteger(item.id)&&isValidIsoDate(item.date)&&allowedSubjects.has(item.subject)&&validText(item.topic)))return false;
+      if(!payload.archive.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&allowedSubjects.has(item.subject)&&validText(item.date)&&item.date.trim()&&validText(item.resumen)&&Array.isArray(item.preguntas)&&item.preguntas.every(question=>question&&typeof question==='object'&&!Array.isArray(question)&&validText(question.pregunta)&&validText(question.rubrica))))return false;
+      const validStringList=value=>Array.isArray(value)&&value.every(validText);
+      if(!Object.values(payload.previews||{}).every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&validText(item.forecast)&&validStringList(item.essential)&&validStringList(item.plus)&&(item.prerequisites===undefined||validStringList(item.prerequisites))&&(item.plan===undefined||validStringList(item.plan))&&(item.sourceLevel===undefined||validText(item.sourceLevel))&&(item.generatedAt===undefined||validText(item.generatedAt))))return false;
       return true;
     }
 
@@ -1469,6 +1581,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       cloudMessage('Sincronizando '+profileName+'…');
       try{
         const local=profilePayload();
+        if(!isValidProfilePayload(local)){
+          cloudMessage('Sincronización pausada: los datos locales de este perfil no superan la validación. No se ha consultado ni modificado Supabase; revisa o exporta una copia antes de corregirlos.');
+          return;
+        }
         const hasLocal=hasLocalProfileData();
         const localTimestampAtStart=localStorage.getItem(timestampKey);
         const changeSeqAtStart=localStorage.getItem(changeSeqKey)||'0';
@@ -1478,7 +1594,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         const dirtyRaw=localStorage.getItem(dirtyKey);
         const isDirty=dirtyRaw==='true';
         const changeSeqRaw=localStorage.getItem(changeSeqKey);
-        if((dirtyRaw!==null&&dirtyRaw!=='true'&&dirtyRaw!=='false')||(hasBaseline&&(dirtyRaw===null||!boundUserId))||(changeSeqRaw!==null&&(!/^\d+$/.test(changeSeqRaw)||!Number.isSafeInteger(Number(changeSeqRaw))))){
+        if((dirtyRaw!==null&&dirtyRaw!=='true'&&dirtyRaw!=='false')||(hasBaseline&&(dirtyRaw===null||!boundUserId))||(localTimestampAtStart!==null&&!isValidIsoTimestamp(localTimestampAtStart))||(changeSeqRaw!==null&&(!/^\d+$/.test(changeSeqRaw)||!Number.isSafeInteger(Number(changeSeqRaw))))){
           cloudMessage('Sincronización pausada: los metadatos locales de versión o cambios están incompletos o dañados. No se ha modificado ningún dato.');
           return;
         }
@@ -1507,10 +1623,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         }
         const action=decideProfileSyncAction({remoteExists:!!remote,hasLocalData:hasLocal,hasBaseline,baselineVersion,remoteUpdatedAt:remote?.updated_at,isDirty});
         if(action==='download'){
-          writeProfilePayload({...remote.payload,updatedAt:remote.updated_at});
-          localStorage.setItem(baselineKey,remote.updated_at);
-          localStorage.setItem(ownerKey,authUserId);
-          localStorage.setItem(dirtyKey,'false');
+          writeProfilePayload({...remote.payload,updatedAt:remote.updated_at},{remoteVersion:remote.updated_at,ownerId:authUserId});
           cloudMessage('Se ha descargado la versión remota de '+profileName+'.');
         }
         else if(action==='upload'){
@@ -1549,7 +1662,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           localStorage.setItem(baselineKey,savedVersion);
           localStorage.setItem(ownerKey,authUserId);
           if(localStorage.getItem(timestampKey)===localTimestampAtStart&&(localStorage.getItem(changeSeqKey)||'0')===changeSeqAtStart){
-            localStorage.setItem(timestampKey,savedVersion);
+            localStorage.setItem(timestampKey,new Date(Date.parse(savedVersion)).toISOString());
             localStorage.setItem(dirtyKey,'false');
             cloudMessage('Perfil '+profileName+' sincronizado correctamente.');
           }else{
