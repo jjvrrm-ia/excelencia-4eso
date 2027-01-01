@@ -1,4 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { Redis } from "npm:@upstash/redis@1.41.1";
+import { Ratelimit } from "npm:@upstash/ratelimit@2.2.4";
+import { checkAiRateLimit } from "./rate-limit.ts";
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const profiles=new Set(["GEMA RECIO","SOFÍA RECIO","JAVIER RECIO"]);
@@ -62,6 +65,29 @@ Deno.serve(async req=>{
    const english=/ingl[eé]s/i.test(subject)||/\(EN\)/i.test(subject);
    prompt="Eres un profesor excelente para 4.º ESO del IES Los Castillos. Asignatura: "+subject+". "+(english?"Responde en inglés claro y apropiado para 4.º ESO.":"Responde en español de España, nivel 4.º ESO LOMLOE.")+" Enfoque didáctico específico: "+(subjectGuidance[subject]||"Basa el resumen y las preguntas exclusivamente en los apuntes aportados.")+" No inventes temario, criterios de evaluación ni porcentajes que no estén respaldados por apuntes o documentación vigente. Si la documentación del centro disponible no está actualizada, prioriza los apuntes y no presentes criterios antiguos como vigentes. Analiza las fotos y el texto sin inventar contenido. Crea resumen organizado con ideas clave, definiciones, fórmulas o fechas, ejemplos y errores frecuentes. Genera exactamente cuatro preguntas basadas en los apuntes, de dificultad creciente (Básica, Media, Alta, Reto), cada una con respuesta modelo. Texto adicional: "+notes+" Devuelve JSON con formato exacto: {\"resumen\":\"...\",\"preguntas\":[{\"pregunta\":\"...\",\"dificultad\":\"Básica\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Media\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Alta\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Reto\",\"rubrica\":\"...\"}]}";
   }else return reply({error:"Acción desconocida."},400);
+
+  // Límite persistente por usuario autenticado y operación. Si Redis falla o no está configurado,
+  // se bloquea la llamada a Gemini (fail closed).
+  let quota;
+  try{
+   quota=await checkAiRateLimit({
+    userId:userData.user.id,
+    action,
+    env:Deno.env,
+    Redis,
+    Ratelimit
+   });
+  }catch(rateLimitError){
+   console.error("Servicio de límites de uso no disponible:",String(rateLimitError?.message||rateLimitError).slice(0,200));
+   return reply({error:"El control de uso no está disponible. No se ha enviado la petición a Gemini. Inténtalo más tarde."},503);
+  }
+  if(!quota.allowed){
+   const retryAfter=Math.max(1,Math.ceil((quota.reset-Date.now())/1000));
+   return new Response(JSON.stringify({error:"Has alcanzado temporalmente el límite de uso. Inténtalo de nuevo más tarde."}),{
+    status:429,
+    headers:{...cors,"Content-Type":"application/json","Access-Control-Expose-Headers":"Retry-After","Retry-After":String(retryAfter)}
+   });
+  }
 
   const geminiModels=[];
   if(geminiKey){
