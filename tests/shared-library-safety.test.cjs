@@ -35,7 +35,7 @@ test('la migración usa membresías explícitas y bucket privado', () => {
   assert.match(migration, /using \(exists \(/);
   assert.match(migration, /public = false/);
   assert.match(migration, /review_status text not null default 'pending'/);
-  assert.match(migration, /storage\.foldername\(name\)\)\[1\] = auth\.uid\(\)::text/);
+  assert.match(migration, /storage\.foldername\(name\)\)\[1\] = \(select auth\.uid\(\)\)::text/);
   assert.doesNotMatch(migration, /for delete to authenticated/i);
   assert.doesNotMatch(migration, /for update to authenticated/i);
   assert.doesNotMatch(migration, /insert into public\.excelencia_library_members/i);
