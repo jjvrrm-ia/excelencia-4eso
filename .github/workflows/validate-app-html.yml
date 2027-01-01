@@ -277,8 +277,10 @@ jobs:
             ['exams must be an array', {...validPayload,exams:{}}, false],
             ['valid archive entry preserves the app date format', {...validPayload,archive:[{subject:'Geografía e Historia (EN)',date:'01/01/2027',resumen:'Resumen',preguntas:[{pregunta:'Pregunta',rubrica:'Rúbrica'}]}]}, true],
             ['archive question entries must contain text fields', {...validPayload,archive:[{subject:'Geografía e Historia (EN)',date:'2027-01-03',resumen:'Resumen',preguntas:[null]}]}, false],
+            ['valid exam entry with ISO date is accepted', {...validPayload,exams:[{id:42,date:'2027-01-02',subject:'Matemáticas B',topic:'Tema'}]}, true],
             ['exam entries must contain safe typed fields', {...validPayload,exams:[{id:'1);alert(1);//',date:'2027-01-02',subject:'Matemáticas B',topic:'Tema'}]}, false],
             ['exam entries reject invalid dates', {...validPayload,exams:[{id:1,date:'no-date',subject:'Matemáticas B',topic:'Tema'}]}, false],
+            ['exam entries reject impossible calendar dates', {...validPayload,exams:[{id:1,date:'2027-02-31',subject:'Matemáticas B',topic:'Tema'}]}, false],
             ['preview entries must contain usable lists', {...validPayload,previews:{'Matemáticas B|semana':{forecast:'Previsión',essential:'no es una lista',plus:[]}}}, false],
             ['preview list entries must be strings', {...validPayload,previews:{'Matemáticas B|semana':{forecast:'Previsión',essential:[{}],plus:[]}}}, false],
             ['valid structured preview is accepted', {...validPayload,previews:{'Matemáticas B|semana':{forecast:'Previsión',essential:['Concepto'],plus:['Reto'],prerequisites:['Base'],plan:['Repasar']}}}, true],
@@ -290,6 +292,25 @@ jobs:
             if (actual !== expected) throw new Error('Remote payload validation: ' + name + ' expected ' + expected + ', got ' + actual);
           }
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
+          const backupValidatorStart=html.indexOf('    function isValidBackupData(');
+          const backupValidatorEnd=html.indexOf('    async function restoreDataBackup(',backupValidatorStart);
+          if(backupValidatorStart<0||backupValidatorEnd<0)throw new Error('No se encontró el validador de copias de seguridad.');
+          const backupValidatorSource=html.slice(backupValidatorStart,backupValidatorEnd);
+          const validateBackup=vm.runInNewContext(backupValidatorSource+'\\n'+helper+'\\nisValidBackupData',{USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],DEFAULT_SCHEDULE:appDefaultSchedule,isValidSchedule:validateSchedule,SUBJECTS:scheduleSandbox.SUBJECTS});
+          const validBackup={eso_active_user:'JAVIER RECIO',eso_schedule_javier_recio:JSON.stringify(fullTestSchedule),eso_exams_javier_recio:JSON.stringify([{id:42,date:'2027-01-02',subject:'Matemáticas B',topic:'Tema'}]),eso_archive_javier_recio:JSON.stringify([]),eso_learning_previews_javier_recio:JSON.stringify({})};
+          const backupCases=[
+            ['valid profile backup accepted',validBackup,true],
+            ['malformed JSON rejected', {...validBackup,eso_exams_javier_recio:'{'},false],
+            ['unknown profile key rejected', {...validBackup,eso_schedule_perfil_inventado:JSON.stringify(fullTestSchedule)},false],
+            ['unknown key rejected', {...validBackup,unexpected:'value'},false],
+            ['invalid schedule rejected', {...validBackup,eso_schedule_javier_recio:JSON.stringify({Lunes:['Asignatura inventada']})},false],
+            ['invalid nested preview rejected', {...validBackup,eso_learning_previews_javier_recio:JSON.stringify({x:{forecast:'Previsión',essential:[{}],plus:[]}})},false],
+            ['schedule review not matching restored schedule rejected', {...validBackup,excelencia_schedule_current_review_v1_javier_recio:JSON.stringify({acknowledged:true,raw:JSON.stringify(appDefaultSchedule)})},false],
+            ['matching schedule review accepted', {...validBackup,excelencia_schedule_current_review_v1_javier_recio:JSON.stringify({acknowledged:true,raw:JSON.stringify(fullTestSchedule)})},true]
+          ];
+          for(const [name,data,expected] of backupCases){const actual=validateBackup(data);if(actual!==expected)throw new Error('Backup validation '+name+': expected '+expected+', got '+actual);}
+          console.log('Validación previa a restauración de copias: '+backupCases.length+'/'+backupCases.length+'.');
+
 
           const renderTodayStart=html.indexOf('    function renderTodaySubjects()');
           const renderTodayEnd=html.indexOf('    function renderSubjectWorkspace()',renderTodayStart);
