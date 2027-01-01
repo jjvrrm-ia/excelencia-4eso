@@ -46,6 +46,7 @@ class MemoryStorage {
 
 test("acepta copias válidas y conserva horarios personalizados independientes", () => {
   const data = validData();
+  console.log('backup key diagnostics', Object.entries(data).map(([key, value]) => [key, isValidBackupData({ [key]: value })]));
   assert.equal(isValidBackupData(data), true);
   assert.equal(isValidIsoDate("2028-02-29"), true);
   assert.equal(isValidIsoDate("2027-02-29"), false);
