@@ -255,7 +255,7 @@ jobs:
           ];
           for(const [name,value,expected] of localScheduleCases){const actual=validateSchedule(value);if(actual!==expected)throw new Error('Local schedule validation '+name+': expected '+expected+', got '+actual);}
           console.log('Validación de horarios locales/importados: '+localScheduleCases.length+'/'+localScheduleCases.length+'.');
-          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload',{isValidSchedule:validateSchedule});
+          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload',{isValidSchedule:validateSchedule,SUBJECTS:scheduleSandbox.SUBJECTS});
           const defaultScheduleStart = html.indexOf('    const DEFAULT_SCHEDULE = {');
           const defaultScheduleEnd = html.indexOf('\n    };', defaultScheduleStart);
           if(defaultScheduleStart<0||defaultScheduleEnd<0)throw new Error('No se pudo extraer DEFAULT_SCHEDULE para probar el primer acceso.');
@@ -274,7 +274,13 @@ jobs:
             ['incomplete weekday is rejected', {...validPayload,schedule:{...fullTestSchedule,Lunes:Array(6).fill('Matemáticas B')}}, false],
             ['empty schedule is rejected', {...validPayload,schedule:{}}, false],
             ['exams must be an array', {...validPayload,exams:{}}, false],
-            ['archive entries must contain question arrays', {...validPayload,archive:[{subject:'Historia'}]}, false],
+            ['archive entries must contain question arrays', {...validPayload,archive:[{subject:'Geografía e Historia (EN)',date:'2027-01-03',resumen:'Resumen',preguntas:[{pregunta:'Pregunta',rubrica:'Rúbrica'}]}]}, true],
+            ['archive question entries must contain text fields', {...validPayload,archive:[{subject:'Geografía e Historia (EN)',date:'2027-01-03',resumen:'Resumen',preguntas:[null]}]}, false],
+            ['exam entries must contain safe typed fields', {...validPayload,exams:[{id:'1);alert(1);//',date:'2027-01-02',subject:'Matemáticas B',topic:'Tema'}]}, false],
+            ['exam entries reject invalid dates', {...validPayload,exams:[{id:1,date:'no-date',subject:'Matemáticas B',topic:'Tema'}]}, false],
+            ['preview entries must contain usable lists', {...validPayload,previews:{'Matemáticas B|semana':{forecast:'Previsión',essential:'no es una lista',plus:[]}}}, false],
+            ['preview list entries must be strings', {...validPayload,previews:{'Matemáticas B|semana':{forecast:'Previsión',essential:[{}],plus:[]}}}, false],
+            ['valid structured preview is accepted', {...validPayload,previews:{'Matemáticas B|semana':{forecast:'Previsión',essential:['Concepto'],plus:['Reto'],prerequisites:['Base'],plan:['Repasar']}}}, true],
             ['previews must be an object', {...validPayload,previews:[]}, false],
             ['null payload is invalid', null, false]
           ];
