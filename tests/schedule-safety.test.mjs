@@ -84,3 +84,123 @@ test('the three profiles retain separate schedule storage keys', () => {
   assert.match(html, /function userKey\(base\)/);
   assert.match(html, /return \x60\$\{base\}_\$\{slug\}\x60/);
 });
+
+
+function createSyncHarness({ schedule, reviewedRaw = null, remote = null }) {
+  const values = new Map();
+  const scheduleRaw = JSON.stringify(schedule);
+  values.set('eso_schedule_gema_recio', scheduleRaw);
+  values.set('eso_sync_updated_at_gema_recio', '2027-01-01T00:00:00.000Z');
+  if (reviewedRaw !== null) {
+    values.set('excelencia_schedule_current_review_v1_gema_recio',
+      JSON.stringify({ acknowledged: true, raw: reviewedRaw, acknowledgedAt: '2027-01-01T00:00:00.000Z' }));
+  }
+  let remoteReads = 0;
+  let remoteWrites = 0;
+  let downloadedPayload = null;
+  let message = '';
+  const localStorage = {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, String(value))
+  };
+  const supabaseClient = {
+    from() {
+      return {
+        select() {
+          return {
+            eq() {
+              return {
+                async maybeSingle() {
+                  remoteReads++;
+                  return { data: remote, error: null };
+                }
+              };
+            }
+          };
+        },
+        async upsert() {
+          remoteWrites++;
+          return { error: null };
+        }
+      };
+    }
+  };
+  const context = vm.createContext({
+    localStorage,
+    supabaseClient,
+    cloudUser: { email: 'test@example.invalid', id: 'test-user' },
+    currentUser: 'GEMA RECIO',
+    DAYS: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'],
+    userKey: base => base + '_gema_recio',
+    profilePayload: () => ({ schedule, updatedAt: '2027-01-01T00:00:00.000Z' }),
+    hasLocalProfileData: () => true,
+    writeProfilePayload: payload => { downloadedPayload = payload; },
+    cloudMessage: value => { message = value; },
+    cloudStatus: () => {},
+    Date,
+    JSON
+  });
+  const start = html.indexOf('async function syncNow()');
+  const end = html.indexOf('\n    function reviewLegacyScheduleRepairBackup()', start);
+  assert.ok(start >= 0 && end > start, 'syncNow source should be present');
+  vm.runInContext(html.slice(start, end), context);
+  return {
+    run: () => context.syncNow(),
+    counts: () => ({ remoteReads, remoteWrites }),
+    downloaded: () => downloadedPayload,
+    message: () => message
+  };
+}
+
+test('sync does not contact Supabase when the exact local schedule has not been reviewed', async () => {
+  const schedule = {
+    Lunes: ['Matemáticas B'], Martes: ['Física'], Miércoles: ['Química'],
+    Jueves: ['Biología'], Viernes: ['Lengua']
+  };
+  const harness = createSyncHarness({ schedule });
+  await harness.run();
+  assert.deepEqual(harness.counts(), { remoteReads: 0, remoteWrites: 0 });
+  assert.match(harness.message(), /No se ha consultado ni modificado Supabase/);
+});
+
+test('editing a schedule after review invalidates the review and blocks remote access', async () => {
+  const schedule = {
+    Lunes: ['Matemáticas B'], Martes: ['Física'], Miércoles: ['Química'],
+    Jueves: ['Biología'], Viernes: ['Lengua']
+  };
+  const harness = createSyncHarness({ schedule, reviewedRaw: '{"horario":"anterior"}' });
+  await harness.run();
+  assert.deepEqual(harness.counts(), { remoteReads: 0, remoteWrites: 0 });
+});
+
+test('a different remote schedule blocks both download and upload', async () => {
+  const schedule = {
+    Lunes: ['Matemáticas B'], Martes: ['Física'], Miércoles: ['Química'],
+    Jueves: ['Biología'], Viernes: ['Lengua']
+  };
+  const remoteSchedule = { ...schedule, Lunes: ['Historia'] };
+  const harness = createSyncHarness({
+    schedule,
+    reviewedRaw: JSON.stringify(schedule),
+    remote: { payload: { schedule: remoteSchedule }, updated_at: '2027-01-02T00:00:00.000Z' }
+  });
+  await harness.run();
+  assert.deepEqual(harness.counts(), { remoteReads: 1, remoteWrites: 0 });
+  assert.equal(harness.downloaded(), null);
+  assert.match(harness.message(), /horario.*distinto/i);
+});
+
+test('a matching remote schedule can be downloaded only after exact local review', async () => {
+  const schedule = {
+    Lunes: ['Matemáticas B'], Martes: ['Física'], Miércoles: ['Química'],
+    Jueves: ['Biología'], Viernes: ['Lengua']
+  };
+  const harness = createSyncHarness({
+    schedule,
+    reviewedRaw: JSON.stringify(schedule),
+    remote: { payload: { schedule, exams: [] }, updated_at: '2027-01-02T00:00:00.000Z' }
+  });
+  await harness.run();
+  assert.deepEqual(harness.counts(), { remoteReads: 1, remoteWrites: 0 });
+  assert.ok(harness.downloaded(), 'newer matching remote payload should be downloaded');
+});
