@@ -340,7 +340,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Clave pública anon / publishable</label><input id="supabaseAnonKey" type="password" placeholder="Clave pública de Supabase" autocomplete="off" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Correo para iniciar sesión</label><input id="cloudEmail" type="email" placeholder="Tu correo electrónico" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label><div id="cloudStatus">Sin configurar</div></div></div>
-<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="showProfileSyncDiagnostic()" class="border border-sky-300 bg-sky-50 text-sky-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Diagnosticar perfil local</button><button onclick="downloadDataBackup()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Descargar copia de seguridad</button><button onclick="downloadProfileRescueBackup()" class="border border-rose-300 bg-rose-50 text-rose-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar rescate del perfil actual</button><label class="border border-violet-300 bg-violet-50 text-violet-950 text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer">Revisar archivo de rescate<input type="file" accept=".json,application/json" class="hidden" onchange="previewProfileRescueBackup(this.files && this.files[0])"/></label><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
+<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="showProfileSyncDiagnostic()" class="border border-sky-300 bg-sky-50 text-sky-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Diagnosticar perfil local</button><button onclick="inspectRemoteProfile()" class="border border-indigo-300 bg-indigo-50 text-indigo-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Consultar estado remoto (solo lectura)</button><button onclick="downloadDataBackup()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Descargar copia de seguridad</button><button onclick="downloadProfileRescueBackup()" class="border border-rose-300 bg-rose-50 text-rose-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar rescate del perfil actual</button><label class="border border-violet-300 bg-violet-50 text-violet-950 text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer">Revisar archivo de rescate<input type="file" accept=".json,application/json" class="hidden" onchange="previewProfileRescueBackup(this.files && this.files[0])"/></label><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
 <p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p>
 <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Protección:</strong> este proyecto ya tiene una configuración Supabase existente. No ejecutes <code>supabase/schema.sql</code>, no cambies RLS ni secretos y no despliegues funciones sobre producción como solución a un problema de sincronización. Las migraciones y pruebas remotas requieren revisión y autorización específicas.</div>
 <p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
@@ -1463,7 +1463,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       catch(err){body.textContent='No se pudo completar la consulta: '+(err.message||'comprueba la configuración.');}finally{btn.disabled=false;}
     }
 
-    let supabaseClient=null,cloudUser=null,syncInProgress=false;
+    let supabaseClient=null,cloudUser=null,syncInProgress=false,remoteInspectionInProgress=false;
     const CLOUD_CONFIG_KEY='excelencia_supabase_config';
     function cloudMessage(message){const el=document.getElementById('cloudMessage');if(el)el.textContent=message;}
     function cloudStatus(message){const el=document.getElementById('cloudStatus');if(el)el.textContent=message;}
@@ -1621,8 +1621,37 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       cloudMessage(lines.join(' · '));
     }
 
+    // Consulta únicamente metadatos/validez remotos. Nunca escribe ni vincula el perfil.
+    async function inspectRemoteProfile(){
+      if(syncInProgress||remoteInspectionInProgress){cloudMessage('Hay otra operación de nube en curso. Espera a que termine.');return;}
+      if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de consultar el estado remoto.');return;}
+      const profileName=currentUser;
+      const authUserId=cloudUser.id;
+      const client=supabaseClient;
+      const owner=localStorage.getItem(userKey('eso_sync_owner_id'));
+      if(owner&&owner!==authUserId){cloudMessage('Consulta bloqueada: el perfil local está vinculado a otra cuenta. No se ha consultado la nube.');return;}
+      remoteInspectionInProgress=true;
+      cloudMessage('Consultando solo el estado remoto de '+profileName+'…');
+      try{
+        const {data:remote,error}=await client.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',profileName).maybeSingle();
+        if(error)throw error;
+        if(currentUser!==profileName||cloudUser?.id!==authUserId||supabaseClient!==client){
+          cloudMessage('Consulta cancelada: cambió el perfil, la sesión o la configuración. No se ha aplicado ningún dato.');
+          return;
+        }
+        if(!remote){
+          cloudMessage('No se encontró una fila visible para '+profileName+' en la cuenta actual. Esto no demuestra que no exista en otras cuentas. No se ha modificado ningún dato.');
+          return;
+        }
+        const valid=isValidProfilePayload(remote.payload)&&isValidIsoTimestamp(remote.updated_at);
+        cloudMessage('Fila remota visible para '+profileName+' · versión '+(remote.updated_at||'sin fecha válida')+' · estructura '+(valid?'válida':'no válida')+' · solo lectura: no se ha descargado ni modificado ningún dato.');
+      }catch(error){
+        cloudMessage('No se pudo consultar el estado remoto: '+(error.message||error)+' · No se ha modificado ningún dato.');
+      }finally{remoteInspectionInProgress=false;}
+    }
+
     async function syncNow(){
-      if(syncInProgress){cloudMessage('Ya hay una sincronización en curso. Espera a que termine antes de iniciar otra.');return;}
+      if(syncInProgress||remoteInspectionInProgress){cloudMessage('Ya hay una operación de nube en curso. Espera a que termine antes de iniciar otra.');return;}
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
       const profileName=currentUser;
       const authUserId=cloudUser.id;
