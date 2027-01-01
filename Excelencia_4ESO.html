@@ -732,6 +732,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         result.classList.remove('hidden');
         const previewKey = 'eso_learning_previews_' + currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_');
         let savedPreviews = {}; try { savedPreviews = JSON.parse(localStorage.getItem(previewKey) || '{}'); } catch (_) {}
+        if(!savedPreviews||typeof savedPreviews!=='object'||Array.isArray(savedPreviews))savedPreviews={};
         savedPreviews[subject + '|' + period] = { forecast: parsed.forecast, sourceLevel: parsed.sourceLevel || 'Previsión curricular', prerequisites, essential, plus, plan, generatedAt: new Date().toISOString() };
         localStorage.setItem(previewKey, JSON.stringify(savedPreviews));
         markProfileChanged();
