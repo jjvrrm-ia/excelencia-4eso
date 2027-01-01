@@ -449,6 +449,7 @@ jobs:
           if(previewSaveStart<0||previewSaveEnd<0)throw new Error('No se encontró el guardado de previsiones.');
           const previewSaveSource=html.slice(previewSaveStart,previewSaveEnd);
           const previewPayloadValidator=vm.runInNewContext(helper+String.fromCharCode(10)+'isValidProfilePayload',{isValidSchedule:validateSchedule,isValidIsoDate:validIsoDate,SUBJECTS:scheduleSandbox.SUBJECTS});
+          const previewSaveTests=(async()=>{
           async function runPreviewSaveScenario(raw){
             const store=new Map();if(raw!==null)store.set('eso_learning_previews_javier_recio',raw);
             const status={textContent:''},result={innerHTML:'',classList:{add(){},remove(){}}},elements={subjectSelect:{value:'Matemáticas B'},previewPeriod:{value:'semana'},previewStatus:status,previewResult:result};
@@ -468,6 +469,7 @@ jobs:
           const validPreviewSave=await runPreviewSaveScenario(validExistingPreview);
           const validSavedObject=JSON.parse(validPreviewSave.raw||'{}');
           if(!validSavedObject['Matemáticas B|quincena']||!validSavedObject['Matemáticas B|semana']||!validPreviewSave.changed)throw new Error('Una previsión válida anterior no se conservó al guardar otra nueva.');
+          })();
           console.log('Previsiones locales: JSON dañado, raíz nula/array y entradas anidadas inválidas se conservan; las previsiones válidas se amplían sin pérdida.');
 
 
@@ -605,6 +607,7 @@ jobs:
             return { uploads, downloads, messages, reads, store };
           }
 
+            await previewSaveTests;
           (async () => {
             const validRemote={payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'};
             const unreviewedSchedule=await runSyncScenario({remote:validRemote,scheduleReviewRaw:null});
