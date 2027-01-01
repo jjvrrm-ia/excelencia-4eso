@@ -2,18 +2,11 @@ name: Validate backup import and restore
 
 on:
   pull_request:
-    branches:
-      - candidate/consolidacion-verificada-2027-01-01
-      - feat/validate-four-study-questions-2027-01-01
-      - main
     paths:
       - "Excelencia_4ESO.html"
       - "tests/backup-validation.test.cjs"
       - ".github/workflows/validate-backup-restore.yml"
   push:
-    branches:
-      - "feat/**"
-      - "candidate/**"
     paths:
       - "Excelencia_4ESO.html"
       - "tests/backup-validation.test.cjs"
@@ -26,6 +19,6 @@ jobs:
   backup-validation:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Test backup validation and rollback
         run: node --test tests/backup-validation.test.cjs
