@@ -18,6 +18,8 @@ permissions:
 jobs:
   backup-validation:
     runs-on: ubuntu-latest
+    env:
+      TZ: Europe/Madrid
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Test backup validation and rollback
