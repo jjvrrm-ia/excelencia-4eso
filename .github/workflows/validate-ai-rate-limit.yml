@@ -1,0 +1,26 @@
+name: Validate AI Redis rate limiter
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/ai-study/**"
+      - "tests/ai-rate-limit.test.ts"
+      - ".github/workflows/validate-ai-rate-limit.yml"
+  push:
+    branches:
+      - "experiment/upstash-redis-rate-limit-2027-01-01"
+    paths:
+      - "supabase/functions/ai-study/**"
+      - "tests/ai-rate-limit.test.ts"
+      - ".github/workflows/validate-ai-rate-limit.yml"
+jobs:
+  rate-limit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run isolated rate-limit tests
+        run: deno test --no-check tests/ai-rate-limit.test.ts
+      - name: Check formatting and types
+        run: deno check supabase/functions/ai-study/rate-limit.ts
