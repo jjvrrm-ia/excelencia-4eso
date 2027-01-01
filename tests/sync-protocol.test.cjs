@@ -192,3 +192,52 @@ test("el diagnóstico señala metadatos incompletos cuando existe baseline remot
   assert.equal(result.metadataConsistent, false);
   assert.equal(result.dirtyState, "sin marca");
 });
+
+
+test("la exportación de rescate conserva valores raw de un único perfil sin repararlos", () => {
+  const start = html.indexOf("// Exporta valores raw de un único perfil.");
+  const end = html.indexOf("// Diagnóstico estrictamente local", start);
+  assert.ok(start >= 0 && end > start);
+  const store = new Map([
+    ["eso_exams_sof_a_recio", "{json dañado"],
+    ["eso_sync_dirty_sof_a_recio", "true"],
+    ["eso_archive_gema_recio", "[]"],
+    ["excelencia_schedule_repair_backup_v1", '{"old":true}']
+  ]);
+  const before = [...store.entries()];
+  let capturedBlob = null;
+  let capturedDownload = "";
+  let message = "";
+  class FakeBlob {
+    constructor(parts, options) { this.parts = parts; this.options = options; capturedBlob = this; }
+  }
+  const link = {
+    href: "", download: "",
+    click() { capturedDownload = this.download; },
+    remove() {}
+  };
+  const sandbox = {
+    currentUser: "SOFÍA RECIO",
+    localStorage: { getItem(key) { return store.has(key) ? store.get(key) : null; } },
+    userKey(base) { return base + "_sof_a_recio"; },
+    Blob: FakeBlob,
+    URL: { createObjectURL() { return "blob:test"; }, revokeObjectURL() {} },
+    document: { createElement() { return link; }, body: { appendChild() {} } },
+    cloudMessage(value) { message = value; },
+    Date, JSON
+  };
+  vm.runInNewContext(html.slice(start, end) + "\nthis.exportRescue=downloadProfileRescueBackup;", sandbox);
+  sandbox.exportRescue();
+  assert.ok(capturedBlob);
+  assert.equal(capturedBlob.options.type, "application/json");
+  const backup = JSON.parse(capturedBlob.parts[0]);
+  assert.equal(backup.format, "excelencia-profile-rescue-v1");
+  assert.equal(backup.profileName, "SOFÍA RECIO");
+  assert.equal(backup.data.eso_exams_sof_a_recio, "{json dañado");
+  assert.equal(backup.data.eso_sync_dirty_sof_a_recio, "true");
+  assert.equal(backup.data.eso_archive_gema_recio, undefined);
+  assert.equal(backup.legacyRepairBackup, '{"old":true}');
+  assert.match(capturedDownload, /EXCELENCIA_rescate_sof_a_recio_/);
+  assert.match(message, /sin repararlos ni modificarlos/);
+  assert.deepEqual([...store.entries()], before, "exportar no debe alterar localStorage");
+});
