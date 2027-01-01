@@ -116,14 +116,15 @@ test("valida payloads remotos completos y conserva compatibilidad con previews a
 });
 
 
+
 test("el diagnóstico local es de solo lectura y no consulta la nube", () => {
   const start = html.indexOf("// Diagnóstico estrictamente local");
   const end = html.indexOf("async function syncNow()", start);
   assert.ok(start >= 0 && end > start, "No se encontró el diagnóstico local.");
   const source = html.slice(start, end);
-  assert.doesNotMatch(source, /supabaseClient|\\.from\\s*\\(/);
-  assert.doesNotMatch(source, /localStorage\\.(setItem|removeItem|clear)\\s*\\(/);
-  assert.match(html, /onclick="showProfileSyncDiagnostic\\(\\)"/);
+  assert.doesNotMatch(source, /supabaseClient|\.from\s*\(/);
+  assert.doesNotMatch(source, /localStorage\.(setItem|removeItem|clear)\s*\(/);
+  assert.match(html, /onclick="showProfileSyncDiagnostic\(\)"/);
   const store = new Map([
     ["eso_schedule_javier_recio", JSON.stringify({ Lunes: ["Matemáticas B"] })],
     ["eso_sync_dirty_javier_recio", "true"],
@@ -137,7 +138,7 @@ test("el diagnóstico local es de solo lectura y no consulta la nube", () => {
     isValidBackupData(data) {
       return Object.entries(data).every(([key, raw]) => {
         if (key.startsWith("eso_sync_dirty_")) return raw === "true" || raw === "false";
-        if (key.startsWith("eso_sync_change_seq_")) return /^\\d+$/.test(raw);
+        if (key.startsWith("eso_sync_change_seq_")) return /^\d+$/.test(raw);
         if (key.startsWith("eso_sync_owner_id_")) return !!raw.trim();
         if (key.startsWith("eso_sync_updated_at_") || key.startsWith("eso_sync_remote_version_")) return Number.isFinite(Date.parse(raw));
         try { JSON.parse(raw); return true; } catch { return false; }
@@ -145,7 +146,7 @@ test("el diagnóstico local es de solo lectura y no consulta la nube", () => {
     },
     Number, Date, JSON, Object, Array
   };
-  vm.runInNewContext(source + "\\nthis.diagnose=diagnoseProfileSync;", sandbox);
+  vm.runInNewContext(source + "\nthis.diagnose=diagnoseProfileSync;", sandbox);
   const result = sandbox.diagnose();
   assert.equal(result.profileName, "JAVIER RECIO");
   assert.equal(result.hasLocalData, true);
@@ -167,7 +168,7 @@ test("el diagnóstico detecta metadatos de secuencia dañados sin corregirlos", 
     isValidBackupData() { return true; },
     Number, Date, JSON, Object, Array
   };
-  vm.runInNewContext(html.slice(start, end) + "\\nthis.diagnose=diagnoseProfileSync;", sandbox);
+  vm.runInNewContext(html.slice(start, end) + "\nthis.diagnose=diagnoseProfileSync;", sandbox);
   const result = sandbox.diagnose();
   assert.equal(result.sequenceValid, false);
   assert.equal(store.get("eso_sync_change_seq_gema_recio"), "7x");
