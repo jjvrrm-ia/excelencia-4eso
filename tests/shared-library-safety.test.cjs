@@ -27,6 +27,8 @@ test('la carga valida tamaño y extensión y no sobrescribe objetos', () => {
   assert.match(html, /LIBRARY_ALLOWED_EXTENSIONS/);
   assert.match(html, /upsert:false/);
   assert.match(migration, /review_status text not null default 'pending'/);
+  assert.match(migration, /grant select, insert on public\\.excelencia_library_documents to authenticated/i);
+  assert.match(migration, /revoke all on public\\.excelencia_library_documents from public, anon, authenticated/i);
   assert.doesNotMatch(html, /excelencia_library_documents'\)\.upsert/);
 });
 
