@@ -360,7 +360,7 @@ jobs:
           for(const [name,value,expected] of localScheduleCases){const actual=validateSchedule(value);if(actual!==expected)throw new Error('Local schedule validation '+name+': expected '+expected+', got '+actual);}
           console.log('Validación de horarios locales/importados: '+localScheduleCases.length+'/'+localScheduleCases.length+'.');
           const resetStart=html.indexOf('    function resetSchedule()');
-          const resetEnd=html.indexOf('\\n    function updateScheduleCell(',resetStart);
+          const resetEnd=html.indexOf('\n    function updateScheduleCell(',resetStart);
           if(resetStart<0||resetEnd<0)throw new Error('No se encontró resetSchedule para probar la protección de datos locales.');
           const resetSource=html.slice(resetStart,resetEnd);
           const makeResetSandbox=raw=>{
@@ -373,7 +373,7 @@ jobs:
             }};
           };
           const damagedReset=makeResetSandbox('{');
-          vm.runInNewContext(resetSource+'\\nresetSchedule()',damagedReset.sandbox);
+          vm.runInNewContext(resetSource+'\nresetSchedule()',damagedReset.sandbox);
           if(damagedReset.values.get('eso_schedule_javier_recio')!=='{'||damagedReset.writes.length||damagedReset.alerts.length!==1)throw new Error('Restaurar el horario sobrescribió un horario local dañado.');
           const validReset=makeResetSandbox(JSON.stringify(fullTestSchedule));
           vm.runInNewContext(resetSource+'\\nresetSchedule()',validReset.sandbox);
