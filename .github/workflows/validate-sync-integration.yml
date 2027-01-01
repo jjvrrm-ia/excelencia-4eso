@@ -197,7 +197,14 @@ jobs:
           const syncStart = html.indexOf('    async function syncNow()', start);
           const syncEnd = html.indexOf('    function scheduleCloudSave()', syncStart);
           if (start < 0 || syncStart < 0 || syncEnd < 0) throw new Error('No se encontraron las funciones de sincronización.');
-          const helper = html.slice(start, syncStart);
+          const scheduleStart = html.indexOf('    function isValidSchedule(candidate)');
+          const scheduleEnd = html.indexOf('    let currentUser', scheduleStart);
+          const dateStart = html.indexOf('    function isValidIsoDate(value)');
+          const dateEnd = html.indexOf('    function isValidIsoTimestamp(value)', dateStart);
+          const timestampStart = dateEnd;
+          const timestampEnd = html.indexOf('    function isValidBackupData(data)', timestampStart);
+          if(scheduleStart<0||scheduleEnd<0||dateStart<0||dateEnd<0||timestampEnd<0)throw new Error('No se encontraron los validadores auxiliares del payload.');
+          const helper = html.slice(scheduleStart, scheduleEnd) + html.slice(dateStart, dateEnd) + html.slice(timestampStart, timestampEnd) + html.slice(start, syncStart);
           const syncFunction = html.slice(syncStart, syncEnd);
           if (!syncFunction.includes(".eq('user_id',authUserId)") || !syncFunction.includes(".eq('profile_name',profileName)") ||
               !syncFunction.includes(".eq('updated_at',remote.updated_at)") || syncFunction.includes('.upsert(')) {
@@ -229,7 +236,13 @@ jobs:
           }
           console.log('Pruebas de decisión por versión remota conocida: ' + cases.length + '/' + cases.length + '.');
 
-          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload');
+          const payloadSandbox = {
+            DAYS:['Lunes','Martes','Miércoles','Jueves','Viernes'],
+            HOURS:Array(7),
+            SUBJECTS:['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa','— Libre —'].map(id=>({id})),
+            Date,Number,Set,Object,Array
+          };
+          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload',payloadSandbox);
           const fullTestSchedule = Object.fromEntries(['Lunes','Martes','Miércoles','Jueves','Viernes'].map(day => [day, Array(7).fill('Matemáticas B')]));
           const validPayload = {schedule:fullTestSchedule,exams:[],archive:[],previews:{}};
           const payloadCases = [
