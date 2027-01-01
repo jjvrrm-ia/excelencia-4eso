@@ -1426,9 +1426,13 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if(!Array.isArray(payload.exams)||!Array.isArray(payload.archive))return false;
       if(payload.previews!==undefined&&(!payload.previews||typeof payload.previews!=='object'||Array.isArray(payload.previews)))return false;
       if(!isValidSchedule(payload.schedule))return false;
-      if(!payload.exams.every(item=>item&&typeof item==='object'&&!Array.isArray(item)))return false;
-      if(!payload.archive.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&Array.isArray(item.preguntas)))return false;
-      if(!Object.values(payload.previews||{}).every(item=>item&&typeof item==='object'&&!Array.isArray(item)))return false;
+      const allowedSubjects=new Set(SUBJECTS.map(subject=>subject.id));
+      const validText=value=>typeof value==='string';
+      const validDate=value=>validText(value)&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00'));
+      if(!payload.exams.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&typeof item.id==='number'&&Number.isSafeInteger(item.id)&&validDate(item.date)&&allowedSubjects.has(item.subject)&&validText(item.topic)))return false;
+      if(!payload.archive.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&allowedSubjects.has(item.subject)&&validDate(item.date)&&validText(item.resumen)&&Array.isArray(item.preguntas)&&item.preguntas.every(question=>question&&typeof question==='object'&&!Array.isArray(question)&&validText(question.pregunta)&&validText(question.rubrica))))return false;
+      const validStringList=value=>Array.isArray(value)&&value.every(validText);
+      if(!Object.values(payload.previews||{}).every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&validText(item.forecast)&&validStringList(item.essential)&&validStringList(item.plus)&&(item.prerequisites===undefined||validStringList(item.prerequisites))&&(item.plan===undefined||validStringList(item.plan))&&(item.sourceLevel===undefined||validText(item.sourceLevel))&&(item.generatedAt===undefined||validText(item.generatedAt))))return false;
       return true;
     }
 
