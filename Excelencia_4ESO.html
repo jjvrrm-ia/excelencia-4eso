@@ -1184,7 +1184,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     function isValidStudyAnalysis(parsed){
-      return !!parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&typeof parsed.resumen==='string'&&parsed.resumen.trim().length>0&&Array.isArray(parsed.preguntas)&&parsed.preguntas.length===4&&parsed.preguntas.every(question=>question&&typeof question==='object'&&!Array.isArray(question)&&typeof question.pregunta==='string'&&question.pregunta.trim().length>0&&typeof question.rubrica==='string'&&question.rubrica.trim().length>0);
+      const expectedDifficulties=['Básica','Media','Alta','Reto'];
+      return !!parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&typeof parsed.resumen==='string'&&parsed.resumen.trim().length>0&&Array.isArray(parsed.preguntas)&&parsed.preguntas.length===expectedDifficulties.length&&parsed.preguntas.every((question,index)=>question&&typeof question==='object'&&!Array.isArray(question)&&typeof question.pregunta==='string'&&question.pregunta.trim().length>0&&question.dificultad===expectedDifficulties[index]&&typeof question.rubrica==='string'&&question.rubrica.trim().length>0);
     }
 
     async function analyzeNotes() {
