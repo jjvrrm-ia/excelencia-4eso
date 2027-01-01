@@ -120,6 +120,7 @@ function createSyncHarness({ schedule, reviewedRaw = null, remote = null }) {
         },
         upsert() {
           remoteWrites++;
+          resolveUploadStarted();
           return uploadPromise;
         }
       };
@@ -275,6 +276,8 @@ function createRacingSyncHarness() {
   const remotePromise = new Promise(resolve => { resolveRemote = resolve; });
   let resolveUpload;
   const uploadPromise = new Promise(resolve => { resolveUpload = resolve; });
+  let resolveUploadStarted;
+  const uploadStarted = new Promise(resolve => { resolveUploadStarted = resolve; });
   let remoteReads = 0;
   let remoteWrites = 0;
   let downloadedPayload = null;
@@ -335,6 +338,7 @@ function createRacingSyncHarness() {
     run: () => context.syncNow(),
     resolveRemote,
     resolveUpload,
+    waitForUpload: () => uploadStarted,
     switchProfile: () => { context.currentUser = 'SOFÍA RECIO'; },
     editSchedule: () => {
       const changed = { ...schedule, Lunes: ['Historia', ...schedule.Lunes.slice(1)] };
@@ -384,7 +388,7 @@ test('sync does not replace the local timestamp when edits occur during an uploa
   const pending = harness.run();
   await Promise.resolve();
   harness.resolveRemote({ data: null, error: null });
-  await Promise.resolve();
+  await harness.waitForUpload();
   harness.editSchedule();
   harness.resolveUpload({ error: null });
   await pending;
