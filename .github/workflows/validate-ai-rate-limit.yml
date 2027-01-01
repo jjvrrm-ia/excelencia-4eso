@@ -22,5 +22,7 @@ jobs:
           deno-version: v2.x
       - name: Run isolated rate-limit tests
         run: deno test --no-check tests/ai-rate-limit.test.ts
-      - name: Check formatting and types
-        run: deno check supabase/functions/ai-study/rate-limit.ts
+      - name: Check limiter and Edge Function types
+        run: |
+          deno check supabase/functions/ai-study/rate-limit.ts
+          deno check supabase/functions/ai-study/index.ts
