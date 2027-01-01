@@ -793,7 +793,26 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         if(!match){if(key.startsWith('eso_'))return false;continue;}
         if(!profiles.has(match[2]))return false;
         const [,kind,slug]=match;
-        if(kind.startsWith('sync_'))continue;
+        if(kind==='sync_updated_at'){
+          if(!Number.isFinite(Date.parse(value))||new Date(Date.parse(value)).toISOString()!==value)return false;
+          continue;
+        }
+        if(kind==='sync_remote_version'){
+          if(!value||value.length>200||/[\\u0000-\\u001f]/.test(value))return false;
+          continue;
+        }
+        if(kind==='sync_dirty'){
+          if(value!=='true'&&value!=='false')return false;
+          continue;
+        }
+        if(kind==='sync_change_seq'){
+          if(!/^\\d+$/.test(value)||!Number.isSafeInteger(Number(value)))return false;
+          continue;
+        }
+        if(kind==='sync_owner_id'){
+          if(!value||value.length>200||/[\\u0000-\\u001f]/.test(value))return false;
+          continue;
+        }
         let parsed;try{parsed=JSON.parse(value);}catch(_){return false;}
         const profile=profiles.get(slug);
         if(kind==='schedule')profile.schedule=parsed;
@@ -803,6 +822,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       }
       for(const profile of profiles.values()){
         if(!isValidProfilePayload(profile))return false;
+      }
+      for(const slug of profiles.keys()){
+        const baseline=data['eso_sync_remote_version_'+slug];
+        const dirty=data['eso_sync_dirty_'+slug];
+        const owner=data['eso_sync_owner_id_'+slug];
+        if(baseline!==undefined&&(dirty===undefined||owner===undefined))return false;
       }
       for(const [key,value] of Object.entries(data)){
         const reviewMatch=key.match(/^excelencia_schedule_current_review_v1_([a-z0-9_]+)$/);
