@@ -31,7 +31,13 @@ const validData = () => ({
   eso_exams_javier_recio: JSON.stringify([{ id: 1798800000000, subject: "Matemáticas B", topic: "Logaritmos", date: "2027-02-15" }]),
   eso_archive_javier_recio: JSON.stringify([{ id: 1798800000001, date: "01/01/2027", subject: "Matemáticas B", resumen: "Resumen", preguntas: [{ pregunta: "Explica", dificultad: "Básica", rubrica: "Respuesta" }] }]),
   eso_learning_previews_javier_recio: JSON.stringify({ "Matemáticas B|semana": { forecast: "Previsión orientativa", sourceLevel: "Previsión curricular", prerequisites: ["Potencias"], essential: ["Logaritmos"], plus: ["Reto"], plan: ["Repasar"], generatedAt: "2027-01-01T10:00:00+00:00" } }),
-  eso_sync_updated_at_javier_recio: "2027-01-01T10:00:00+00:00"
+  eso_sync_updated_at_javier_recio: "2027-01-01T10:00:00+00:00",
+  eso_sync_remote_version_javier_recio: "2027-01-01T10:00:00+00:00",
+  eso_sync_dirty_javier_recio: "false",
+  eso_sync_change_seq_javier_recio: "5",
+  eso_sync_owner_id_javier_recio: "test-user-id",
+  excelencia_schedule_repair_backup_v1: JSON.stringify({ createdAt: "2027-01-01T10:00:00Z", schedules: {} }),
+  excelencia_schedule_repair_review_v1: JSON.stringify({ acknowledged: true, raw: JSON.stringify({ createdAt: "2027-01-01T10:00:00Z", schedules: {} }), acknowledgedAt: "2027-01-01T10:00:00Z" })
 });
 
 class MemoryStorage {
@@ -73,6 +79,14 @@ test("rechaza datos anidados dañados, fechas imposibles y claves EXCELENCIA des
   invalid.push(data);
   data = validData(); data.eso_active_user = "PERFIL DESCONOCIDO";
   invalid.push(data);
+  data = validData(); data.eso_sync_dirty_javier_recio = "yes";
+  invalid.push(data);
+  data = validData(); data.eso_sync_change_seq_javier_recio = "-1";
+  invalid.push(data);
+  data = validData(); data.eso_sync_remote_version_javier_recio = "fecha imposible";
+  invalid.push(data);
+  data = validData(); data.eso_sync_owner_id_javier_recio = " ";
+  invalid.push(data);
   for (const candidate of invalid) assert.equal(isValidBackupData(candidate), false);
 });
 
@@ -89,6 +103,9 @@ test("restaura solo claves válidas incluidas y conserva el resto del dispositiv
   assert.equal(storage.getItem("eso_schedule_gema_recio"), data.eso_schedule_gema_recio);
   assert.equal(storage.getItem("eso_schedule_javier_recio"), "horario anterior");
   assert.equal(storage.getItem("clave_ajena"), "no tocar");
+  assert.equal(storage.getItem("eso_sync_dirty_gema_recio"), "true");
+  assert.equal(storage.getItem("eso_sync_change_seq_gema_recio"), "1");
+  assert.equal(isValidIsoTimestamp(storage.getItem("eso_sync_updated_at_gema_recio")), true);
 });
 
 test("no escribe nada cuando una copia contiene datos inválidos", () => {

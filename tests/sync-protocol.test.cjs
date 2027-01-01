@@ -1,0 +1,116 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const html = fs.readFileSync("Excelencia_4ESO.html", "utf8");
+const start = html.indexOf("function decideProfileSyncAction(");
+const end = html.indexOf("// La nube es una entrada externa", start);
+assert.ok(start >= 0 && end > start, "No se encontró la decisión de sincronización.");
+const sandbox = { Date, Number };
+vm.runInNewContext(html.slice(start, end) + "\nthis.decide=decideProfileSyncAction;", sandbox);
+const decide = sandbox.decide;
+
+test("la decisión por versión remota no compara relojes de dispositivos", () => {
+  const cases = [
+    ["remote without baseline and no local data", { remoteExists: true, hasLocalData: false, hasBaseline: false, isDirty: false, remoteUpdatedAt: "2027-01-01T10:00:00Z" }, "download"],
+    ["remote without baseline and local data", { remoteExists: true, hasLocalData: true, hasBaseline: false, isDirty: false, remoteUpdatedAt: "2027-01-01T10:00:00Z" }, "conflict"],
+    ["remote without baseline and dirty local data", { remoteExists: true, hasLocalData: true, hasBaseline: false, isDirty: true, remoteUpdatedAt: "2027-01-01T10:00:00Z" }, "conflict"],
+    ["remote timestamp invalid", { remoteExists: true, hasLocalData: false, hasBaseline: true, baselineVersion: "2027-01-01T10:00:00Z", remoteUpdatedAt: "invalid", isDirty: false }, "conflict"],
+    ["baseline invalid", { remoteExists: true, hasLocalData: true, hasBaseline: true, baselineVersion: "invalid", remoteUpdatedAt: "2027-01-01T10:00:00Z", isDirty: false }, "conflict"],
+    ["remote changed while local dirty", { remoteExists: true, hasLocalData: true, hasBaseline: true, baselineVersion: "2027-01-01T10:00:00Z", remoteUpdatedAt: "2027-01-02T10:00:00Z", isDirty: true }, "conflict"],
+    ["remote changed while local clean", { remoteExists: true, hasLocalData: true, hasBaseline: true, baselineVersion: "2027-01-01T10:00:00Z", remoteUpdatedAt: "2027-01-02T10:00:00Z", isDirty: false }, "download"],
+    ["same remote baseline with local changes", { remoteExists: true, hasLocalData: true, hasBaseline: true, baselineVersion: "2027-01-01T10:00:00Z", remoteUpdatedAt: "2027-01-01T10:00:00Z", isDirty: true }, "upload"],
+    ["same remote baseline and local clean", { remoteExists: true, hasLocalData: true, hasBaseline: true, baselineVersion: "2027-01-01T10:00:00Z", remoteUpdatedAt: "2027-01-01T10:00:00Z", isDirty: false }, "current"],
+    ["same baseline but no local data", { remoteExists: true, hasLocalData: false, hasBaseline: true, baselineVersion: "2027-01-01T10:00:00Z", remoteUpdatedAt: "2027-01-01T10:00:00Z", isDirty: false }, "download"],
+    ["no remote but baseline exists", { remoteExists: false, hasLocalData: true, hasBaseline: true, isDirty: true }, "conflict"],
+    ["new local data without remote", { remoteExists: false, hasLocalData: true, hasBaseline: false, isDirty: true }, "upload"],
+    ["empty local and no remote", { remoteExists: false, hasLocalData: false, hasBaseline: false, isDirty: false }, "empty"],
+    ["local data without baseline and without dirty marker", { remoteExists: false, hasLocalData: true, hasBaseline: false, isDirty: false }, "conflict"]
+  ];
+  for (const [name, input, expected] of cases) assert.equal(decide(input), expected, name);
+});
+
+test("syncNow valida cuenta, copia histórica y datos locales antes de consultar Supabase", () => {
+  const a = html.indexOf("async function syncNow()");
+  const b = html.indexOf("function reviewLegacyScheduleRepairBackup()", a);
+  assert.ok(a >= 0 && b > a, "No se encontró syncNow.");
+  const source = html.slice(a, b);
+  const remoteRead = source.indexOf(".from('excelencia_profiles').select('payload,updated_at')");
+  assert.ok(remoteRead > 0);
+  for (const guard of [
+    "if(boundUserId&&boundUserId!==authUserId)",
+    "if(legacyScheduleRepairDetected&&!legacyScheduleRepairReviewed)",
+    "if(!isValidProfilePayload(local))"
+  ]) assert.ok(source.indexOf(guard) >= 0 && source.indexOf(guard) < remoteRead, guard + " debe ocurrir antes de la red.");
+});
+
+test("syncNow detecta cambios de perfil, sesión y edición durante la lectura", () => {
+  const a = html.indexOf("async function syncNow()");
+  const b = html.indexOf("function reviewLegacyScheduleRepairBackup()", a);
+  const source = html.slice(a, b);
+  assert.ok(source.includes("currentUser!==profileName"));
+  assert.ok(source.includes("cloudUser?.id!==authUserId"));
+  assert.ok(source.includes("supabaseClient!==client"));
+  assert.ok(source.includes("localStorage.getItem(timestampKey)!==localTimestampAtStart"));
+  assert.ok(source.includes("(localStorage.getItem(changeSeqKey)||'0')!==changeSeqAtStart"));
+  assert.ok(source.includes("finally{syncInProgress=false;}"));
+});
+
+test("las escrituras usan compare-and-set e INSERT, nunca UPSERT", () => {
+  const a = html.indexOf("async function syncNow()");
+  const b = html.indexOf("function reviewLegacyScheduleRepairBackup()", a);
+  const source = html.slice(a, b);
+  assert.ok(source.includes(".update(row).eq('user_id',authUserId).eq('profile_name',profileName).eq('updated_at',remote.updated_at).select('updated_at')"));
+  assert.ok(source.includes(".insert(row).select('updated_at')"));
+  assert.doesNotMatch(source, /\.upsert\s*\(/);
+});
+
+test("la sincronización automática queda desactivada y la versión anterior no escribe en nube", () => {
+  assert.doesNotMatch(html, /setTimeout\(syncNow/);
+  assert.doesNotMatch(html, /cloudTimer/);
+  const old = fs.readFileSync("Excelencia_4ESO_anterior.html", "utf8");
+  const a = old.indexOf("async function syncNow()");
+  const b = old.indexOf("function scheduleCloudSave()", a);
+  assert.ok(a >= 0 && b > a);
+  const source = old.slice(a, b);
+  assert.match(source, /VERSIÓN ANTERIOR/);
+  assert.doesNotMatch(source, /\.from\('excelencia_profiles'\)|\.upsert\s*\(/);
+  assert.doesNotMatch(old, /setTimeout\(syncNow/);
+  assert.doesNotMatch(old, /cloudTimer/);
+  assert.match(old, /eso_sync_dirty/);
+  assert.match(old, /eso_sync_change_seq/);
+  assert.match(old, /marcados como pendientes/);
+});
+
+test("valida payloads remotos completos y conserva compatibilidad con previews ausentes", () => {
+  const scheduleStart = html.indexOf("function isValidSchedule(candidate)");
+  const scheduleEnd = html.indexOf("let currentUser", scheduleStart);
+  const dateStart = html.indexOf("function isValidIsoDate(value)");
+  const dateEnd = html.indexOf("function isValidIsoTimestamp(value)", dateStart);
+  const timestampStart = dateEnd;
+  const timestampEnd = html.indexOf("function isValidBackupData(data)", timestampStart);
+  const payloadStart = html.indexOf("function isValidProfilePayload(payload)");
+  const payloadEnd = html.indexOf("async function syncNow()", payloadStart);
+  assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart);
+  assert.ok(dateStart >= 0 && dateEnd > dateStart);
+  assert.ok(timestampStart >= 0 && timestampEnd > timestampStart);
+  assert.ok(payloadStart >= 0 && payloadEnd > payloadStart);
+  const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
+  const HOURS = Array(7);
+  const SUBJECTS = ["Matemáticas B", "Física y Química", "Biología y Geología (EN)", "Lengua y Literatura", "Inglés B2+", "INGLÉS B2 – EOI COMUNIDAD DE MADRID", "Geografía e Historia (EN)", "Educación Física", "Debate", "ERASMUS PARIS", "CONTROL", "Plástica", "Atención Educativa", "— Libre —"].map(id => ({ id }));
+  const sandbox = { DAYS, HOURS, SUBJECTS, Date, Number, Set, Object, Array };
+  vm.runInNewContext(html.slice(scheduleStart, scheduleEnd) + html.slice(dateStart, dateEnd) + html.slice(timestampStart, timestampEnd) + html.slice(payloadStart, payloadEnd) + "\nthis.validate=isValidProfilePayload;", sandbox);
+  const valid = {
+    schedule: Object.fromEntries(DAYS.map(day => [day, Array(7).fill("Matemáticas B")])),
+    exams: [{ id: 1798800000000, subject: "Matemáticas B", topic: "Logaritmos", date: "2027-02-15" }],
+    archive: [{ id: 1798800000001, date: "01/01/2027", subject: "Matemáticas B", resumen: "Resumen", preguntas: [{ pregunta: "Explica", rubrica: "Respuesta" }] }],
+    updatedAt: "2027-01-01T10:00:00+00:00"
+  };
+  assert.equal(sandbox.validate(valid), true);
+  assert.equal(sandbox.validate({ ...valid, previews: null }), false);
+  assert.equal(sandbox.validate({ ...valid, schedule: { ...valid.schedule, Domingo: [] } }), false);
+  assert.equal(sandbox.validate({ ...valid, exams: [{ ...valid.exams[0], date: "2027-02-29" }] }), false);
+  assert.equal(sandbox.validate({ ...valid, archive: [{ ...valid.archive[0], preguntas: [{ pregunta: "P", rubrica: 7 }] }] }), false);
+  assert.equal(sandbox.validate({ ...valid, updatedAt: "fecha inválida" }), false);
+});

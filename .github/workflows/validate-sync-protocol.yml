@@ -1,0 +1,28 @@
+name: Validate remote version sync protocol
+
+on:
+  pull_request:
+    paths:
+      - "Excelencia_4ESO.html"
+      - "Excelencia_4ESO_anterior.html"
+      - "tests/sync-protocol.test.cjs"
+      - ".github/workflows/validate-sync-protocol.yml"
+  push:
+    paths:
+      - "Excelencia_4ESO.html"
+      - "Excelencia_4ESO_anterior.html"
+      - "tests/sync-protocol.test.cjs"
+      - ".github/workflows/validate-sync-protocol.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sync-protocol:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Europe/Madrid
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Run synchronization protocol tests
+        run: node --test tests/sync-protocol.test.cjs
