@@ -9,6 +9,7 @@ La función mantiene autenticación JWT y validación de usuario con `supabase.a
 - `search` utiliza `AI_RATE_LIMIT_SEARCH_MAX`.
 - `analyze` y `forecast` comparten `AI_RATE_LIMIT_ANALYZE_MAX`. Esto evita que la acción `forecast`, que también invoca Gemini, quede fuera del control.
 - Ventana común: `AI_RATE_LIMIT_WINDOW_SECONDS`.
+- El control de cuota se ejecuta tras autenticar y validar la acción/perfil, antes de recuperar fuentes externas o invocar Gemini. Las peticiones con acción y perfil válidos consumen cuota aunque después falte algún campo de contenido.
 - Redis no disponible, configuración inválida o timeout: HTTP 503 y Gemini no se invoca.
 - Cuota agotada: HTTP 429 con `Retry-After`.
 
