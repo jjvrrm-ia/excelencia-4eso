@@ -11,6 +11,7 @@ on:
       - "fix/safe-profile-schedule-migration"
       - "experiment/profile-sync-version-baseline"
       - "experiment/integrated-schedule-sync-safety-v2-2027-01-01"
+      - "fix/allow-default-schedule-review-before-first-sync-2027-01-01"
 
 jobs:
   inline-javascript:
@@ -238,6 +239,10 @@ jobs:
 
           const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload');
           const fullTestSchedule = Object.fromEntries(['Lunes','Martes','Miércoles','Jueves','Viernes'].map(day => [day, Array(7).fill('Matemáticas B')]));
+          const defaultScheduleStart = html.indexOf('    const DEFAULT_SCHEDULE = {');
+          const defaultScheduleEnd = html.indexOf('\n    };', defaultScheduleStart);
+          if(defaultScheduleStart<0||defaultScheduleEnd<0)throw new Error('No se pudo extraer DEFAULT_SCHEDULE para probar el primer acceso.');
+          const defaultSchedule = vm.runInNewContext(html.slice(defaultScheduleStart,defaultScheduleEnd+7)+'\nDEFAULT_SCHEDULE');
           const validPayload = {schedule:fullTestSchedule,exams:[],archive:[],previews:{}};
           const payloadCases = [
             ['valid empty collections', validPayload, true],
@@ -263,10 +268,10 @@ jobs:
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
           if (!html.includes('<span>${escapeHtml(item.subject)} — ${escapeHtml(item.date)}</span>')) throw new Error('La fecha del archivo remoto no está escapada antes de insertarse en HTML.');
 
-          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, scheduleReviewRaw = 'match', onRead = null, onUpload = null, casConflict = false }) {
+          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, scheduleReviewRaw = 'match', scheduleStored = true, localSchedule = fullTestSchedule, onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
-            const reviewedScheduleRaw=JSON.stringify(fullTestSchedule);
-            store.set('eso_schedule_javier_recio',reviewedScheduleRaw);
+            const reviewedScheduleRaw=JSON.stringify(localSchedule);
+            if(scheduleStored)store.set('eso_schedule_javier_recio',reviewedScheduleRaw);
             if(scheduleReviewRaw!==null)store.set('excelencia_schedule_current_review_v1_javier_recio',JSON.stringify({acknowledged:true,raw:scheduleReviewRaw==='match'?reviewedScheduleRaw:scheduleReviewRaw,acknowledgedAt:'2026-01-01T00:00:00Z'}));
             if (localTimestamp) store.set('eso_sync_updated_at_javier_recio', localTimestamp);
             store.set('eso_sync_change_seq_javier_recio','1');
@@ -305,12 +310,13 @@ jobs:
               cloudUser: { id: 'mock-user', email: 'mock@example.test' },
               currentUser: 'JAVIER RECIO',
               DAYS: ['Lunes','Martes','Miércoles','Jueves','Viernes'],
+              DEFAULT_SCHEDULE: defaultSchedule,
               localStorage: {
                 getItem(key) { return store.has(key) ? store.get(key) : null; },
                 setItem(key, value) { store.set(key, String(value)); }
               },
               userKey(base) { return base + '_javier_recio'; },
-              profilePayload() { return { schedule: fullTestSchedule, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
+              profilePayload() { return { schedule: localSchedule, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
               hasLocalProfileData() { return localData; },
               writeProfilePayload(payload) { downloads.push(payload); },
               cloudMessage(message) { messages.push(message); },
@@ -444,6 +450,21 @@ jobs:
               if(!reviewPrompts.some(prompt=>prompt.includes('HORARIO ACTUAL (se conservará)')&&prompt.includes('HORARIO HISTÓRICO (solo referencia; nunca se restaura)')&&prompt.includes('HISTÓRICO '+profile)))throw new Error('La revisión no muestra el horario histórico solo como referencia para '+profile+'.');
             }
             console.log('Revisión de horarios actuales: 3/3 perfiles confirmados de forma independiente, sin modificar sus datos; los históricos solo se muestran como referencia.');
+
+            const defaultReviewValues=new Map();
+            const defaultReviewPrompts=[];
+            const defaultReviewSandbox={USERS:profileNames,DEFAULT_SCHEDULE:defaultSchedule,localStorage:{getItem(key){return defaultReviewValues.has(key)?defaultReviewValues.get(key):null;},setItem(key,value){defaultReviewValues.set(key,String(value));}},confirm(message){defaultReviewPrompts.push(message);return true;},cloudMessage(){},Date};
+            vm.runInNewContext(currentReviewFunction+'\\nreviewCurrentProfileSchedules()',defaultReviewSandbox);
+            for(const profile of profileNames){
+              const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
+              const review=JSON.parse(defaultReviewValues.get('excelencia_schedule_current_review_v1_'+slug)||'null');
+              if(review?.acknowledged!==true||review.raw!==JSON.stringify(defaultSchedule)||defaultReviewValues.has('eso_schedule_'+slug))throw new Error('El horario predeterminado no se confirmó de forma exacta y sin guardarlo para '+profile+'.');
+            }
+            if(defaultReviewPrompts.length!==3||!defaultReviewPrompts.every(prompt=>prompt.includes('HORARIO ACTUAL (se conservará)')))throw new Error('La revisión del horario predeterminado no pidió confirmación independiente a los tres perfiles.');
+            const defaultRemote={payload:{schedule:defaultSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'};
+            const defaultFirstSync=await runSyncScenario({remote:defaultRemote,localData:false,scheduleStored:false,localSchedule:defaultSchedule,scheduleReviewRaw:'match'});
+            if(defaultFirstSync.reads!==1||defaultFirstSync.downloads.length!==1||defaultFirstSync.uploads.length)throw new Error('Un dispositivo nuevo no pudo descargar el perfil remoto tras confirmar el horario predeterminado.');
+            console.log('Primer acceso sin horario guardado: 3/3 revisiones predeterminadas exactas y descarga remota simulada superadas.');
 
 
             const markerSync=html.includes("localStorage.setItem(userKey('eso_sync_dirty'),'true')")&&html.includes("localStorage.setItem(baselineKey,savedVersion)")&&html.includes("remoteUpdatedAt!==baselineVersion");
