@@ -58,7 +58,7 @@ end $$;
 
 -- El miembro C también puede leer el repositorio compartido.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
-do $
+do $$
 begin
   if (select count(*) from public.excelencia_library_documents) <> 1 then
     raise exception 'El tercer miembro no ve el documento compartido';
@@ -66,7 +66,7 @@ begin
   if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 1 then
     raise exception 'El tercer miembro no puede leer el archivo compartido';
   end if;
-end $;
+end $$;
 
 -- Una cuarta cuenta autenticada, pero sin membresía, no puede leer ni aportar.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
