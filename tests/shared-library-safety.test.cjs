@@ -1,0 +1,57 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
+const migration = fs.readFileSync('supabase/migrations/202701010001_shared_academic_library.sql', 'utf8');
+
+test('la biblioteca está versionada y no altera los espacios por perfil', () => {
+  assert.match(html, /APP_VERSION = '3\.11'/);
+  assert.match(html, /id="tab-biblioteca"/);
+  assert.match(html, /id="view-biblioteca"/);
+  assert.match(html, /if\(tabId==='biblioteca'\) loadLibraryDocuments\(\)/);
+  assert.match(html, /function userKey\(base\)/);
+  assert.match(html, /const LIBRARY_BUCKET='excelencia-biblioteca'/);
+});
+
+test('la interfaz usa autenticación, no el selector de perfil, como permiso', () => {
+  assert.match(html, /if\(!supabaseClient\|\|!cloudUser\)/);
+  assert.match(html, /supabaseClient\.from\('excelencia_library_documents'\)/);
+  assert.match(html, /createSignedUrl\([^,]+,60\)/);
+  assert.doesNotMatch(html, /publicUrl\(/);
+});
+
+test('la carga valida tamaño y extensión y no sobrescribe objetos', () => {
+  assert.match(html, /LIBRARY_MAX_BYTES=20\*1024\*1024/);
+  assert.match(html, /LIBRARY_ALLOWED_EXTENSIONS/);
+  assert.match(html, /upsert:false/);
+  assert.match(html, /review_status:'pending'/);
+  assert.doesNotMatch(html, /excelencia_library_documents'\)\.upsert/);
+});
+
+test('la migración usa membresías explícitas y bucket privado', () => {
+  assert.match(migration, /create table if not exists public\.excelencia_library_members/);
+  assert.match(migration, /using \(exists \(/);
+  assert.match(migration, /public = false/);
+  assert.match(migration, /review_status text not null default 'pending'/);
+  assert.match(migration, /storage\.foldername\(name\)\)\[1\] = auth\.uid\(\)::text/);
+  assert.doesNotMatch(migration, /for delete to authenticated/i);
+  assert.doesNotMatch(migration, /for update to authenticated/i);
+  assert.doesNotMatch(migration, /insert into public\.excelencia_library_members/i);
+});
+
+test('la sintaxis de todos los bloques JavaScript inline es válida', () => {
+  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+  let checked = 0;
+  for (let i = 0; i < blocks.length; i++) {
+    const attrs = blocks[i][1] || '';
+    const source = blocks[i][2] || '';
+    if (/\bsrc\s*=/.test(attrs) || !source.trim()) continue;
+    const type = attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1]?.toLowerCase();
+    if (type && !/(javascript|ecmascript|module)/.test(type)) continue;
+    new vm.Script(source, { filename: 'Excelencia_4ESO.html:inline-' + (i + 1) });
+    checked++;
+  }
+  assert.ok(checked > 0);
+});
