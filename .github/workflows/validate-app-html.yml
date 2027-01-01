@@ -68,6 +68,8 @@ jobs:
           console.log('Documentación Supabase: no recomienda reejecutar schema.sql ni desplegar funciones experimentales.');
           if(!html.includes('El texto que escribas, las fotografías que subas y los fragmentos de resúmenes guardados que se utilicen para preparar previsiones se envían a Gemini.')||!html.includes('Evita incluir nombres completos, datos personales o información que no sea necesaria.'))throw new Error('El aviso de privacidad no informa de que se envían tanto texto como fotografías a Gemini.');
           console.log('Aviso de privacidad: informa del envío de texto y fotografías a Gemini y recomienda no incluir datos personales.');
+          if(!html.includes('Las consultas, textos, fotos y fragmentos de resúmenes usados en previsiones se envían a Gemini. No incluyas datos personales.'))throw new Error('El buscador IA no muestra el aviso de privacidad antes de enviar consultas.');
+          console.log('Buscador IA: aviso de privacidad visible junto al campo de consulta.');
           if(html.includes('apiKeyModal')||html.includes('apiKeyInput')||html.includes("localStorage.setItem('gemini_api_key'")||!html.includes("localStorage.removeItem('gemini_api_key')"))throw new Error('La interfaz conserva un formulario obsoleto que guarda la clave Gemini en localStorage.');
           console.log('Claves Gemini: formulario local obsoleto retirado; la app usa la función de servidor configurada.');
           const dateValidatorStart=html.indexOf('function isValidIsoDate(');
