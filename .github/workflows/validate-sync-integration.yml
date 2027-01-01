@@ -236,13 +236,13 @@ jobs:
           }
           console.log('Pruebas de decisión por versión remota conocida: ' + cases.length + '/' + cases.length + '.');
 
-          const profilePayloadTestSandbox = {
+          const remotePayloadValidatorSandbox = {
             DAYS:['Lunes','Martes','Miércoles','Jueves','Viernes'],
             HOURS:Array(7),
             SUBJECTS:['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa','— Libre —'].map(id=>({id})),
             Date,Number,Set,Object,Array
           };
-          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload',profilePayloadTestSandbox);
+          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload',remotePayloadValidatorSandbox);
           const fullTestSchedule = Object.fromEntries(['Lunes','Martes','Miércoles','Jueves','Viernes'].map(day => [day, Array(7).fill('Matemáticas B')]));
           const validPayload = {schedule:fullTestSchedule,exams:[],archive:[],previews:{}};
           const payloadCases = [
