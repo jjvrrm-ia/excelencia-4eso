@@ -1430,7 +1430,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function syncNow(){
       if(syncInProgress){cloudMessage('Ya hay una sincronización en curso. Espera a que termine antes de iniciar otra.');return;}
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
-      const scheduleRaw=localStorage.getItem(userKey('eso_schedule'));
+      const scheduleRaw=localStorage.getItem(userKey('eso_schedule'))||JSON.stringify(DEFAULT_SCHEDULE);
       const scheduleReviewKey='excelencia_schedule_current_review_v1_'+currentUser.toLowerCase().replace(/[^a-z0-9]/g,'_');
       let scheduleReviewed=false;
       try{const review=JSON.parse(localStorage.getItem(scheduleReviewKey)||'null');scheduleReviewed=!!scheduleRaw&&review?.acknowledged===true&&review.raw===scheduleRaw;}catch(_){scheduleReviewed=false;}
@@ -1582,8 +1582,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       USERS.forEach(profile=>{
         const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
         const key='eso_schedule_'+slug;
-        const currentRaw=localStorage.getItem(key);
-        if(!currentRaw){results.push(profile+': no hay un horario guardado en este dispositivo; no se puede autorizar la sincronización.');return;}
+        const currentRaw=localStorage.getItem(key)||JSON.stringify(DEFAULT_SCHEDULE);
         let current=null,old=null;
         try{current=JSON.parse(currentRaw);}catch(_){}
         try{old=JSON.parse(legacyBackup?.schedules?.[key]||'null');}catch(_){}
