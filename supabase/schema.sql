@@ -7,9 +7,13 @@ create table if not exists public.excelencia_profiles (
 );
 alter table public.excelencia_profiles enable row level security;
 drop policy if exists "Users can read own Excelencia profiles" on public.excelencia_profiles;
-create policy "Users can read own Excelencia profiles" on public.excelencia_profiles for select to authenticated using(auth.uid()=user_id);
+create policy "Users can read own Excelencia profiles" on public.excelencia_profiles for select to authenticated using((select auth.uid())=user_id);
 drop policy if exists "Users can insert own Excelencia profiles" on public.excelencia_profiles;
-create policy "Users can insert own Excelencia profiles" on public.excelencia_profiles for insert to authenticated with check(auth.uid()=user_id);
+create policy "Users can insert own Excelencia profiles" on public.excelencia_profiles for insert to authenticated with check((select auth.uid())=user_id);
 drop policy if exists "Users can update own Excelencia profiles" on public.excelencia_profiles;
-create policy "Users can update own Excelencia profiles" on public.excelencia_profiles for update to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
-grant select,insert,update on public.excelencia_profiles to authenticated;
+create policy "Users can update own Excelencia profiles" on public.excelencia_profiles for update to authenticated using((select auth.uid())=user_id) with check((select auth.uid())=user_id);
+-- The Data API's default grants can include anon and broad write privileges.
+-- Keep this table available only to signed-in users, with the three operations
+-- required by the app. RLS below still limits every row to auth.uid().
+revoke all on table public.excelencia_profiles from anon, authenticated;
+grant select, insert, update on table public.excelencia_profiles to authenticated;
