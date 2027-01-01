@@ -773,7 +773,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function isValidBackupData(data){
       if(!data||typeof data!=='object'||Array.isArray(data))return false;
       const allowedSubjects=new Set(SUBJECTS.map(subject=>subject.id));
-      const allowedKeys=/^eso_(schedule|exams|archive|learning_previews|sync_updated_at)_(gema_recio|sof_a_recio|javier_recio)$/;
+      const allowedKeys=/^eso_(schedule|exams|archive|learning_previews|sync_updated_at|sync_remote_version|sync_dirty|sync_change_seq|sync_owner_id)_(gema_recio|sof_a_recio|javier_recio)$/;
       const validText=value=>typeof value==='string';
       const validStringList=value=>Array.isArray(value)&&value.every(validText);
       const validSchedule=value=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===DAYS.length&&DAYS.every(day=>Array.isArray(value[day])&&value[day].length===HOURS.length&&value[day].every(subject=>typeof subject==='string'&&allowedSubjects.has(subject)));
@@ -782,11 +782,27 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           if(!USERS.includes(raw))return false;
           continue;
         }
+        if(key==='excelencia_schedule_repair_backup_v1'||key==='excelencia_schedule_repair_review_v1'){
+          if(!validText(raw))return false;
+          continue;
+        }
         if(key.startsWith('eso_')&&!allowedKeys.test(key))return false;
         if(!allowedKeys.test(key))continue;
         if(!validText(raw))return false;
-        if(key.startsWith('eso_sync_updated_at_')){
+        if(key.startsWith('eso_sync_updated_at_')||key.startsWith('eso_sync_remote_version_')){
           if(!isValidIsoTimestamp(raw))return false;
+          continue;
+        }
+        if(key.startsWith('eso_sync_dirty_')){
+          if(raw!=='true'&&raw!=='false')return false;
+          continue;
+        }
+        if(key.startsWith('eso_sync_change_seq_')){
+          if(!/^\\d+$/.test(raw)||!Number.isSafeInteger(Number(raw)))return false;
+          continue;
+        }
+        if(key.startsWith('eso_sync_owner_id_')){
+          if(!raw.trim()||raw.length>128)return false;
           continue;
         }
         let value;
@@ -806,8 +822,24 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
     function applyBackupData(data,storage){
       if(!isValidBackupData(data))return {ok:false,invalid:true,rollbackFailed:false};
-      const entries=Object.entries(data).filter(([key])=>key==='eso_active_user'||/^eso_(schedule|exams|archive|learning_previews|sync_updated_at)_(gema_recio|sof_a_recio|javier_recio)$/.test(key));
-      const previous=new Map(entries.map(([key])=>[key,storage.getItem(key)]));
+      const allowed=/^eso_(schedule|exams|archive|learning_previews|sync_updated_at|sync_remote_version|sync_dirty|sync_change_seq|sync_owner_id)_(gema_recio|sof_a_recio|javier_recio)$/;
+      const entries=new Map(Object.entries(data).filter(([key])=>key==='eso_active_user'||key==='excelencia_schedule_repair_backup_v1'||key==='excelencia_schedule_repair_review_v1'||allowed.test(key)));
+      const profileSlugs=new Set([...entries.keys()].map(key=>key.match(/^eso_(?:schedule|exams|archive|learning_previews)_(gema_recio|sof_a_recio|javier_recio)$/)?.[1]).filter(Boolean));
+      for(const slug of profileSlugs){
+        const seqKey='eso_sync_change_seq_'+slug;
+        const previousSeq=entries.has(seqKey)?entries.get(seqKey):(storage.getItem(seqKey)||'0');
+        const current=Number(previousSeq);
+        entries.set(seqKey,String(Number.isSafeInteger(current)&&current>=0?current+1:1));
+        entries.set('eso_sync_dirty_'+slug,'true');
+        entries.set('eso_sync_updated_at_'+slug,new Date().toISOString());
+      }
+      const repairRaw=entries.has('excelencia_schedule_repair_backup_v1')?entries.get('excelencia_schedule_repair_backup_v1'):storage.getItem('excelencia_schedule_repair_backup_v1');
+      if(entries.has('excelencia_schedule_repair_review_v1')){
+        let review=null;
+        try{review=JSON.parse(entries.get('excelencia_schedule_repair_review_v1'));}catch(_){}
+        if(!repairRaw||!review||review.acknowledged!==true||review.raw!==repairRaw)entries.delete('excelencia_schedule_repair_review_v1');
+      }
+      const previous=new Map([...entries.keys()].map(key=>[key,storage.getItem(key)]));
       try{
         for(const [key,value] of entries)storage.setItem(key,value);
         return {ok:true,rollbackFailed:false};
@@ -824,7 +856,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const data = {};
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && (/^eso_(schedule|exams|archive|learning_previews|sync_updated_at)_/.test(key) || key === 'eso_active_user')) data[key] = localStorage.getItem(key);
+        if (key && (/^eso_(schedule|exams|archive|learning_previews|sync_updated_at|sync_remote_version|sync_dirty|sync_change_seq|sync_owner_id)_/.test(key) || key === 'eso_active_user' || key === 'excelencia_schedule_repair_backup_v1' || key === 'excelencia_schedule_repair_review_v1')) data[key] = localStorage.getItem(key);
       }
       return { app: 'EXCELENCIA 4.º ESO', format: 'excelencia-backup-v1', createdAt: new Date().toISOString(), data };
     }
