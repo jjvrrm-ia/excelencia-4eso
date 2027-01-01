@@ -1506,9 +1506,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function markProfileChanged(){const seqKey=userKey('eso_sync_change_seq');const current=Number(localStorage.getItem(seqKey)||0);localStorage.setItem(seqKey,String(Number.isSafeInteger(current)&&current>=0?current+1:1));localStorage.setItem(userKey('eso_sync_dirty'),'true');localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());}
     function decideProfileSyncAction({remoteExists,hasLocalData,hasBaseline,baselineVersion,remoteUpdatedAt,isDirty}){
       if(remoteExists){
-        if(!isValidIsoTimestamp(remoteUpdatedAt))return 'conflict';
+        if(!remoteUpdatedAt||!Number.isFinite(Date.parse(remoteUpdatedAt)))return 'conflict';
         if(!hasBaseline)return (!hasLocalData&&!isDirty)?'download':'conflict';
-        if(!isValidIsoTimestamp(baselineVersion))return 'conflict';
+        if(!baselineVersion||!Number.isFinite(Date.parse(baselineVersion)))return 'conflict';
         if(remoteUpdatedAt!==baselineVersion)return isDirty?'conflict':'download';
         if(isDirty)return 'upload';
         return hasLocalData?'current':'download';
