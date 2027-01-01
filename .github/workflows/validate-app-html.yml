@@ -423,17 +423,27 @@ jobs:
               profileValues.set(key,raw);
               originalProfileSchedules.set(key,raw);
             });
+            const legacySchedules={};
+            for(const profile of profileNames){
+              const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
+              const key='eso_schedule_'+slug;
+              const oldSchedule=Object.fromEntries(['Lunes','Martes','Miércoles','Jueves','Viernes'].map(day=>[day,Array(7).fill('HISTÓRICO '+profile)]));
+              legacySchedules[key]=JSON.stringify(oldSchedule);
+            }
+            profileValues.set('excelencia_schedule_repair_backup_v1',JSON.stringify({schedules:legacySchedules}));
             const profileReviewMessages=[];
-            const currentReviewSandbox={USERS:profileNames,localStorage:{getItem(key){return profileValues.has(key)?profileValues.get(key):null;},setItem(key,value){profileValues.set(key,String(value));}},confirm(){return true;},cloudMessage(message){profileReviewMessages.push(message);},Date};
-            vm.runInNewContext(currentReviewFunction+'\nreviewCurrentProfileSchedules()',currentReviewSandbox);
+            const reviewPrompts=[];
+            const currentReviewSandbox={USERS:profileNames,localStorage:{getItem(key){return profileValues.has(key)?profileValues.get(key):null;},setItem(key,value){profileValues.set(key,String(value));}},confirm(message){reviewPrompts.push(message);return true;},cloudMessage(message){profileReviewMessages.push(message);},Date};
+            vm.runInNewContext(currentReviewFunction+'\\nreviewCurrentProfileSchedules()',currentReviewSandbox);
             for(const profile of profileNames){
               const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
               const scheduleKey='eso_schedule_'+slug;
               const reviewKey='excelencia_schedule_current_review_v1_'+slug;
               const review=JSON.parse(profileValues.get(reviewKey)||'null');
               if(profileValues.get(scheduleKey)!==originalProfileSchedules.get(scheduleKey)||review?.acknowledged!==true||review.raw!==originalProfileSchedules.get(scheduleKey))throw new Error('La revisión actual no confirmó de forma independiente y sin modificar el horario de '+profile+'.');
+              if(!reviewPrompts.some(prompt=>prompt.includes('HORARIO ACTUAL (se conservará)')&&prompt.includes('HORARIO HISTÓRICO (solo referencia; nunca se restaura)')&&prompt.includes('HISTÓRICO '+profile)))throw new Error('La revisión no muestra el horario histórico solo como referencia para '+profile+'.');
             }
-            console.log('Revisión de horarios actuales: 3/3 perfiles confirmados de forma independiente, sin modificar sus datos.');
+            console.log('Revisión de horarios actuales: 3/3 perfiles confirmados de forma independiente, sin modificar sus datos; los históricos solo se muestran como referencia.');
 
 
             const markerSync=html.includes("localStorage.setItem(userKey('eso_sync_dirty'),'true')")&&html.includes("localStorage.setItem(baselineKey,savedVersion)")&&html.includes("remoteUpdatedAt!==baselineVersion");
