@@ -732,8 +732,16 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           <div><b>Plan recomendado:</b><ul class="list-disc pl-5 mt-1">${plan.map(x => '<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>`;
         result.classList.remove('hidden');
         const previewKey = 'eso_learning_previews_' + currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_');
-        let savedPreviews = {}; try { savedPreviews = JSON.parse(localStorage.getItem(previewKey) || '{}'); } catch (_) {}
-        if(!savedPreviews||typeof savedPreviews!=='object'||Array.isArray(savedPreviews))savedPreviews={};
+        const previewRaw=localStorage.getItem(previewKey);
+        let savedPreviews={};
+        if(previewRaw!==null){
+          try{savedPreviews=JSON.parse(previewRaw);}
+          catch(_){status.textContent='La previsión se ha generado, pero no se ha guardado porque el archivo local de previsiones está dañado. El contenido original se conserva; descarga una copia antes de intentar repararlo.';return;}
+          if(!isValidProfilePayload({schedule,exams,archive,previews:savedPreviews})){
+            status.textContent='La previsión se ha generado, pero no se ha guardado porque las previsiones anteriores tienen una estructura dañada. El contenido original se conserva; descarga una copia antes de intentar repararlo.';
+            return;
+          }
+        }
         savedPreviews[subject + '|' + period] = { forecast: parsed.forecast, sourceLevel: parsed.sourceLevel || 'Previsión curricular', prerequisites, essential, plus, plan, generatedAt: new Date().toISOString() };
         localStorage.setItem(previewKey, JSON.stringify(savedPreviews));
         markProfileChanged();
