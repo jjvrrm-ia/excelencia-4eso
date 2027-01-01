@@ -207,6 +207,12 @@ jobs:
             throw new Error('La escritura remota no conserva los filtros de propietario/perfil/versión y la protección frente a UPSERT.');
           }
           console.log('Filtros CAS: propietario, perfil y versión remota comprobados; sin UPSERT.');
+          const localPayloadAt=syncFunction.indexOf('const local=profilePayload()');
+          const localValidationAt=syncFunction.indexOf('if(!isValidProfilePayload(local))');
+          const firstRemoteReadForLocal=syncFunction.indexOf('.maybeSingle()');
+          if(localPayloadAt<0||localValidationAt<localPayloadAt||firstRemoteReadForLocal<localValidationAt)throw new Error('Los datos locales no se validan antes de consultar Supabase.');
+          console.log('Validación local: perfil completo validado antes de cualquier consulta remota.');
+
           const ownerBindAt=syncFunction.indexOf("if(hasLocal&&!boundUserId)localStorage.setItem(ownerKey,authUserId)");
           const remoteReadAt=syncFunction.indexOf(".maybeSingle()");
           if(ownerBindAt<0||remoteReadAt<0||ownerBindAt>remoteReadAt)throw new Error('El perfil local no queda vinculado a la cuenta iniciadora antes de la primera petición de red.');
