@@ -454,7 +454,7 @@ jobs:
             const defaultReviewValues=new Map();
             const defaultReviewPrompts=[];
             const defaultReviewSandbox={USERS:profileNames,DEFAULT_SCHEDULE:appDefaultSchedule,localStorage:{getItem(key){return defaultReviewValues.has(key)?defaultReviewValues.get(key):null;},setItem(key,value){defaultReviewValues.set(key,String(value));}},confirm(message){defaultReviewPrompts.push(message);return true;},cloudMessage(){},Date};
-            vm.runInNewContext(currentReviewFunction+'\\nreviewCurrentProfileSchedules()',defaultReviewSandbox);
+            vm.runInNewContext(currentReviewFunction+'\nreviewCurrentProfileSchedules()',defaultReviewSandbox);
             for(const profile of profileNames){
               const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
               const review=JSON.parse(defaultReviewValues.get('excelencia_schedule_current_review_v1_'+slug)||'null');
