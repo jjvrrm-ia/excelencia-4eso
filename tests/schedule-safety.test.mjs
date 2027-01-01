@@ -348,6 +348,7 @@ function createRacingSyncHarness() {
     },
     originalSchedule: schedule,
     counts: () => ({ remoteReads, remoteWrites }),
+    currentTimestamp: () => values.get('eso_sync_updated_at_gema_recio'),
     downloaded: () => downloadedPayload,
     message: () => message
   };
