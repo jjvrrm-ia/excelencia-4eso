@@ -14,8 +14,9 @@ export async function checkAiRateLimit(args:{
   env:RateLimitEnv;
   Redis:new (options:{url:string;token:string})=>any;
   Ratelimit:any;
+  timeoutMs?:number;
 }):Promise<RateLimitResult> {
-  const {userId,action,env,Redis,Ratelimit}=args;
+  const {userId,action,env,Redis,Ratelimit,timeoutMs=4000}=args;
   if(typeof userId!=="string"||!userId.trim()) throw new Error("Identidad autenticada no válida.");
   if(action!=="search"&&action!=="analyze") throw new Error("Operación de IA no válida.");
 
@@ -37,7 +38,7 @@ export async function checkAiRateLimit(args:{
   let timeoutId:ReturnType<typeof setTimeout>|undefined;
   try{
     const timeout=new Promise<never>((_,reject)=>{
-      timeoutId=setTimeout(()=>reject(new Error("Tiempo de espera agotado al consultar Redis.")),4000);
+      timeoutId=setTimeout(()=>reject(new Error("Tiempo de espera agotado al consultar Redis.")),timeoutMs);
     });
     const result=await Promise.race([limiter.limit(userId),timeout]);
     if(!result||typeof result.success!=="boolean"||!Number.isFinite(result.reset)||!Number.isFinite(result.remaining)) {
