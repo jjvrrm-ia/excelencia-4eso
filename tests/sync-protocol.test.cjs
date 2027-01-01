@@ -173,3 +173,22 @@ test("el diagnóstico detecta metadatos de secuencia dañados sin corregirlos", 
   assert.equal(result.sequenceValid, false);
   assert.equal(store.get("eso_sync_change_seq_gema_recio"), "7x");
 });
+
+
+test("el diagnóstico señala metadatos incompletos cuando existe baseline remoto", () => {
+  const start = html.indexOf("// Diagnóstico estrictamente local");
+  const end = html.indexOf("async function syncNow()", start);
+  const store = new Map([["eso_sync_remote_version_sof_a_recio", "2027-01-01T10:00:00Z"]]);
+  const sandbox = {
+    currentUser: "SOFÍA RECIO",
+    localStorage: { getItem(key) { return store.has(key) ? store.get(key) : null; } },
+    userKey(base) { return base + "_sof_a_recio"; },
+    isValidBackupData() { return true; },
+    Number, Date, JSON, Object, Array
+  };
+  vm.runInNewContext(html.slice(start, end) + "\nthis.diagnose=diagnoseProfileSync;", sandbox);
+  const result = sandbox.diagnose();
+  assert.equal(result.baselinePresent, true);
+  assert.equal(result.metadataConsistent, false);
+  assert.equal(result.dirtyState, "sin marca");
+});
