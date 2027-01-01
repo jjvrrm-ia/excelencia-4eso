@@ -127,7 +127,7 @@ async function readJsonBodyLimited(req,maxBytes){
  }finally{reader.releaseLock();}
  const bytes=new Uint8Array(total);let offset=0;
  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
- try{return {body:JSON.parse(new TextDecoder().decode(bytes))};}
+ try{const parsed=JSON.parse(new TextDecoder().decode(bytes));if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return {error:"La petición JSON debe ser un objeto.",status:400};return {body:parsed};}
  catch(_){return {error:"La petición JSON no tiene un formato válido.",status:400};}
 }
 
