@@ -97,8 +97,6 @@ function createSyncHarness({ schedule, reviewedRaw = null, remote = null }) {
   }
   let remoteReads = 0;
   let remoteWrites = 0;
-  let resolveUpload;
-  const uploadPromise = new Promise(resolve => { resolveUpload = resolve; });
   let downloadedPayload = null;
   let message = '';
   const localStorage = {
@@ -275,6 +273,8 @@ function createRacingSyncHarness() {
   ]);
   let resolveRemote;
   const remotePromise = new Promise(resolve => { resolveRemote = resolve; });
+  let resolveUpload;
+  const uploadPromise = new Promise(resolve => { resolveUpload = resolve; });
   let remoteReads = 0;
   let remoteWrites = 0;
   let downloadedPayload = null;
