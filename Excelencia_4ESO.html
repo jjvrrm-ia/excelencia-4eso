@@ -161,7 +161,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <i data-lucide="trophy" class="w-4 h-4"></i> Camino al 10
       </button>
     <button onclick="switchTab('nube')" id="tab-nube" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all"><i data-lucide="cloud" class="w-4 h-4"></i> Nube e IA</button>
-      </nav>
+      <button onclick="switchTab('biblioteca')" id="tab-biblioteca" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap transition-all"><i data-lucide="library-big" class="w-4 h-4"></i> Biblioteca académica</button>
+    </nav>
   </header>
 
   <!-- Gemini Search Result Drawer/Panel -->
@@ -345,6 +346,46 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Protección:</strong> este proyecto ya tiene una configuración Supabase existente. No ejecutes <code>supabase/schema.sql</code>, no cambies RLS ni secretos y no despliegues funciones sobre producción como solución a un problema de sincronización. Las migraciones y pruebas remotas requieren revisión y autorización específicas.</div>
 <p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
 </div></section>
+
+  <section id="view-biblioteca" class="hidden space-y-6">
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div><h2 class="font-serif-title text-xl font-bold text-[#0f2942] mb-2">Biblioteca académica compartida</h2><p class="text-sm text-slate-600 max-w-3xl">Repositorio común para Gema, Sofía y Javier. Conserva los documentos originales, su procedencia y sus versiones. No modifica horarios ni archivos personales.</p></div>
+        <span class="text-xs font-semibold rounded-full px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">Espacio compartido</span>
+      </div>
+      <div class="mt-4 grid sm:grid-cols-3 gap-3 text-xs">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><strong class="block text-[#0f2942] mb-1">1. Aportar</strong>Subir el original con asignatura y procedencia.</div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><strong class="block text-[#0f2942] mb-1">2. Revisar</strong>Todo documento nuevo queda pendiente de verificación.</div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><strong class="block text-[#0f2942] mb-1">3. Consultar</strong>Los tres miembros autorizados pueden abrirlo.</div>
+      </div>
+    </div>
+    <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-5">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+        <h3 class="font-bold text-[#0f2942] mb-1">Aportar un documento</h3><p class="text-xs text-slate-500 mb-4">Máximo 20 MB. No subas datos personales de otros alumnos ni documentos ajenos a la finalidad académica.</p>
+        <div class="space-y-3">
+          <div><label for="libraryTitle" class="block text-xs font-semibold text-slate-600 mb-1">Título *</label><input id="libraryTitle" maxlength="120" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" placeholder="Ej. Criterios de evaluación de Física y Química"/></div>
+          <div><label for="librarySubject" class="block text-xs font-semibold text-slate-600 mb-1">Asignatura *</label><select id="librarySubject" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></select></div>
+          <div class="grid grid-cols-2 gap-3"><div><label for="libraryYear" class="block text-xs font-semibold text-slate-600 mb-1">Curso académico *</label><input id="libraryYear" maxlength="9" value="2026-2027" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"/></div><div><label for="libraryEvaluation" class="block text-xs font-semibold text-slate-600 mb-1">Evaluación</label><select id="libraryEvaluation" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"><option value="">No indicada</option><option>1ª evaluación</option><option>2ª evaluación</option><option>3ª evaluación</option><option>Curso completo</option></select></div></div>
+          <div><label for="libraryUnit" class="block text-xs font-semibold text-slate-600 mb-1">Unidad / tema</label><input id="libraryUnit" maxlength="120" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" placeholder="Ej. Genética molecular"/></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label for="libraryMaterialType" class="block text-xs font-semibold text-slate-600 mb-1">Tipo *</label><select id="libraryMaterialType" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"><option value="programacion">Programación / criterios</option><option value="apuntes">Apuntes</option><option value="ejercicios">Ejercicios</option><option value="examen_practica">Examen / práctica</option><option value="presentacion">Presentación</option><option value="otro">Otro</option></select></div>
+            <div><label for="librarySourceType" class="block text-xs font-semibold text-slate-600 mb-1">Procedencia *</label><select id="librarySourceType" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"><option value="docente_oficial">Profesorado / centro</option><option value="apuntes_personales">Apuntes propios</option><option value="ejercicios">Material de práctica</option><option value="material_complementario">Fuente externa</option><option value="ia">Generado con IA</option><option value="otro">Otra</option></select></div>
+          </div>
+          <div><label for="librarySourceDetail" class="block text-xs font-semibold text-slate-600 mb-1">Detalle de la fuente</label><input id="librarySourceDetail" maxlength="180" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" placeholder="Ej. Aula Virtual, departamento, fecha…"/></div>
+          <div><label for="libraryReplaces" class="block text-xs font-semibold text-slate-600 mb-1">Si es una versión nueva, sustituye a</label><select id="libraryReplaces" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"><option value="">Documento nuevo, sin versión anterior</option></select></div>
+          <div><label for="libraryFile" class="block text-xs font-semibold text-slate-600 mb-1">Archivo *</label><input id="libraryFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.jpg,.jpeg,.png,.webp" class="w-full text-xs text-slate-600"/></div>
+          <button id="libraryUploadBtn" onclick="uploadLibraryDocument()" class="w-full navy-gradient text-white text-sm font-semibold px-4 py-3 rounded-xl">Aportar a la biblioteca</button>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+        <div class="flex items-center justify-between gap-3 mb-2"><h3 class="font-bold text-[#0f2942]">Documentos compartidos</h3><button onclick="loadLibraryDocuments()" class="text-xs font-semibold text-sky-800 hover:underline">Actualizar lista</button></div>
+        <p class="text-xs text-slate-500 mb-3">«Pendiente de revisión» no significa verificado por el profesorado.</p>
+        <p id="libraryStatus" class="text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3" aria-live="polite">Inicia sesión con una de las tres cuentas autorizadas.</p><div id="libraryList" class="space-y-3 mt-4"></div>
+      </div>
+    </div>
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-950"><strong>Normas:</strong> conservar el original y la fuente; clasificar antes de aportar; no borrar ni sobrescribir versiones; no etiquetar como oficial lo que no proceda del centro; mantener pendientes de revisión los documentos no verificados; usar solo las tres cuentas autorizadas.</div>
+  </section>
+
 </main>
 
   <!-- MODAL: INSTALAR Y ACTUALIZAR APP -->
@@ -548,6 +589,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function switchTab(tabId) {
       document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
       document.getElementById('view-' + tabId).classList.remove('hidden');
+      if(tabId==='biblioteca') loadLibraryDocuments();
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('tab-active');
         btn.classList.add('text-slate-600');
@@ -569,6 +611,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const valid = SUBJECTS.filter(s => s.id !== '— Libre —');
       const examSel = document.getElementById('examSubject');
       examSel.innerHTML = valid.map(s => `<option value="${s.id}">${s.id}</option>`).join('');
+      const librarySel=document.getElementById('librarySubject');
+      if(librarySel)librarySel.innerHTML=valid.map(s=>`<option value="${escapeHtml(s.id)}">${escapeHtml(s.id)}</option>`).join('');
     }
 
     function renderTodaySubjects() {
@@ -1480,6 +1524,74 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       supabaseClient.auth.getSession().then(({data})=>{cloudUser=data.session?.user||null;cloudStatus(cloudUser?'Conectada · '+cloudUser.email:'Configurada · inicia sesión');});
     }
     function saveCloudConfig(){const url=document.getElementById('supabaseUrl').value.trim(),key=document.getElementById('supabaseAnonKey').value.trim();if(!url.startsWith('https://')||!key){cloudMessage('Introduce la URL HTTPS y la clave pública de Supabase.');return;}localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify({url,key}));supabaseClient=null;cloudUser=null;initCloud();cloudMessage('Configuración guardada en este navegador.');}
+
+    // ======= BIBLIOTECA ACADÉMICA COMPARTIDA =======
+    let libraryBusy=false;
+    const LIBRARY_BUCKET='excelencia-biblioteca';
+    const LIBRARY_MAX_BYTES=20*1024*1024;
+    const LIBRARY_ALLOWED_EXTENSIONS=['pdf','doc','docx','ppt','pptx','xls','xlsx','txt','md','jpg','jpeg','png','webp'];
+    function libraryStatus(message,isError=false){
+      const el=document.getElementById('libraryStatus');if(!el)return;
+      el.textContent=message;
+      el.className='text-sm rounded-xl p-3 border '+(isError?'bg-rose-50 border-rose-200 text-rose-900':'bg-slate-50 border-slate-200 text-slate-700');
+    }
+    function libraryFileExtension(name){return String(name||'').split('.').pop().toLowerCase();}
+    function librarySafeFileName(name){return String(name||'documento').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'documento';}
+    function libraryEscape(value){return escapeHtml(value==null?'':String(value));}
+    async function loadLibraryDocuments(){
+      const list=document.getElementById('libraryList'),replace=document.getElementById('libraryReplaces');
+      if(!list||libraryBusy)return;
+      if(!supabaseClient||!cloudUser){libraryStatus('Inicia sesión con una cuenta autorizada. El perfil seleccionado no concede permisos por sí solo.',true);list.innerHTML='';return;}
+      libraryStatus('Consultando el repositorio compartido…');list.innerHTML='';
+      try{
+        const result=await supabaseClient.from('excelencia_library_documents').select('id,title,subject,academic_year,evaluation,unit,material_type,source_type,source_detail,original_filename,mime_type,byte_size,uploaded_at,review_status,replaces_document_id').order('uploaded_at',{ascending:false}).limit(100);
+        if(result.error)throw result.error;
+        const docs=Array.isArray(result.data)?result.data:[];
+        if(replace)replace.innerHTML='<option value="">Documento nuevo, sin versión anterior</option>'+docs.map(d=>'<option value="'+libraryEscape(d.id)+'">'+libraryEscape(d.subject)+' · '+libraryEscape(d.title)+'</option>').join('');
+        if(!docs.length){libraryStatus('La biblioteca está vacía. Puedes aportar el primer documento cuando tu cuenta esté autorizada.');return;}
+        libraryStatus(docs.length+' documento(s) compartido(s). La procedencia se conserva en cada ficha.');
+        list.innerHTML=docs.map(d=>{
+          const status=d.review_status==='verified'?'Verificado por revisión interna':d.review_status==='rejected'?'No aprobado':'Pendiente de revisión';
+          const source=d.source_type==='docente_oficial'?'Profesorado / centro':d.source_type==='apuntes_personales'?'Apuntes propios':d.source_type==='ia'?'Generado con IA':d.source_type==='material_complementario'?'Fuente externa':d.source_type==='ejercicios'?'Material de práctica':'Otra procedencia';
+          const meta=[d.academic_year,d.evaluation,d.unit].filter(Boolean).join(' · ');
+          return '<article class="border border-slate-200 rounded-xl p-3 bg-white"><div class="flex flex-wrap items-start justify-between gap-2"><div class="min-w-0"><div class="text-xs font-semibold text-amber-800">'+libraryEscape(d.subject)+' · '+libraryEscape(d.material_type)+'</div><h4 class="font-bold text-sm text-[#0f2942] mt-1">'+libraryEscape(d.title)+'</h4><p class="text-xs text-slate-500 mt-1">'+libraryEscape(meta)+'</p></div><span class="text-[10px] rounded-full px-2 py-1 border bg-amber-50 border-amber-200 text-amber-900">'+status+'</span></div><p class="text-xs text-slate-600 mt-2">Fuente: '+source+(d.source_detail?' · '+libraryEscape(d.source_detail):'')+'</p><p class="text-[11px] text-slate-400 mt-1">'+libraryEscape(d.original_filename)+' · '+(Number(d.byte_size||0)/1024).toFixed(0)+' KB · '+new Date(d.uploaded_at).toLocaleDateString('es-ES')+'</p><button onclick="openLibraryDocument(\''+libraryEscape(d.id)+'\')" class="mt-3 text-xs font-semibold text-sky-800 hover:underline">Abrir documento seguro</button></article>';
+        }).join('');
+      }catch(error){libraryStatus('No se pudo consultar la biblioteca: '+(error.message||String(error))+' Comprueba que la migración esté instalada y que tu cuenta sea miembro autorizado.',true);}
+    }
+    async function uploadLibraryDocument(){
+      if(libraryBusy)return;
+      if(!supabaseClient||!cloudUser){libraryStatus('Inicia sesión con una cuenta autorizada antes de aportar documentos.',true);return;}
+      const title=document.getElementById('libraryTitle').value.trim(),subject=document.getElementById('librarySubject').value,year=document.getElementById('libraryYear').value.trim(),file=document.getElementById('libraryFile').files?.[0];
+      if(!title||!subject||!year||!file){libraryStatus('Completa título, asignatura, curso académico y archivo.',true);return;}
+      if(title.length>120||year.length>9){libraryStatus('El título o curso académico supera la longitud permitida.',true);return;}
+      if(file.size<1||file.size>LIBRARY_MAX_BYTES){libraryStatus('El archivo debe ocupar entre 1 byte y 20 MB.',true);return;}
+      if(!LIBRARY_ALLOWED_EXTENSIONS.includes(libraryFileExtension(file.name))){libraryStatus('Formato de archivo no permitido.',true);return;}
+      if(!window.crypto||!crypto.randomUUID){libraryStatus('Este navegador no permite generar un identificador seguro.',true);return;}
+      const id=crypto.randomUUID(),path=cloudUser.id+'/'+id+'/'+librarySafeFileName(file.name),button=document.getElementById('libraryUploadBtn');
+      const metadata={id,title,subject,academic_year:year,evaluation:document.getElementById('libraryEvaluation').value||null,unit:document.getElementById('libraryUnit').value.trim()||null,material_type:document.getElementById('libraryMaterialType').value,source_type:document.getElementById('librarySourceType').value,source_detail:document.getElementById('librarySourceDetail').value.trim()||null,original_filename:file.name,storage_path:path,mime_type:file.type||'application/octet-stream',byte_size:file.size,uploaded_by:cloudUser.id,replaces_document_id:document.getElementById('libraryReplaces').value||null};
+      libraryBusy=true;if(button)button.disabled=true;libraryStatus('Subiendo el archivo privado…');
+      try{
+        const uploaded=await supabaseClient.storage.from(LIBRARY_BUCKET).upload(path,file,{cacheControl:'3600',upsert:false,contentType:metadata.mime_type});
+        if(uploaded.error)throw uploaded.error;
+        const inserted=await supabaseClient.from('excelencia_library_documents').insert(metadata);
+        if(inserted.error)throw inserted.error;
+        document.getElementById('libraryTitle').value='';document.getElementById('libraryUnit').value='';document.getElementById('librarySourceDetail').value='';document.getElementById('libraryFile').value='';
+        libraryStatus('Documento aportado. Queda pendiente de revisión; no se considera fuente docente verificada.');
+      }catch(error){libraryStatus('No se pudo completar la aportación: '+(error.message||String(error))+'. Si el archivo se subió pero falló la ficha, puede quedar pendiente de limpieza administrativa.',true);}
+      finally{libraryBusy=false;if(button)button.disabled=false;}
+      await loadLibraryDocuments();
+    }
+    async function openLibraryDocument(documentId){
+      if(!supabaseClient||!cloudUser){libraryStatus('Inicia sesión con una cuenta autorizada.',true);return;}
+      try{
+        const result=await supabaseClient.from('excelencia_library_documents').select('storage_path').eq('id',documentId).maybeSingle();
+        if(result.error)throw result.error;if(!result.data?.storage_path)throw new Error('No se encontró el documento o no tienes permiso.');
+        const link=await supabaseClient.storage.from(LIBRARY_BUCKET).createSignedUrl(result.data.storage_path,60);
+        if(link.error)throw link.error;if(!link.data?.signedUrl)throw new Error('No se pudo crear el enlace privado.');
+        window.open(link.data.signedUrl,'_blank','noopener,noreferrer');
+      }catch(error){libraryStatus('No se pudo abrir el documento: '+(error.message||String(error)),true);}
+    }
+
     async function cloudSignIn(){try{if(!supabaseClient)throw new Error('Guarda primero la configuración de Supabase.');const email=document.getElementById('cloudEmail').value.trim();if(!email)throw new Error('Escribe tu correo electrónico.');const {error}=await supabaseClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.href}});if(error)throw error;cloudMessage('Te hemos enviado un enlace de acceso. Ábrelo desde tu correo.');}catch(e){cloudMessage(e.message||String(e));}}
     async function cloudSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();cloudUser=null;cloudStatus('Sesión cerrada');cloudMessage(error?'No se pudo cerrar la sesión: '+error.message:'Has cerrado la sesión de la nube.');}
     function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||JSON.stringify(DEFAULT_SCHEDULE)),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),previews:JSON.parse(localStorage.getItem(userKey('eso_learning_previews'))||'{}'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
