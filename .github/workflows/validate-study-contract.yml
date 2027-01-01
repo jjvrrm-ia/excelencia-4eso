@@ -1,0 +1,30 @@
+name: Validate study question contract
+
+on:
+  pull_request:
+    branches:
+      - main
+      - candidate/consolidacion-verificada-2027-01-01
+    paths:
+      - "Excelencia_4ESO.html"
+      - "supabase/functions/ai-study/**"
+      - ".github/workflows/validate-study-contract.yml"
+  push:
+    branches:
+      - "feat/**"
+      - "candidate/**"
+    paths:
+      - "Excelencia_4ESO.html"
+      - "supabase/functions/ai-study/**"
+      - ".github/workflows/validate-study-contract.yml"
+
+jobs:
+  deno-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test Gemini response validation
+        run: deno test supabase/functions/ai-study/validation_test.ts
