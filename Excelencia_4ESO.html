@@ -340,7 +340,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Clave pública anon / publishable</label><input id="supabaseAnonKey" type="password" placeholder="Clave pública de Supabase" autocomplete="off" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Correo para iniciar sesión</label><input id="cloudEmail" type="email" placeholder="Tu correo electrónico" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label><div id="cloudStatus">Sin configurar</div></div></div>
-<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="showProfileSyncDiagnostic()" class="border border-sky-300 bg-sky-50 text-sky-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Diagnosticar perfil local</button><button onclick="inspectRemoteProfile()" class="border border-indigo-300 bg-indigo-50 text-indigo-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Consultar estado remoto (solo lectura)</button><button onclick="downloadDataBackup()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Descargar copia de seguridad</button><button onclick="downloadProfileRescueBackup()" class="border border-rose-300 bg-rose-50 text-rose-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar rescate del perfil actual</button><label class="border border-violet-300 bg-violet-50 text-violet-950 text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer">Revisar archivo de rescate<input type="file" accept=".json,application/json" class="hidden" onchange="previewProfileRescueBackup(this.files && this.files[0])"/></label><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
+<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="showProfileSyncDiagnostic()" class="border border-sky-300 bg-sky-50 text-sky-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Diagnosticar perfil local</button><button onclick="inspectRemoteProfile()" class="border border-indigo-300 bg-indigo-50 text-indigo-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Consultar estado remoto (solo lectura)</button><button onclick="downloadRemoteProfileBackup()" class="border border-teal-300 bg-teal-50 text-teal-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar copia remota</button><button onclick="downloadDataBackup()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Descargar copia de seguridad</button><button onclick="downloadProfileRescueBackup()" class="border border-rose-300 bg-rose-50 text-rose-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar rescate del perfil actual</button><label class="border border-violet-300 bg-violet-50 text-violet-950 text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer">Revisar archivo de rescate<input type="file" accept=".json,application/json" class="hidden" onchange="previewProfileRescueBackup(this.files && this.files[0])"/></label><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
 <p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p>
 <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Protección:</strong> este proyecto ya tiene una configuración Supabase existente. No ejecutes <code>supabase/schema.sql</code>, no cambies RLS ni secretos y no despliegues funciones sobre producción como solución a un problema de sincronización. Las migraciones y pruebas remotas requieren revisión y autorización específicas.</div>
 <p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
@@ -1619,6 +1619,39 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         'No se ha consultado ni modificado Supabase.'
       ];
       cloudMessage(lines.join(' · '));
+    }
+
+    // Descarga una instantánea remota autorizada por RLS; nunca modifica localStorage ni Supabase.
+    async function downloadRemoteProfileBackup(){
+      if(syncInProgress||remoteInspectionInProgress){cloudMessage('Hay otra operación de nube en curso. Espera a que termine.');return;}
+      if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de exportar la copia remota.');return;}
+      const profileName=currentUser;
+      const authUserId=cloudUser.id;
+      const client=supabaseClient;
+      const owner=localStorage.getItem(userKey('eso_sync_owner_id'));
+      if(owner&&owner!==authUserId){cloudMessage('Exportación bloqueada: el perfil local está vinculado a otra cuenta. No se ha consultado la nube.');return;}
+      remoteInspectionInProgress=true;
+      cloudMessage('Preparando una copia remota de solo lectura para '+profileName+'…');
+      try{
+        const {data:remote,error}=await client.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',profileName).maybeSingle();
+        if(error)throw error;
+        if(currentUser!==profileName||cloudUser?.id!==authUserId||supabaseClient!==client){
+          cloudMessage('Exportación cancelada: cambió el perfil, la sesión o la configuración. No se ha descargado ningún archivo.');
+          return;
+        }
+        if(!remote){cloudMessage('No hay una fila remota visible para '+profileName+' en la cuenta actual. No se ha descargado ningún archivo.');return;}
+        const content=JSON.stringify({app:'EXCELENCIA 4.º ESO',format:'excelencia-remote-profile-backup-v1',profileName,exportedAt:new Date().toISOString(),remoteUpdatedAt:remote.updated_at,payload:remote.payload},null,2);
+        if(content.length>5000000)throw new Error('La copia remota supera el límite de 5 MB.');
+        const blob=new Blob([content],{type:'application/json'});
+        const url=URL.createObjectURL(blob);
+        const link=document.createElement('a');
+        const slug=profileName.toLowerCase().replace(/[^a-z0-9]/g,'_');
+        link.href=url;
+        link.download='EXCELENCIA_remoto_'+slug+'_'+new Date().toISOString().slice(0,10)+'.json';
+        document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+        cloudMessage('Copia remota de '+profileName+' descargada. Se ha exportado la fila visible sin aplicar cambios al perfil local.');
+      }catch(error){cloudMessage('No se pudo exportar la copia remota: '+(error.message||error)+' · No se ha modificado ningún dato.');}
+      finally{remoteInspectionInProgress=false;}
     }
 
     // Consulta únicamente metadatos/validez remotos. Nunca escribe ni vincula el perfil.
