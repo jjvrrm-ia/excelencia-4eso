@@ -81,12 +81,12 @@ jobs:
             return {sandbox,writes,alerts};
           };
           const validExam=makeExamSandbox('Matemáticas B','Ecuaciones','2027-02-28');
-          vm.runInNewContext(addExamSource+'\\naddExam()',validExam.sandbox);
+          vm.runInNewContext(addExamSource+'\naddExam()',validExam.sandbox);
           if(validExam.sandbox.exams.length!==1||!validExam.writes.has('eso_exams_javier_recio'))throw new Error('No se guardó un examen válido.');
           const invalidSubject=makeExamSandbox('<img>','Tema','2027-02-28');
-          vm.runInNewContext(addExamSource+'\\naddExam()',invalidSubject.sandbox);
+          vm.runInNewContext(addExamSource+'\naddExam()',invalidSubject.sandbox);
           const invalidExamDate=makeExamSandbox('Matemáticas B','Tema','2027-02-29');
-          vm.runInNewContext(addExamSource+'\\naddExam()',invalidExamDate.sandbox);
+          vm.runInNewContext(addExamSource+'\naddExam()',invalidExamDate.sandbox);
           if(invalidSubject.sandbox.exams.length||invalidExamDate.sandbox.exams.length||invalidSubject.writes.size||invalidExamDate.writes.size||!invalidSubject.alerts.length||!invalidExamDate.alerts.length)throw new Error('Un examen con asignatura o fecha inválida se guardó.');
           console.log('Guardado de exámenes: examen válido guardado; asignatura y fecha inválidas rechazadas sin escribir datos.');
 
