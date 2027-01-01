@@ -176,7 +176,7 @@ jobs:
           const payloadFunction = html.slice(payloadStart, payloadEnd);
           const defaultSchedule = {Lunes:['Matemáticas B'],Viernes:['— Libre —']};
           const payloadStore = new Map([['eso_exams_javier_recio','[]']]);
-          const profilePayloadTestSandbox = {
+          const payloadSandbox = {
             localStorage: {getItem(key){return payloadStore.has(key)?payloadStore.get(key):null;}},
             userKey(base){return base+'_javier_recio';},
             DEFAULT_SCHEDULE: defaultSchedule,
