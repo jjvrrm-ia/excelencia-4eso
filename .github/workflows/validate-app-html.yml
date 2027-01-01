@@ -104,7 +104,7 @@ jobs:
           if(!supabaseConfig.includes('[functions.ai-study]')||!supabaseConfig.includes('verify_jwt = true')||!aiStudySource.includes('await sb.auth.getUser()')||!aiStudySource.includes('readJsonBodyLimited(req,18000000)'))throw new Error('La función IA debe conservar verificación JWT, validación de sesión y límite de cuerpo.');
           console.log('Función IA: sintaxis, verify_jwt, sesión de usuario y límite de cuerpo comprobados.');
           const guidanceStart=aiStudySource.indexOf('const subjectGuidance=');
-          const guidanceEnd=aiStudySource.indexOf('\\n};',guidanceStart);
+          const guidanceEnd=aiStudySource.indexOf(String.fromCharCode(10)+'};',guidanceStart);
           if(guidanceStart<0||guidanceEnd<0)throw new Error('No se encontró el mapa didáctico por asignatura.');
           const subjectGuidance=vm.runInNewContext(aiStudySource.slice(guidanceStart,guidanceEnd+3)+String.fromCharCode(10)+'subjectGuidance');
           const expectedGuidanceSubjects=['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa'];
