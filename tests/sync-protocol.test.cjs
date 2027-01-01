@@ -119,7 +119,7 @@ test("valida payloads remotos completos y conserva compatibilidad con previews a
 
 test("el diagnóstico local es de solo lectura y no consulta la nube", () => {
   const start = html.indexOf("// Diagnóstico estrictamente local");
-  const end = html.indexOf("// Descarga una instantánea remota autorizada por RLS", start);
+  const end = html.indexOf("function summarizeProfilePayload(payload)", start);
   assert.ok(start >= 0 && end > start, "No se encontró el diagnóstico local.");
   const source = html.slice(start, end);
   assert.doesNotMatch(source, /supabaseClient|\.from\s*\(/);
@@ -159,7 +159,7 @@ test("el diagnóstico local es de solo lectura y no consulta la nube", () => {
 
 test("el diagnóstico detecta metadatos de secuencia dañados sin corregirlos", () => {
   const start = html.indexOf("// Diagnóstico estrictamente local");
-  const end = html.indexOf("// Descarga una instantánea remota autorizada por RLS", start);
+  const end = html.indexOf("function summarizeProfilePayload(payload)", start);
   const store = new Map([["eso_sync_change_seq_gema_recio", "7x"]]);
   const sandbox = {
     currentUser: "GEMA RECIO",
@@ -177,7 +177,7 @@ test("el diagnóstico detecta metadatos de secuencia dañados sin corregirlos", 
 
 test("el diagnóstico señala metadatos incompletos cuando existe baseline remoto", () => {
   const start = html.indexOf("// Diagnóstico estrictamente local");
-  const end = html.indexOf("// Descarga una instantánea remota autorizada por RLS", start);
+  const end = html.indexOf("function summarizeProfilePayload(payload)", start);
   const store = new Map([["eso_sync_remote_version_sof_a_recio", "2027-01-01T10:00:00Z"]]);
   const sandbox = {
     currentUser: "SOFÍA RECIO",
@@ -380,5 +380,56 @@ test("la exportación remota guarda una instantánea autorizada sin aplicarla lo
   assert.match(message, /sin aplicar cambios al perfil local/);
   assert.equal(calls.some(call => ["update", "insert", "upsert"].includes(call[0])), false);
   assert.deepEqual([...store.entries()], []);
+  assert.equal(sandbox.remoteInspectionInProgress, false);
+});
+
+
+test("la comparación local/remota muestra solo cantidades y no elige ni modifica copias", async () => {
+  const start = html.indexOf("function summarizeProfilePayload(payload)");
+  const end = html.indexOf("// Descarga una instantánea remota autorizada por RLS", start);
+  assert.ok(start >= 0 && end > start);
+  const localPayload = {
+    schedule: { Lunes: ["Matemáticas B", "— Libre —"], Martes: ["Física y Química"] },
+    exams: [{ id: 1 }, { id: 2 }],
+    archive: [{ resumen: "privado" }],
+    previews: { "Matemáticas B|semana": {} }
+  };
+  const remotePayload = {
+    schedule: { Lunes: ["Matemáticas B"], Martes: ["Biología y Geología (EN)"] },
+    exams: [{ id: 3 }],
+    archive: [{ resumen: "remoto privado" }, { resumen: "otro" }],
+    previews: {}
+  };
+  const store = new Map();
+  const calls = [];
+  let message = "";
+  const client = {
+    from(table) { calls.push(["from", table]); return this; },
+    select(columns) { calls.push(["select", columns]); return this; },
+    eq(column, value) { calls.push(["eq", column, value]); return this; },
+    async maybeSingle() { return { data: { payload: remotePayload, updated_at: "2027-01-01T10:00:00Z" }, error: null }; }
+  };
+  const sandbox = {
+    currentUser: "JAVIER RECIO",
+    cloudUser: { id: "account-1" },
+    supabaseClient: client,
+    syncInProgress: false,
+    remoteInspectionInProgress: false,
+    localStorage: { getItem(key) { return store.has(key) ? store.get(key) : null; } },
+    userKey(base) { return base + "_javier_recio"; },
+    hasLocalProfileData() { return true; },
+    profilePayload() { return localPayload; },
+    isValidProfilePayload() { return true; },
+    cloudMessage(value) { message = value; },
+    Number, Date, JSON, Object, Array, Set
+  };
+  vm.runInNewContext(html.slice(start, end) + "\nthis.compare=compareLocalRemoteProfiles;", sandbox);
+  await sandbox.compare();
+  assert.match(message, /LOCAL: 2 clases · 2 asignaturas · 2 exámenes · 1 resúmenes · 1 previsiones/);
+  assert.match(message, /REMOTA: 2 clases · 2 asignaturas · 1 exámenes · 2 resúmenes · 0 previsiones/);
+  assert.match(message, /no se ha elegido copia ni modificado ningún dato/);
+  assert.doesNotMatch(message, /privado|remoto privado/);
+  assert.deepEqual([...store.entries()], []);
+  assert.equal(calls.some(call => ["update", "insert", "upsert"].includes(call[0])), false);
   assert.equal(sandbox.remoteInspectionInProgress, false);
 });
