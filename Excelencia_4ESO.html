@@ -1541,9 +1541,11 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         try{const review=JSON.parse(localStorage.getItem('excelencia_schedule_repair_review_v1')||'null');repairReviewed=review?.acknowledged===true&&review.raw===repairRaw;}catch(_){repairReviewed=false;}
       }
       const valid=isValidBackupData(data);
+      const sequenceValid=seq===null||(/^\d+$/.test(seq)&&Number.isSafeInteger(Number(seq)));
+      const metadataConsistent=!baseline||(dirty!==null&&!!owner);
       return {
         profileName,hasLocalData,valid,baselinePresent:!!baseline,dirtyState:dirty===null?'sin marca':dirty==='true'?'pendiente':dirty==='false'?'limpio':'dañada',
-        sequenceValid:seq===null||(/^\d+$/.test(seq)&&Number.isSafeInteger(Number(seq))),
+        sequenceValid,metadataConsistent,
         ownerLinked:!!owner,repairState:repairRaw===null||repairRaw===''?'sin copia histórica':repairReviewed?'copia revisada':'revisión pendiente',keysPresent:present
       };
     }
@@ -1560,6 +1562,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         'Cambios locales: '+result.dirtyState,
         'Secuencia local: '+(result.sequenceValid?'válida':'dañada'),
         'Vínculo de cuenta: '+(result.ownerLinked?'existe':'no existe'),
+        'Metadatos de sincronización: '+(result.metadataConsistent?'coherentes':'incompletos; revisar'),
         'Copia histórica: '+result.repairState,
         'Claves locales examinadas: '+result.keysPresent,
         'No se ha consultado ni modificado Supabase.'
