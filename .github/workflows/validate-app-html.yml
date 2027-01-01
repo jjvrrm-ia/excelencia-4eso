@@ -61,6 +61,8 @@ jobs:
           console.log('Análisis IA: respuesta completa válida aceptada y 6 respuestas incompletas/mal formadas rechazadas.');
           if(!html.includes('El texto que escribas y las fotografías que subas se envían a Gemini para generar el resumen y las preguntas.')||!html.includes('Evita incluir nombres completos, datos personales o información que no sea necesaria.'))throw new Error('El aviso de privacidad no informa de que se envían tanto texto como fotografías a Gemini.');
           console.log('Aviso de privacidad: informa del envío de texto y fotografías a Gemini y recomienda no incluir datos personales.');
+          if(html.includes('apiKeyModal')||html.includes('apiKeyInput')||html.includes("localStorage.setItem('gemini_api_key'"))throw new Error('La interfaz conserva un formulario obsoleto que guarda la clave Gemini en localStorage.');
+          console.log('Claves Gemini: formulario local obsoleto retirado; la app usa la función de servidor configurada.');
 
           if (!html.includes('function reviewLegacyScheduleRepairBackup()') || !html.includes('review.raw===repairBackupRaw') || !html.includes('excelencia_schedule_repair_review_v1')) throw new Error('La revisión de la copia histórica no está vinculada al contenido exacto.');
           if (html.includes('repairProfilesFromGemaSchedule')) throw new Error('La reparación automática de horarios sigue presente.');
