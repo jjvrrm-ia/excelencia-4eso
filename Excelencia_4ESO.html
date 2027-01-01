@@ -793,18 +793,17 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     function isValidIsoDate(value){
-      return typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00'))&&new Date(value+'T00:00:00').toISOString().slice(0,10)===value;
+      return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00'))&&new Date(value+'T00:00:00').toISOString().slice(0,10)===value;
     }
 
     function isValidIsoTimestamp(value){
       if(typeof value!=='string')return false;
-      const match=value.match(/^(\\d{4}-\\d{2}-\\d{2})T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,9})?(?:Z|[+-](?:(?:0\\d|1[0-3]):[0-5]\\d|14:00))$/i);
+      const match=value.match(/^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/i);
       return !!match&&isValidIsoDate(match[1])&&Number.isFinite(Date.parse(value));
     }
 
     function isValidBackupData(data){
       if(!data||typeof data!=='object'||Array.isArray(data))return false;
-      const profileSlugs=['gema_recio','sof_a_recio','javier_recio'];
       const allowedSubjects=new Set(SUBJECTS.map(subject=>subject.id));
       const allowedKeys=/^eso_(schedule|exams|archive|learning_previews|sync_updated_at)_(gema_recio|sof_a_recio|javier_recio)$/;
       const validText=value=>typeof value==='string';
