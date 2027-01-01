@@ -70,6 +70,26 @@ jobs:
           const dateCases=[['valid date', '2027-01-15',true],['leap date','2028-02-29',true],['impossible day','2027-02-29',false],['impossible month','2027-13-01',false],['wrong format','15/01/2027',false],['empty date','',false]];
           for(const [name,value,expected] of dateCases){const actual=validIsoDate(value);if(actual!==expected)throw new Error('ISO date validation '+name+': expected '+expected+', got '+actual);}
           console.log('Fechas de examen: '+dateCases.length+'/'+dateCases.length+' casos válidos e inválidos comprobados.');
+          const addExamStart=html.indexOf('    function addExam()');
+          const addExamEnd=html.indexOf('    function deleteExam(',addExamStart);
+          if(addExamStart<0||addExamEnd<0)throw new Error('No se encontró el guardado de exámenes.');
+          const addExamSource=html.slice(addExamStart,addExamEnd);
+          const makeExamSandbox=(subject,topic,date)=>{
+            const values={examSubject:{value:subject},examTopic:{value:topic},examDate:{value:date}};
+            const writes=new Map(),alerts=[];
+            const sandbox={exams:[],SUBJECTS:scheduleSandbox.SUBJECTS,isValidIsoDate:validIsoDate,document:{getElementById(id){return values[id]||{};}},alert(message){alerts.push(message);},localStorage:{setItem(key,value){writes.set(key,String(value));}},userKey(base){return base+'_javier_recio';},markProfileChanged(){writes.set('dirty','true');},renderExams(){}};
+            return {sandbox,writes,alerts};
+          };
+          const validExam=makeExamSandbox('Matemáticas B','Ecuaciones','2027-02-28');
+          vm.runInNewContext(addExamSource+'\\naddExam()',validExam.sandbox);
+          if(validExam.sandbox.exams.length!==1||!validExam.writes.has('eso_exams_javier_recio'))throw new Error('No se guardó un examen válido.');
+          const invalidSubject=makeExamSandbox('<img>','Tema','2027-02-28');
+          vm.runInNewContext(addExamSource+'\\naddExam()',invalidSubject.sandbox);
+          const invalidExamDate=makeExamSandbox('Matemáticas B','Tema','2027-02-29');
+          vm.runInNewContext(addExamSource+'\\naddExam()',invalidExamDate.sandbox);
+          if(invalidSubject.sandbox.exams.length||invalidExamDate.sandbox.exams.length||invalidSubject.writes.size||invalidExamDate.writes.size||!invalidSubject.alerts.length||!invalidExamDate.alerts.length)throw new Error('Un examen con asignatura o fecha inválida se guardó.');
+          console.log('Guardado de exámenes: examen válido guardado; asignatura y fecha inválidas rechazadas sin escribir datos.');
+
 
 
           if (!html.includes('function reviewLegacyScheduleRepairBackup()') || !html.includes('review.raw===repairBackupRaw') || !html.includes('excelencia_schedule_repair_review_v1')) throw new Error('La revisión de la copia histórica no está vinculada al contenido exacto.');
