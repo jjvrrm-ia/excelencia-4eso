@@ -551,7 +551,7 @@ jobs:
               userKey(base) { return base + '_javier_recio'; },
               profilePayload() { return { schedule: localSchedule, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
               hasLocalProfileData() { return localData; },
-              writeProfilePayload(payload) { downloads.push(payload); },
+              writeProfilePayload(payload,metadata) { downloads.push(payload); if(metadata){store.set('eso_sync_remote_version_javier_recio',metadata.remoteVersion);store.set('eso_sync_owner_id_javier_recio',metadata.ownerId);store.set('eso_sync_dirty_javier_recio','false');} },
               cloudMessage(message) { messages.push(message); },
               cloudStatus() {},
               Date
