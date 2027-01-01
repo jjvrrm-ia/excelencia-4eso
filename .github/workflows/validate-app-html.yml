@@ -456,7 +456,11 @@ jobs:
           const backupValidatorEnd=html.indexOf('    async function restoreDataBackup(',backupValidatorStart);
           if(backupValidatorStart<0||backupValidatorEnd<0)throw new Error('No se encontró el validador de copias de seguridad.');
           const backupValidatorSource=html.slice(backupValidatorStart,backupValidatorEnd);
-          const validateBackup=vm.runInNewContext(backupValidatorSource+'\n'+helper+'\nisValidBackupData',{USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],DEFAULT_SCHEDULE:appDefaultSchedule,isValidSchedule:validateSchedule,isValidIsoDate:validIsoDate,SUBJECTS:scheduleSandbox.SUBJECTS});
+          const timestampValidatorStart=html.indexOf('    function isValidIsoTimestamp(');
+          const timestampValidatorEnd=html.indexOf('\n',timestampValidatorStart);
+          if(timestampValidatorStart<0||timestampValidatorEnd<0)throw new Error('No se encontró el validador de timestamps ISO.');
+          const validIsoTimestamp=vm.runInNewContext(html.slice(timestampValidatorStart,timestampValidatorEnd)+String.fromCharCode(10)+'isValidIsoTimestamp',{isValidIsoDate:validIsoDate,Date});
+          const validateBackup=vm.runInNewContext(backupValidatorSource+'\n'+helper+'\nisValidBackupData',{USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],DEFAULT_SCHEDULE:appDefaultSchedule,isValidSchedule:validateSchedule,isValidIsoDate:validIsoDate,isValidIsoTimestamp:validIsoTimestamp,SUBJECTS:scheduleSandbox.SUBJECTS});
           const validBackup={eso_active_user:'JAVIER RECIO',eso_schedule_javier_recio:JSON.stringify(fullTestSchedule),eso_exams_javier_recio:JSON.stringify([{id:42,date:'2027-01-02',subject:'Matemáticas B',topic:'Tema'}]),eso_archive_javier_recio:JSON.stringify([]),eso_learning_previews_javier_recio:JSON.stringify({})};
           const backupCases=[
             ['valid profile backup accepted',validBackup,true],
@@ -467,11 +471,13 @@ jobs:
             ['invalid nested preview rejected', {...validBackup,eso_learning_previews_javier_recio:JSON.stringify({x:{forecast:'Previsión',essential:[{}],plus:[]}})},false],
             ['schedule review not matching restored schedule rejected', {...validBackup,excelencia_schedule_current_review_v1_javier_recio:JSON.stringify({acknowledged:true,raw:JSON.stringify(appDefaultSchedule)})},false],
             ['matching schedule review accepted', {...validBackup,excelencia_schedule_current_review_v1_javier_recio:JSON.stringify({acknowledged:true,raw:JSON.stringify(fullTestSchedule)})},true],
-            ['valid sync metadata accepted', {...validBackup,eso_sync_remote_version_javier_recio:'2027-01-01T10:00:00+00:00',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'12',eso_sync_owner_id_javier_recio:'user-123',eso_sync_updated_at_javier_recio:'2027-01-01T10:00:00.000Z'},true],
+            ['valid sync metadata accepted', {...validBackup,eso_sync_remote_version_javier_recio:'2027-01-01T10:00:00+00:00',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'12',eso_sync_owner_id_javier_recio:'user-123',eso_sync_updated_at_javier_recio:'2027-01-01T10:00:00+00:00'},true],
             ['invalid dirty marker rejected', {...validBackup,eso_sync_dirty_javier_recio:'yes'},false],
             ['invalid sequence rejected', {...validBackup,eso_sync_change_seq_javier_recio:'12x'},false],
             ['unsafe sequence rejected', {...validBackup,eso_sync_change_seq_javier_recio:'999999999999999999999'},false],
             ['invalid timestamp rejected', {...validBackup,eso_sync_updated_at_javier_recio:'2027-02-30T10:00:00.000Z'},false],
+            ['invalid clock time rejected', {...validBackup,eso_sync_updated_at_javier_recio:'2027-01-01T25:00:00.000Z'},false],
+            ['invalid timezone offset rejected', {...validBackup,eso_sync_updated_at_javier_recio:'2027-01-01T10:00:00+15:00'},false],
             ['invalid remote baseline rejected', {...validBackup,eso_sync_remote_version_javier_recio:' '},false],
             ['non-date remote baseline rejected', {...validBackup,eso_sync_remote_version_javier_recio:'remote-v1'},false],
             ['baseline without dirty and owner rejected', {...validBackup,eso_sync_remote_version_javier_recio:'2027-01-01T10:00:00.000Z'},false],
