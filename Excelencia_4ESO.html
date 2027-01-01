@@ -798,7 +798,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           continue;
         }
         if(kind==='sync_remote_version'){
-          if(!value||value.length>200||/[\\u0000-\\u001f]/.test(value))return false;
+          if(!value.trim()||value.length>200)return false;
           continue;
         }
         if(kind==='sync_dirty'){
@@ -810,7 +810,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           continue;
         }
         if(kind==='sync_owner_id'){
-          if(!value||value.length>200||/[\\u0000-\\u001f]/.test(value))return false;
+          if(!value.trim()||value.length>200)return false;
           continue;
         }
         let parsed;try{parsed=JSON.parse(value);}catch(_){return false;}
