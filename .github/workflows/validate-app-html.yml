@@ -327,7 +327,7 @@ jobs:
             const initialDownload=await runSyncScenario({remote:validRemote,localData:false,localTimestamp:null,baselineVersion:null,dirty:false,ownerId:null});
             if(initialDownload.downloads.length!==1||initialDownload.store.get('eso_sync_owner_id_javier_recio')!=='mock-user'||initialDownload.store.get('eso_sync_remote_version_javier_recio')!=='2026-01-04T00:00:00Z'||initialDownload.store.get('eso_sync_dirty_javier_recio')!=='false')throw new Error('La primera descarga no vinculó la cuenta y versión remota.');
             if(remoteOnlyChanged.downloads.length!==1||remoteOnlyChanged.uploads.length!==0)throw new Error('Un cambio remoto sin edición local no se descargó.');
-            const divergentSchedule={...fullTestSchedule,Lunes:['Historia','Matemáticas B','Matemáticas B','Matemáticas B','Matemáticas B','Matemáticas B','Matemáticas B']};
+            const divergentSchedule={...fullTestSchedule,Lunes:['Lengua y Literatura','Matemáticas B','Matemáticas B','Matemáticas B','Matemáticas B','Matemáticas B','Matemáticas B']};
             const scheduleConflict=await runSyncScenario({remote:{payload:{schedule:divergentSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z'});
             if(scheduleConflict.downloads.length||scheduleConflict.uploads.length||!scheduleConflict.messages.some(x=>x.includes('horario')&&x.includes('distinto')))throw new Error('Un horario remoto distinto no bloqueó la sincronización.');
             const malformedRemote=await runSyncScenario({remote:{payload:{schedule:'bad',exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z'});
