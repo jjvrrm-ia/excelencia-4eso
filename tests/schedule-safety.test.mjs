@@ -1,0 +1,86 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const html = fs.readFileSync(new URL('../Excelencia_4ESO.html', import.meta.url), 'utf8');
+
+test('inline JavaScript parses without syntax errors', () => {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  assert.ok(scripts.length > 0, 'expected inline script blocks');
+  for (const [, attrs, source] of scripts) {
+    if (/\bsrc\s*=/.test(attrs) || !source.trim()) continue;
+    assert.doesNotThrow(() => new vm.Script(source), 'inline script should parse');
+  }
+});
+
+test('automatic schedule repair and bulk alignment are absent', () => {
+  assert.doesNotMatch(html, /repairProfilesFromGemaSchedule/);
+  assert.doesNotMatch(html, /alignProfileSchedules/);
+  assert.doesNotMatch(html, /Alinear horarios de los 3 perfiles/);
+});
+
+test('cloud writes no longer trigger schedule repair', () => {
+  const start = html.indexOf('function writeProfilePayload(payload)');
+  assert.notEqual(start, -1);
+  const end = html.indexOf('\n    function markProfileChanged', start);
+  const body = html.slice(start, end);
+  assert.match(body, /loadUserData\(\)/);
+  assert.doesNotMatch(body, /repair|alignProfile/i);
+});
+
+test('sync requires review of the exact active profile schedule before Supabase access', () => {
+  const start = html.indexOf('async function syncNow()');
+  assert.notEqual(start, -1);
+  const end = html.indexOf('\n    function ', start + 10);
+  const body = html.slice(start, end);
+  const guard = body.indexOf('review.raw===scheduleRaw');
+  const remoteRead = body.indexOf(".from('excelencia_profiles').select('payload,updated_at')");
+  assert.ok(guard >= 0, 'exact schedule review check should exist');
+  assert.ok(remoteRead > guard, 'review check must run before remote read');
+  assert.match(body, /scheduleReviewKey=.*currentUser/);
+});
+
+test('different remote schedule blocks sync before download or upload decision', () => {
+  const start = html.indexOf('async function syncNow()');
+  const end = html.indexOf('\n    function ', start + 10);
+  const body = html.slice(start, end);
+  const remoteRead = body.indexOf(".from('excelencia_profiles').select('payload,updated_at')");
+  const mismatch = body.indexOf('if(remote&&DAYS.some');
+  const timestampDecision = body.indexOf('const remoteTime');
+  assert.ok(remoteRead >= 0 && mismatch > remoteRead);
+  assert.ok(timestampDecision > mismatch, 'mismatch must stop before timestamp-based overwrite logic');
+  assert.match(body.slice(mismatch, timestampDecision), /return;/);
+});
+
+test('review is read-only for schedules and validates each weekday', () => {
+  const start = html.indexOf('function reviewLegacyScheduleRepairBackup()');
+  const end = html.indexOf('function scheduleCloudSave()', start);
+  assert.ok(start >= 0 && end > start);
+  const body = html.slice(start, end);
+  assert.match(body, /current\[day\]\.length===7/);
+  assert.match(body, /current\[day\]\.every\(value=>typeof value==='string'\)/);
+  assert.match(body, /HORARIO HISTÓRICO.*nunca se restaura/s);
+  assert.match(body, /localStorage\.setItem\('excelencia_schedule_current_review_v1_'/);
+  assert.doesNotMatch(body, /localStorage\.setItem\(key,/);
+  assert.doesNotMatch(body, /localStorage\.setItem\('eso_schedule_/);
+});
+
+test('manual backup exports and restores schedule review and legacy backup metadata', () => {
+  const start = html.indexOf('function collectDataBackup()');
+  const end = html.indexOf('function downloadDataBackup()', start);
+  const collect = html.slice(start, end);
+  assert.match(collect, /excelencia_schedule_repair_backup_v1/);
+  assert.match(collect, /excelencia_schedule_current_review_v1_/);
+  const restoreStart = html.indexOf('async function restoreDataBackup(file)');
+  const restoreEnd = html.indexOf('function openUpdateModal()', restoreStart);
+  const restore = html.slice(restoreStart, restoreEnd);
+  assert.match(restore, /excelencia_schedule_repair_backup_v1/);
+  assert.match(restore, /excelencia_schedule_current_review_v1_/);
+});
+
+test('the three profiles retain separate schedule storage keys', () => {
+  assert.match(html, /const USERS = \['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'\]/);
+  assert.match(html, /function userKey\(base\)/);
+  assert.match(html, /return \x60\$\{base\}_\$\{slug\}\x60/);
+});
