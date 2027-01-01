@@ -1515,6 +1515,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       cloudMessage('Sincronizando '+profileName+'…');
       try{
         const local=profilePayload();
+        if(!isValidProfilePayload(local)){
+          cloudMessage('Sincronización pausada: los datos locales de este perfil no superan la validación. No se ha consultado ni modificado Supabase; revisa o exporta una copia antes de corregirlos.');
+          return;
+        }
         const hasLocal=hasLocalProfileData();
         const localTimestampAtStart=localStorage.getItem(timestampKey);
         const changeSeqAtStart=localStorage.getItem(changeSeqKey)||'0';
