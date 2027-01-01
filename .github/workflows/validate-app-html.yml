@@ -242,7 +242,7 @@ jobs:
           const defaultScheduleStart = html.indexOf('    const DEFAULT_SCHEDULE = {');
           const defaultScheduleEnd = html.indexOf('\n    };', defaultScheduleStart);
           if(defaultScheduleStart<0||defaultScheduleEnd<0)throw new Error('No se pudo extraer DEFAULT_SCHEDULE para probar el primer acceso.');
-          const defaultSchedule = vm.runInNewContext(html.slice(defaultScheduleStart,defaultScheduleEnd+7)+'\nDEFAULT_SCHEDULE');
+          const appDefaultSchedule = vm.runInNewContext(html.slice(defaultScheduleStart,defaultScheduleEnd+7)+'\nDEFAULT_SCHEDULE');
           const validPayload = {schedule:fullTestSchedule,exams:[],archive:[],previews:{}};
           const payloadCases = [
             ['valid empty collections', validPayload, true],
