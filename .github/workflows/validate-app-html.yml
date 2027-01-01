@@ -438,6 +438,12 @@ jobs:
           vm.runInNewContext(learningFolderSource+'\nopenLearningFolder("plus")',learningSandbox);
           if(!learningPanel.innerHTML.includes('Genera la previsión')||learningPanel.innerHTML.includes('undefined'))throw new Error('Una previsión local nula o incompleta rompió la vista de aprendizaje.');
           console.log('Vista de aprendizaje tolerante: previsiones nulas/incompletas no provocan errores.');
+          const previewSaveStart=html.indexOf('    async function generateSubjectPreview()');
+          const previewSaveEnd=html.indexOf('    // ======= INSTALAR Y ACTUALIZAR LA PWA =======',previewSaveStart);
+          if(previewSaveStart<0||previewSaveEnd<0)throw new Error('No se encontró el guardado de previsiones.');
+          const previewSaveSource=html.slice(previewSaveStart,previewSaveEnd);
+          if(!previewSaveSource.includes("if(!savedPreviews||typeof savedPreviews!=='object'||Array.isArray(savedPreviews))savedPreviews={}"))throw new Error('El guardado de previsiones no protege contra un valor raíz local nulo, primitivo o array.');
+          console.log('Guardado de previsiones: los valores raíz locales dañados se normalizan antes de añadir una previsión nueva.');
 
 
           const backupValidatorStart=html.indexOf('    function isValidBackupData(');
