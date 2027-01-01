@@ -13,6 +13,7 @@ on:
       - "experiment/integrated-schedule-sync-safety-v2-2027-01-01"
       - "fix/allow-default-schedule-review-before-first-sync-2027-01-01"
       - "fix/validate-imported-schedules-and-escape-subjects-2027-01-01"
+      - "fix/validate-imported-profile-nested-data-2027-01-01"
 
 jobs:
   inline-javascript:
@@ -274,7 +275,7 @@ jobs:
             ['incomplete weekday is rejected', {...validPayload,schedule:{...fullTestSchedule,Lunes:Array(6).fill('Matemáticas B')}}, false],
             ['empty schedule is rejected', {...validPayload,schedule:{}}, false],
             ['exams must be an array', {...validPayload,exams:{}}, false],
-            ['archive entries must contain question arrays', {...validPayload,archive:[{subject:'Geografía e Historia (EN)',date:'2027-01-03',resumen:'Resumen',preguntas:[{pregunta:'Pregunta',rubrica:'Rúbrica'}]}]}, true],
+            ['valid archive entry preserves the app date format', {...validPayload,archive:[{subject:'Geografía e Historia (EN)',date:'01/01/2027',resumen:'Resumen',preguntas:[{pregunta:'Pregunta',rubrica:'Rúbrica'}]}]}, true],
             ['archive question entries must contain text fields', {...validPayload,archive:[{subject:'Geografía e Historia (EN)',date:'2027-01-03',resumen:'Resumen',preguntas:[null]}]}, false],
             ['exam entries must contain safe typed fields', {...validPayload,exams:[{id:'1);alert(1);//',date:'2027-01-02',subject:'Matemáticas B',topic:'Tema'}]}, false],
             ['exam entries reject invalid dates', {...validPayload,exams:[{id:1,date:'no-date',subject:'Matemáticas B',topic:'Tema'}]}, false],
