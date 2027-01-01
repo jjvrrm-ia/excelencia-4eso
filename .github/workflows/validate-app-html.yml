@@ -505,7 +505,7 @@ jobs:
           const archiveList={};
           const hostileArchive=[{subject:'<img src=x onerror=alert(1)>',date:'<svg onload=alert(2)>',resumen:'</div><script>alert(3)</script>',preguntas:[{pregunta:'<iframe src=x>',rubrica:'<script>alert(4)</script>'}]}];
           const archiveSandbox={archive:hostileArchive,currentUser:'JAVIER RECIO',document:{getElementById(){return archiveList;}},escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}};
-          vm.runInNewContext(renderArchiveSource+'\nrenderArchive()',archiveSandbox);
+          vm.runInNewContext(renderArchiveSource+String.fromCharCode(10)+'renderArchive()',archiveSandbox);
           if(/<(?:img|svg|script|iframe)\\b/i.test(archiveList.innerHTML)||archiveList.innerHTML.includes('onerror=alert')||archiveList.innerHTML.includes('onload=alert'))throw new Error('Un dato importado del archivo de resúmenes se insertó como HTML ejecutable.');
           if(!archiveList.innerHTML.includes('&lt;img')||!archiveList.innerHTML.includes('&lt;script'))throw new Error('La prueba no confirmó el escape de los campos hostiles del archivo.');
           console.log('Renderizado seguro del archivo: asignatura, fecha, resumen, preguntas y rúbricas hostiles escapados.');
