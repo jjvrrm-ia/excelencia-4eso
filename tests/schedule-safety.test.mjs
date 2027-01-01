@@ -97,6 +97,8 @@ function createSyncHarness({ schedule, reviewedRaw = null, remote = null }) {
   }
   let remoteReads = 0;
   let remoteWrites = 0;
+  let resolveUpload;
+  const uploadPromise = new Promise(resolve => { resolveUpload = resolve; });
   let downloadedPayload = null;
   let message = '';
   const localStorage = {
@@ -118,9 +120,9 @@ function createSyncHarness({ schedule, reviewedRaw = null, remote = null }) {
             }
           };
         },
-        async upsert() {
+        upsert() {
           remoteWrites++;
-          return { error: null };
+          return uploadPromise;
         }
       };
     }
@@ -137,6 +139,9 @@ function createSyncHarness({ schedule, reviewedRaw = null, remote = null }) {
     writeProfilePayload: payload => { downloadedPayload = payload; },
     cloudMessage: value => { message = value; },
     cloudStatus: () => {},
+    syncInProgress: false,
+    syncQueued: false,
+    setTimeout: () => {},
     Date,
     JSON
   });
@@ -147,6 +152,7 @@ function createSyncHarness({ schedule, reviewedRaw = null, remote = null }) {
   return {
     run: () => context.syncNow(),
     counts: () => ({ remoteReads, remoteWrites }),
+    currentTimestamp: () => values.get('eso_sync_updated_at_gema_recio'),
     downloaded: () => downloadedPayload,
     message: () => message
   };
@@ -315,6 +321,9 @@ function createRacingSyncHarness() {
     writeProfilePayload: payload => { downloadedPayload = payload; },
     cloudMessage: value => { message = value; },
     cloudStatus: () => {},
+    syncInProgress: false,
+    syncQueued: false,
+    setTimeout: () => {},
     Date,
     JSON
   });
@@ -325,6 +334,7 @@ function createRacingSyncHarness() {
   return {
     run: () => context.syncNow(),
     resolveRemote,
+    resolveUpload,
     switchProfile: () => { context.currentUser = 'SOFÍA RECIO'; },
     editSchedule: () => {
       const changed = { ...schedule, Lunes: ['Historia', ...schedule.Lunes.slice(1)] };
@@ -366,4 +376,19 @@ test('sync aborts if the active profile changes during the remote read', async (
   assert.deepEqual(harness.counts(), { remoteReads: 1, remoteWrites: 0 });
   assert.equal(harness.downloaded(), null);
   assert.match(harness.message(), /perfil o la sesión.*han cambiado/i);
+});
+
+
+test('sync does not replace the local timestamp when edits occur during an upload', async () => {
+  const harness = createRacingSyncHarness();
+  const pending = harness.run();
+  await Promise.resolve();
+  harness.resolveRemote({ data: null, error: null });
+  await Promise.resolve();
+  harness.editSchedule();
+  harness.resolveUpload({ error: null });
+  await pending;
+  assert.deepEqual(harness.counts(), { remoteReads: 1, remoteWrites: 1 });
+  assert.equal(harness.currentTimestamp(), '2027-01-03T00:00:00.000Z');
+  assert.match(harness.message(), /instantánea anterior.*cambios locales posteriores.*conservado/i);
 });
