@@ -341,6 +341,7 @@ jobs:
               currentUser: 'JAVIER RECIO',
               DAYS: ['Lunes','Martes','Miércoles','Jueves','Viernes'],
               DEFAULT_SCHEDULE: appDefaultSchedule,
+              isValidSchedule: validateSchedule,
               localStorage: {
                 getItem(key) { return store.has(key) ? store.get(key) : null; },
                 setItem(key, value) { store.set(key, String(value)); }
