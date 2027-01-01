@@ -75,8 +75,8 @@ test("la sincronización automática queda desactivada y la versión anterior no
   assert.ok(a >= 0 && b > a);
   const source = old.slice(a, b);
   assert.match(source, /VERSIÓN ANTERIOR/);
-  assert.doesNotMatch(source, /\\.from\\('excelencia_profiles'\\)|\\.upsert\\s*\\(/);
-  assert.doesNotMatch(old, /setTimeout\\(syncNow/);
+  assert.doesNotMatch(source, /\.from\('excelencia_profiles'\)|\.upsert\s*\(/);
+  assert.doesNotMatch(old, /setTimeout\(syncNow/);
   assert.doesNotMatch(old, /cloudTimer/);
   assert.match(old, /eso_sync_dirty/);
   assert.match(old, /eso_sync_change_seq/);
