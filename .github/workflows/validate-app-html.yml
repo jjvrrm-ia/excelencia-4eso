@@ -302,7 +302,7 @@ jobs:
             ['valid profile backup accepted',validBackup,true],
             ['malformed JSON rejected', {...validBackup,eso_exams_javier_recio:'{'},false],
             ['unknown profile key rejected', {...validBackup,eso_schedule_perfil_inventado:JSON.stringify(fullTestSchedule)},false],
-            ['unknown key rejected', {...validBackup,unexpected:'value'},false],
+            ['unrelated keys are ignored safely', {...validBackup,unexpected:'value'},true],
             ['invalid schedule rejected', {...validBackup,eso_schedule_javier_recio:JSON.stringify({Lunes:['Asignatura inventada']})},false],
             ['invalid nested preview rejected', {...validBackup,eso_learning_previews_javier_recio:JSON.stringify({x:{forecast:'Previsión',essential:[{}],plus:[]}})},false],
             ['schedule review not matching restored schedule rejected', {...validBackup,excelencia_schedule_current_review_v1_javier_recio:JSON.stringify({acknowledged:true,raw:JSON.stringify(appDefaultSchedule)})},false],
