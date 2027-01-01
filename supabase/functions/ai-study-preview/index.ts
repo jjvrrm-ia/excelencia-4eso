@@ -24,6 +24,32 @@ Deno.serve(async req=>{
 
   const body=await req.json(),action=String(body.action||"analyze"),profile=String(body.profile||"");
   if(!profiles.has(profile))return reply({error:"Perfil no válido."},400);
+  if(action!=="search"&&action!=="forecast"&&action!=="analyze")return reply({error:"Acción desconocida."},400);
+
+  // Toda operación que invoque Gemini consume cuota: search usa su límite propio;
+  // analyze y forecast comparten el límite de análisis para evitar rutas sin protección.
+  const quotaAction=action==="search"?"search":"analyze";
+  let quota;
+  try{
+   quota=await checkAiRateLimit({
+    userId:userData.user.id,
+    action:quotaAction,
+    env:Deno.env,
+    Redis,
+    Ratelimit
+   });
+  }catch(rateLimitError){
+   console.error("Servicio de límites de uso no disponible:",String(rateLimitError).slice(0,200));
+   return reply({error:"El control de uso no está disponible. No se ha enviado la petición a Gemini. Inténtalo más tarde."},503);
+  }
+  if(!quota.allowed){
+   const retryAfter=Math.max(1,Math.ceil((quota.reset-Date.now())/1000));
+   return new Response(JSON.stringify({error:"Has alcanzado temporalmente el límite de uso. Inténtalo de nuevo más tarde."}),{
+    status:429,
+    headers:{...cors,"Content-Type":"application/json","Access-Control-Expose-Headers":"Retry-After","Retry-After":String(retryAfter)}
+   });
+  }
+
 
   let prompt="",images=[],officialSources=[],sourceDiagnostics=[];
   if(action==="search"){
@@ -60,30 +86,6 @@ Deno.serve(async req=>{
    const english=/ingl[eé]s/i.test(subject)||/\(EN\)/i.test(subject);
    prompt="Eres un profesor excelente para 4.º ESO del IES Los Castillos. Asignatura: "+subject+". "+(english?"Responde en inglés claro y apropiado para 4.º ESO.":"Responde en español de España, nivel 4.º ESO LOMLOE.")+" Analiza las fotos y el texto sin inventar contenido. Crea resumen organizado con ideas clave, definiciones, fórmulas o fechas, ejemplos y errores frecuentes. Genera exactamente cuatro preguntas basadas en los apuntes, de dificultad creciente (Básica, Media, Alta, Reto), cada una con respuesta modelo. Texto adicional: "+notes+" Devuelve JSON con formato exacto: {\"resumen\":\"...\",\"preguntas\":[{\"pregunta\":\"...\",\"dificultad\":\"Básica\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Media\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Alta\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Reto\",\"rubrica\":\"...\"}]}";
   }else return reply({error:"Acción desconocida."},400);
-
-  // Toda operación que invoque Gemini consume cuota: search usa su límite propio;
-  // analyze y forecast comparten el límite de análisis para evitar rutas sin protección.
-  const quotaAction=action==="search"?"search":"analyze";
-  let quota;
-  try{
-   quota=await checkAiRateLimit({
-    userId:userData.user.id,
-    action:quotaAction,
-    env:Deno.env,
-    Redis,
-    Ratelimit
-   });
-  }catch(rateLimitError){
-   console.error("Servicio de límites de uso no disponible:",String(rateLimitError).slice(0,200));
-   return reply({error:"El control de uso no está disponible. No se ha enviado la petición a Gemini. Inténtalo más tarde."},503);
-  }
-  if(!quota.allowed){
-   const retryAfter=Math.max(1,Math.ceil((quota.reset-Date.now())/1000));
-   return new Response(JSON.stringify({error:"Has alcanzado temporalmente el límite de uso. Inténtalo de nuevo más tarde."}),{
-    status:429,
-    headers:{...cors,"Content-Type":"application/json","Access-Control-Expose-Headers":"Retry-After","Retry-After":String(retryAfter)}
-   });
-  }
 
   const geminiModels=[];
   if(geminiKey){
