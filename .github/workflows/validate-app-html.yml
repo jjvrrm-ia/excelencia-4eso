@@ -497,6 +497,19 @@ jobs:
           vm.runInNewContext(renderExamsSource+'\nrenderExams()',examSandbox);
           if(!examList.innerHTML.includes('deleteExam(-1)')||!examList.innerHTML.includes('deleteExam(42)')||examList.innerHTML.includes('alert(1)'))throw new Error('Un ID de examen importado se insertó como código ejecutable.');
           console.log('Renderizado seguro de exámenes: ID hostil neutralizado y ID numérico preservado.');
+
+          const renderArchiveStart=html.indexOf('    function renderArchive()');
+          const renderArchiveEnd=html.indexOf('    function clearArchive()',renderArchiveStart);
+          if(renderArchiveStart<0||renderArchiveEnd<0)throw new Error('No se encontró el renderizado del archivo de resúmenes.');
+          const renderArchiveSource=html.slice(renderArchiveStart,renderArchiveEnd);
+          const archiveList={};
+          const hostileArchive=[{subject:'<img src=x onerror=alert(1)>',date:'<svg onload=alert(2)>',resumen:'</div><script>alert(3)</script>',preguntas:[{pregunta:'<iframe src=x>',rubrica:'<script>alert(4)</script>'}]}];
+          const archiveSandbox={archive:hostileArchive,currentUser:'JAVIER RECIO',document:{getElementById(){return archiveList;}},escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}};
+          vm.runInNewContext(renderArchiveSource+'\\nrenderArchive()',archiveSandbox);
+          if(/<(?:img|svg|script|iframe)\\b/i.test(archiveList.innerHTML)||archiveList.innerHTML.includes('onerror=alert')||archiveList.innerHTML.includes('onload=alert'))throw new Error('Un dato importado del archivo de resúmenes se insertó como HTML ejecutable.');
+          if(!archiveList.innerHTML.includes('&lt;img')||!archiveList.innerHTML.includes('&lt;script'))throw new Error('La prueba no confirmó el escape de los campos hostiles del archivo.');
+          console.log('Renderizado seguro del archivo: asignatura, fecha, resumen, preguntas y rúbricas hostiles escapados.');
+
           if (!html.includes('<span>${escapeHtml(item.subject)} — ${escapeHtml(item.date)}</span>')) throw new Error('La fecha del archivo remoto no está escapada antes de insertarse en HTML.');
 
           async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, scheduleReviewRaw = 'match', scheduleStored = true, localSchedule = fullTestSchedule, onRead = null, onUpload = null, casConflict = false }) {
