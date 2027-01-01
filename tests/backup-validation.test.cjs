@@ -109,7 +109,7 @@ test("revierte las escrituras si localStorage falla durante la restauración", (
 });
 
 test("el JavaScript inline de la aplicación mantiene sintaxis válida", () => {
-  const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).filter(source => source.trim());
   assert.ok(scripts.length > 0, "No se encontraron scripts inline.");
   scripts.forEach((source, index) => new vm.Script(source, { filename: "inline-script-" + index }));
