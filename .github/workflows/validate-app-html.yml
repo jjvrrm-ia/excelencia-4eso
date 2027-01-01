@@ -296,6 +296,16 @@ jobs:
           renderSandbox.schedule={Lunes:'horario corrupto'};
           vm.runInNewContext(renderTodaySource+'\nrenderTodaySubjects()',renderSandbox);
           console.log('Renderizado seguro de horarios importados: XSS escapado y estructura dañada tolerada.');
+
+          const renderExamsStart=html.indexOf('    function renderExams()');
+          const renderExamsEnd=html.indexOf('    // ======= ARCHIVO =======',renderExamsStart);
+          if(renderExamsStart<0||renderExamsEnd<0)throw new Error('No se encontró renderExams para validar identificadores importados.');
+          const renderExamsSource=html.slice(renderExamsStart,renderExamsEnd);
+          const examList={};
+          const examSandbox={exams:[{id:'1);alert(1);//',date:'2027-01-02',subject:'Matemáticas B',topic:'Prueba hostil'},{id:42,date:'2027-01-03',subject:'Lengua y Literatura',topic:'Prueba válida'}],document:{getElementById(){return examList;}},escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');},Date};
+          vm.runInNewContext(renderExamsSource+'\\nrenderExams()',examSandbox);
+          if(!examList.innerHTML.includes('deleteExam(-1)')||!examList.innerHTML.includes('deleteExam(42)')||examList.innerHTML.includes('alert(1)'))throw new Error('Un ID de examen importado se insertó como código ejecutable.');
+          console.log('Renderizado seguro de exámenes: ID hostil neutralizado y ID numérico preservado.');
           if (!html.includes('<span>${escapeHtml(item.subject)} — ${escapeHtml(item.date)}</span>')) throw new Error('La fecha del archivo remoto no está escapada antes de insertarse en HTML.');
 
           async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, scheduleReviewRaw = 'match', scheduleStored = true, localSchedule = fullTestSchedule, onRead = null, onUpload = null, casConflict = false }) {
