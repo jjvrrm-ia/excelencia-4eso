@@ -1237,6 +1237,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       today.setHours(0, 0, 0, 0);
 
       list.innerHTML = exams.map(e => {
+        const safeId = Number.isSafeInteger(Number(e.id)) ? Number(e.id) : -1;
         const diff = Math.ceil((new Date(e.date + 'T00:00:00') - today) / (1000 * 60 * 60 * 24));
         const urgent = diff >= 0 && diff <= 7;
         const badge = diff < 0
@@ -1255,7 +1256,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
               <div class="font-bold text-[#0f2942] text-sm">${escapeHtml(e.topic)}</div>
               <div class="text-xs text-slate-500 mt-1">Fecha: ${new Date(e.date + 'T00:00:00').toLocaleDateString('es-ES')}</div>
             </div>
-            <button onclick="deleteExam(${e.id})" class="self-end text-xs text-rose-600 hover:underline font-medium">Eliminar</button>
+            <button onclick="deleteExam(${safeId})" class="self-end text-xs text-rose-600 hover:underline font-medium">Eliminar</button>
           </div>
         `;
       }).join('');
