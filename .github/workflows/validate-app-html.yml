@@ -103,9 +103,9 @@ jobs:
           if(resultValidatorStart<0||resultValidatorEnd<0)throw new Error('No se encontró el validador de respuestas Gemini.');
           const normalizeGeminiResult=vm.runInNewContext(aiStudySource.slice(resultValidatorStart,resultValidatorEnd)+'\nnormalizeGeminiResult');
           const imageValidatorStart=aiStudySource.indexOf('function isValidInlineImage(');
-          const imageValidatorEnd=aiStudySource.indexOf('\\nfunction normalizeGeminiResult(',imageValidatorStart);
+          const imageValidatorEnd=aiStudySource.indexOf('\nfunction normalizeGeminiResult(',imageValidatorStart);
           if(imageValidatorStart<0||imageValidatorEnd<0)throw new Error('No se encontró el validador de fotografías.');
-          const isValidInlineImage=vm.runInNewContext(aiStudySource.slice(imageValidatorStart,imageValidatorEnd)+'\\nisValidInlineImage');
+          const isValidInlineImage=vm.runInNewContext(aiStudySource.slice(imageValidatorStart,imageValidatorEnd)+'\nisValidInlineImage');
           const makeBodyRequest=(chunks,contentLength='')=>({headers:{get(name){return name==='content-length'?contentLength:null;}},body:new ReadableStream({start(controller){for(const chunk of chunks)controller.enqueue(new TextEncoder().encode(chunk));controller.close();}})});
           (async()=>{
             const validBody=await readJsonBodyLimited(makeBodyRequest(['{"ok":','true}']),100);
