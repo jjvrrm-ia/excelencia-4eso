@@ -123,3 +123,29 @@ test("el JavaScript inline de la aplicación mantiene sintaxis válida", () => {
   assert.ok(scripts.length > 0, "No se encontraron scripts inline.");
   scripts.forEach((source, index) => new vm.Script(source, { filename: "inline-script-" + index }));
 });
+
+test("ninguna rutina copia automáticamente el horario de Gema a otros perfiles", () => {
+  assert.doesNotMatch(html, /repairProfilesFromGemaSchedule/);
+  assert.doesNotMatch(html, /alignProfileSchedules/);
+  assert.match(html, /Cada perfil conserva su horario independiente/);
+});
+
+test("escribir un perfil solo modifica las claves de ese perfil", () => {
+  const start = html.indexOf("function writeProfilePayload(payload)");
+  const end = html.indexOf("function markProfileChanged()", start);
+  assert.ok(start >= 0 && end > start, "No se encontró writeProfilePayload.");
+  const source = html.slice(start, end);
+  for (const [profile, slug] of [["GEMA RECIO", "gema_recio"], ["SOFÍA RECIO", "sof_a_recio"], ["JAVIER RECIO", "javier_recio"]]) {
+    const writes = [];
+    const sandbox = {
+      currentUser: profile,
+      userKey(base) { return base + "_" + slug; },
+      localStorage: { setItem(key, value) { writes.push([key, value]); } },
+      loadUserData() {}, renderTodaySubjects() {}, renderSchedule() {}, renderExams() {}, renderArchive() {},
+      JSON, Date
+    };
+    vm.runInNewContext(source + "\nwriteProfilePayload({schedule:{},exams:[],archive:[],previews:{},updatedAt:'2027-01-01T00:00:00Z'});", sandbox);
+    assert.ok(writes.length > 0);
+    assert.ok(writes.every(([key]) => key.endsWith("_" + slug)), profile + " modificó claves de otro perfil.");
+  }
+});
