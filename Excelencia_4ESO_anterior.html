@@ -1014,18 +1014,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
     function markProfileChanged(){localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());if(cloudUser&&supabaseClient){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncNow,1200);}}
     async function syncNow(){
-      if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
-      cloudMessage('Sincronizando '+currentUser+'…');
-      try{
-        const local=profilePayload(),hasLocal=hasLocalProfileData(),hasLocalTimestamp=!!localStorage.getItem(userKey('eso_sync_updated_at'));
-        const {data:remote,error}=await supabaseClient.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',currentUser).maybeSingle();if(error)throw error;
-        const remoteTime=remote?Date.parse(remote.updated_at||0):0,localTime=Date.parse(local.updatedAt||0);
-        if(remote&&remoteTime>localTime&&(!hasLocal||hasLocalTimestamp)){writeProfilePayload({...remote.payload,updatedAt:remote.updated_at});cloudMessage('Se ha descargado la versión más reciente de '+currentUser+'.');}
-        else{const updatedAt=new Date().toISOString(),payload={...local,updatedAt};const {error:saveError}=await supabaseClient.from('excelencia_profiles').upsert({user_id:cloudUser.id,profile_name:currentUser,payload,updated_at:updatedAt},{onConflict:'user_id,profile_name'});if(saveError)throw saveError;localStorage.setItem(userKey('eso_sync_updated_at'),updatedAt);cloudMessage('Perfil '+currentUser+' sincronizado correctamente.');}
-        cloudStatus('Conectada · '+cloudUser.email);
-      }catch(e){cloudMessage('Error de sincronización: '+(e.message||String(e))+' · Comprueba schema.sql y la configuración de Supabase.');}
+      cloudMessage('Esta es la VERSIÓN ANTERIOR. Por seguridad, no sincroniza con Supabase. Abre la versión actual para sincronizar los cambios locales; estos quedan marcados como pendientes.');
     }
-    function scheduleCloudSave(){markProfileChanged();}
+        function scheduleCloudSave(){markProfileChanged();}
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', async () => {
