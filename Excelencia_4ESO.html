@@ -452,6 +452,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       'Viernes':   ['Lengua y Literatura', 'Biología y Geología (EN)', 'Plástica', 'Geografía e Historia (EN)', 'Educación Física', 'Matemáticas B', '— Libre —']
     };
 
+    function isValidIsoDate(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00'))&&new Date(value+'T00:00:00').toISOString().slice(0,10)===value;}
+
     function isValidSchedule(candidate) {
       if(!candidate||typeof candidate!=='object'||Array.isArray(candidate))return false;
       if(Object.keys(candidate).length!==DAYS.length)return false;
@@ -1195,7 +1197,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     function updateScheduleCell(day, rowIdx, value) {
-      if (!schedule[day]) schedule[day] = [];
+      const allowedSubjects=new Set(SUBJECTS.map(subject=>subject.id));
+      if(!DAYS.includes(day)||!Number.isInteger(rowIdx)||rowIdx<0||rowIdx>=HOURS.length||!allowedSubjects.has(value)){console.warn('Cambio de horario rechazado: día, hora o asignatura no válidos.');return;}
+      if (!Array.isArray(schedule[day])) schedule[day] = [];
       schedule[day][rowIdx] = value;
       localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
       markProfileChanged();
@@ -1217,6 +1221,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const date = document.getElementById('examDate').value;
       if (!topic || !date) {
         alert('Introduce el tema y la fecha del examen.');
+        return;
+      }
+      if(!SUBJECTS.some(item=>item.id===subject)||!isValidIsoDate(date)){
+        alert('Selecciona una asignatura válida e introduce una fecha real para el examen.');
         return;
       }
       exams.push({ id: Date.now(), subject, topic, date });
@@ -1435,8 +1443,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if(!isValidSchedule(payload.schedule))return false;
       const allowedSubjects=new Set(SUBJECTS.map(subject=>subject.id));
       const validText=value=>typeof value==='string';
-      const validDate=value=>validText(value)&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00'))&&new Date(value+'T00:00:00').toISOString().slice(0,10)===value;
-      if(!payload.exams.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&typeof item.id==='number'&&Number.isSafeInteger(item.id)&&validDate(item.date)&&allowedSubjects.has(item.subject)&&validText(item.topic)))return false;
+      if(!payload.exams.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&typeof item.id==='number'&&Number.isSafeInteger(item.id)&&isValidIsoDate(item.date)&&allowedSubjects.has(item.subject)&&validText(item.topic)))return false;
       if(!payload.archive.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&allowedSubjects.has(item.subject)&&validText(item.date)&&item.date.trim()&&validText(item.resumen)&&Array.isArray(item.preguntas)&&item.preguntas.every(question=>question&&typeof question==='object'&&!Array.isArray(question)&&validText(question.pregunta)&&validText(question.rubrica))))return false;
       const validStringList=value=>Array.isArray(value)&&value.every(validText);
       if(!Object.values(payload.previews||{}).every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&validText(item.forecast)&&validStringList(item.essential)&&validStringList(item.plus)&&(item.prerequisites===undefined||validStringList(item.prerequisites))&&(item.plan===undefined||validStringList(item.plan))&&(item.sourceLevel===undefined||validText(item.sourceLevel))&&(item.generatedAt===undefined||validText(item.generatedAt))))return false;
