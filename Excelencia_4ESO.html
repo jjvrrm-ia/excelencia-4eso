@@ -801,7 +801,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           continue;
         }
         const match=key.match(profileKey);
-        if(!match||!profiles.has(match[2]))return false;
+        if(!match){if(key.startsWith('eso_'))return false;continue;}
+        if(!profiles.has(match[2]))return false;
         const [,kind,slug]=match;
         if(kind.startsWith('sync_'))continue;
         let parsed;try{parsed=JSON.parse(value);}catch(_){return false;}
