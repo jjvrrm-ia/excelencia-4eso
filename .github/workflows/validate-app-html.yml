@@ -751,6 +751,26 @@ jobs:
             const persistentFailureRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:JSON.stringify(appDefaultSchedule),eso_exams_javier_recio:'[]'}},failOnSet:2,failPersistently:true});
             if(!persistentFailureRestore.alerts.some(message=>message.includes('no pudo recuperar todos los valores anteriores')))throw new Error('Un fallo persistente de almacenamiento no se comunicó como recuperación incompleta.');
             console.log('Pruebas de copia/restauración aisladas superadas: 6 escenarios, incluido fallo único con rollback completo y fallo persistente comunicado sin afirmar recuperación.');
+            const profileWriteStart=html.indexOf('    function writeProfilePayload(');
+            const profileWriteEnd=html.indexOf('    // La secuencia de cambios detecta',profileWriteStart);
+            if(profileWriteStart<0||profileWriteEnd<0)throw new Error('No se encontró la escritura transaccional de perfiles descargados.');
+            const profileWriteSource=html.slice(profileWriteStart,profileWriteEnd);
+            function profileDownloadScenario({failOnSet=Infinity,failPersistently=false}={}){
+              const initial={eso_schedule_javier_recio:JSON.stringify(appDefaultSchedule),eso_exams_javier_recio:'[]',eso_archive_javier_recio:'[]',eso_learning_previews_javier_recio:'{}',eso_sync_updated_at_javier_recio:'2026-01-01T00:00:00.000Z',eso_sync_remote_version_javier_recio:'2026-01-01T00:00:00Z',eso_sync_owner_id_javier_recio:'mock-user',eso_sync_dirty_javier_recio:'true'};
+              const storage=makeStorage(initial,failOnSet,failPersistently);
+              let renders=0,error=null;
+              const sandbox={localStorage:storage,userKey(base){return base+'_javier_recio';},loadUserData(){renders++;},renderTodaySubjects(){renders++;},renderSchedule(){renders++;},renderExams(){renders++;},renderArchive(){renders++;},Date};
+              try{vm.runInNewContext(profileWriteSource+'\\nwriteProfilePayload(payload,metadata)',{...sandbox,payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{},updatedAt:'2027-01-01T12:00:00.000Z'},metadata:{remoteVersion:'2027-01-01T12:00:00Z',ownerId:'mock-user'}});}catch(e){error=String(e.message||e);}
+              return {values:storage.snapshot(),initial,renders,error};
+            }
+            const successfulProfileDownload=profileDownloadScenario();
+            if(successfulProfileDownload.error||successfulProfileDownload.values.eso_schedule_javier_recio!==JSON.stringify(fullTestSchedule)||successfulProfileDownload.values.eso_sync_remote_version_javier_recio!=='2027-01-01T12:00:00Z'||successfulProfileDownload.values.eso_sync_owner_id_javier_recio!=='mock-user'||successfulProfileDownload.values.eso_sync_dirty_javier_recio!=='false'||successfulProfileDownload.renders!==5)throw new Error('La descarga remota no aplicó de forma completa los datos y metadatos.');
+            const failedProfileDownload=profileDownloadScenario({failOnSet:4});
+            if(!failedProfileDownload.error?.includes('Se ha recuperado el estado local anterior')||JSON.stringify(failedProfileDownload.values)!==JSON.stringify(failedProfileDownload.initial)||failedProfileDownload.renders!==0)throw new Error('Un fallo de escritura durante la descarga dejó datos parciales o no recuperó el estado previo.');
+            const persistentProfileDownload=profileDownloadScenario({failOnSet:4,failPersistently:true});
+            if(!persistentProfileDownload.error?.includes('no pudo recuperar todos los valores locales anteriores')||persistentProfileDownload.renders!==0)throw new Error('Un fallo persistente durante la descarga no se comunicó como recuperación incompleta.');
+            console.log('Descarga remota transaccional: éxito completo, rollback ante fallo único y aviso explícito ante fallo persistente comprobados.');
+
 
             const scheduleStart = html.indexOf('    function updateScheduleCell(');
             const scheduleEnd = html.indexOf('    function resetSchedule()', scheduleStart);
