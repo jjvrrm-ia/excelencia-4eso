@@ -59,6 +59,8 @@ jobs:
           ];
           if(!analysisSandbox.isValidStudyAnalysis(validAnalysis)||invalidAnalyses.some(value=>analysisSandbox.isValidStudyAnalysis(value)))throw new Error('El validador de análisis acepta respuestas incompletas o mal formadas.');
           console.log('Análisis IA: respuesta completa válida aceptada y 6 respuestas incompletas/mal formadas rechazadas.');
+          if(html.includes('Gemini 3.8 Flash'))throw new Error('La interfaz afirma un modelo Gemini no verificado.');
+          console.log('Modelo IA en la interfaz: no se anuncia una versión distinta de la configurada en el servidor.');
           if(!html.includes('El texto que escribas y las fotografías que subas se envían a Gemini para generar el resumen y las preguntas.')||!html.includes('Evita incluir nombres completos, datos personales o información que no sea necesaria.'))throw new Error('El aviso de privacidad no informa de que se envían tanto texto como fotografías a Gemini.');
           console.log('Aviso de privacidad: informa del envío de texto y fotografías a Gemini y recomienda no incluir datos personales.');
           if(html.includes('apiKeyModal')||html.includes('apiKeyInput')||html.includes("localStorage.setItem('gemini_api_key'"))throw new Error('La interfaz conserva un formulario obsoleto que guarda la clave Gemini en localStorage.');
