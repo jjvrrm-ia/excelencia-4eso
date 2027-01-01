@@ -81,3 +81,33 @@ Antes de elegir B, investigar compatibilidad y coste sin conectar servicios. Ant
 - No se ha modificado Supabase, el endpoint, secretos, datos de perfiles ni producción.
 - No se ha desplegado ni fusionado ninguna PR.
 - Las pruebas simuladas existentes no demuestran cuotas reales ni calidad de Gemini.
+
+
+## Nueva alternativa comprobada: Upstash Redis desde Supabase Edge Function
+
+La documentación oficial de Supabase incluye un ejemplo específico de limitación de frecuencia con Upstash Redis desde Edge Functions, usando HTTP/REST y una clave basada en el ID del usuario autenticado:
+- https://supabase.com/docs/guides/functions/examples/rate-limiting
+- https://github.com/supabase/supabase/tree/master/examples/edge-functions/supabase/functions/upstash-redis-ratelimit
+
+El paquete `@upstash/ratelimit` admite Deno y está diseñado para entornos serverless mediante HTTP. La comprobación se realizaría dentro de `ai-study`, después de validar la sesión con `auth.getUser()` y antes de llamar a Gemini. Por tanto, el cuerpo de fotos no atravesaría Vercel y se conservarían los límites de tamaño actuales.
+
+### Ventajas
+
+- Compatible con el endpoint actual y las peticiones con fotografías.
+- Bucket por ID de usuario obtenido del JWT validado en el servidor; nunca por el perfil declarado por el navegador.
+- No exige crear tablas ni modificar RLS en Supabase.
+- El contador es externo y compartido, no depende de memoria local de una instancia.
+
+### Costes y riesgos pendientes
+
+- Requiere crear una cuenta/instancia Redis y guardar URL/token como secretos del proyecto Supabase.
+- Introduce un proveedor externo, dependencia operativa y posible coste por comandos/uso. No se ha verificado qué plan gratuito o coste aplica a este caso; no asumir que es gratuito.
+- Hay que definir el comportamiento seguro si Redis no responde: para operaciones que consumen Gemini, la recomendación es fallar cerrado con 503, nunca continuar sin limitador.
+- Debe diseñarse una política separada para búsqueda y análisis, con ventanas y cuotas distintas; los límites concretos no se fijan sin conocer el uso legítimo y el plan/coste.
+- La protección por frecuencia no establece por sí sola un presupuesto mensual de gasto ni limita el coste máximo de una única petición permitida.
+
+### Evaluación actualizada
+
+**Upstash Redis es ahora la opción técnica mejor encajada para un límite por usuario sin tocar el esquema de Supabase**, porque existe un ejemplo oficial de Supabase para este patrón y no introduce el límite de payload de Vercel Functions.
+
+Sigue siendo una propuesta, no una implementación. No crear base Redis, cuenta, secretos, configuración ni despliegue sin autorización explícita.
