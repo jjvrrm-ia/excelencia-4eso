@@ -312,7 +312,7 @@ jobs:
                 setItem(key, value) { store.set(key, String(value)); }
               },
               userKey(base) { return base + '_javier_recio'; },
-              profilePayload() { return { schedule: localData ? { Lunes: ['Matemáticas'] } : {}, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
+              profilePayload() { return { schedule: fullTestSchedule, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
               hasLocalProfileData() { return localData; },
               writeProfilePayload(payload) { downloads.push(payload); },
               cloudMessage(message) { messages.push(message); },
