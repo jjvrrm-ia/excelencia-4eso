@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { normalizeGeminiResult } from "./validation.ts";
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const profiles=new Set(["GEMA RECIO","SOFÍA RECIO","JAVIER RECIO"]);
@@ -98,16 +99,19 @@ Deno.serve(async req=>{
    if(action==="search")return reply({answer:raw,provider:providerUsed},200);
    return reply({error:"El servicio de IA respondió, pero no generó el formato esperado. Inténtalo de nuevo."},502);
   }
-  if(action==="search")return reply({answer:String(parsed.answer||raw),provider:providerUsed},200);
-  if(typeof parsed.resumen!=="string"||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)return reply({error:"La IA no ha devuelto cuatro preguntas válidas. Inténtalo de nuevo."},502);
-  parsed.preguntas=parsed.preguntas.map((q,i)=>({pregunta:String(q.pregunta||""),dificultad:String(q.dificultad||["Básica","Media","Alta","Reto"][i]),rubrica:String(q.rubrica||"")}));
-  parsed.provider=providerUsed;
-  return reply(parsed,200);
+  if(action==="search"){
+   if(typeof parsed.answer!=="string"||!parsed.answer.trim())return reply({error:"Gemini no ha devuelto una respuesta de texto válida. Inténtalo de nuevo."},502);
+   return reply({answer:parsed.answer.trim(),provider:providerUsed},200);
+  }
+  const normalized=normalizeGeminiResult(parsed,providerUsed);
+  if("error" in normalized)return reply({error:normalized.error},502);
+  return reply(normalized.body,200);
  }catch(e){
   console.error(e);
   return reply({error:"No se pudo completar la petición: "+String(e?.message||e).slice(0,300)},500);
  }
 });
+
 
 function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function reply(data,status){return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
