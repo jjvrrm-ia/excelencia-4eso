@@ -303,7 +303,7 @@ jobs:
           const renderExamsSource=html.slice(renderExamsStart,renderExamsEnd);
           const examList={};
           const examSandbox={exams:[{id:'1);alert(1);//',date:'2027-01-02',subject:'Matemáticas B',topic:'Prueba hostil'},{id:42,date:'2027-01-03',subject:'Lengua y Literatura',topic:'Prueba válida'}],document:{getElementById(){return examList;}},escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');},Date};
-          vm.runInNewContext(renderExamsSource+'\\nrenderExams()',examSandbox);
+          vm.runInNewContext(renderExamsSource+'\nrenderExams()',examSandbox);
           if(!examList.innerHTML.includes('deleteExam(-1)')||!examList.innerHTML.includes('deleteExam(42)')||examList.innerHTML.includes('alert(1)'))throw new Error('Un ID de examen importado se insertó como código ejecutable.');
           console.log('Renderizado seguro de exámenes: ID hostil neutralizado y ID numérico preservado.');
           if (!html.includes('<span>${escapeHtml(item.subject)} — ${escapeHtml(item.date)}</span>')) throw new Error('La fecha del archivo remoto no está escapada antes de insertarse en HTML.');
