@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const profiles=new Set(["GEMA RECIO","SOFÍA RECIO","JAVIER RECIO"]);
+const subjects=new Set(["Matemáticas B","Física y Química","Biología y Geología (EN)","Lengua y Literatura","Inglés B2+","INGLÉS B2 – EOI COMUNIDAD DE MADRID","Geografía e Historia (EN)","Educación Física","Debate","ERASMUS PARIS","CONTROL","Plástica","Atención Educativa"]);
 const retryableStatuses=new Set([408,429,500,502,503,504]);
 
 Deno.serve(async req=>{
@@ -30,13 +31,14 @@ Deno.serve(async req=>{
    if(!query)return reply({error:"Escribe una consulta."},400);
    prompt="Eres profesor de apoyo de 4.º ESO en España. Responde con rigor, claridad y ejemplos apropiados. Devuelve exclusivamente JSON con la propiedad answer como texto. Consulta: "+query;
   }else if(action==="analyze"){
-   const subject=String(body.subject||"").slice(0,100),notes=String(body.notes||"").slice(0,12000);
-   images=Array.isArray(body.images)?body.images:[];
-   if(!subject)return reply({error:"Indica la asignatura."},400);
+   const subject=String(body.subject||"").trim(),notes=String(body.notes||"").slice(0,12000);
+   if(body.images!==undefined&&!Array.isArray(body.images))return reply({error:"La lista de fotografías no tiene un formato válido."},400);
+   images=body.images||[];
+   if(!subjects.has(subject))return reply({error:"Selecciona una asignatura válida."},400);
    if(images.length>10)return reply({error:"Máximo diez imágenes."},400);
    let total=0;
    for(const img of images){
-    if(!img||typeof img.data!=="string"||!/^image\/(jpeg|png|webp)$/i.test(String(img.mimeType||"")))return reply({error:"Formato de imagen no válido."},400);
+    if(!isValidInlineImage(img))return reply({error:"Formato o contenido de imagen no válido. Usa JPEG, PNG o WebP."},400);
     total+=img.data.length;
     if(img.data.length>1600000)return reply({error:"Una imagen supera el tamaño permitido tras la compresión."},413);
    }
@@ -127,6 +129,14 @@ async function readJsonBodyLimited(req,maxBytes){
  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
  try{const parsed=JSON.parse(new TextDecoder().decode(bytes));if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return {error:"La petición JSON debe ser un objeto.",status:400};return {body:parsed};}
  catch(_){return {error:"La petición JSON no tiene un formato válido.",status:400};}
+}
+
+function isValidInlineImage(img){
+ if(!img||typeof img.data!=="string"||!img.data.length||img.data.length%4!==0||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(img.data))return false;
+ const mime=String(img.mimeType||"").toLowerCase();
+ if(!["image/jpeg","image/png","image/webp"].includes(mime))return false;
+ img.mimeType=mime;
+ return true;
 }
 
 function normalizeGeminiResult(parsed,action,provider){
