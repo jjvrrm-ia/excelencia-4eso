@@ -103,6 +103,15 @@ jobs:
           const supabaseConfig=fs.readFileSync('supabase/config.toml','utf8');
           if(!supabaseConfig.includes('[functions.ai-study]')||!supabaseConfig.includes('verify_jwt = true')||!aiStudySource.includes('await sb.auth.getUser()')||!aiStudySource.includes('readJsonBodyLimited(req,18000000)'))throw new Error('La función IA debe conservar verificación JWT, validación de sesión y límite de cuerpo.');
           console.log('Función IA: sintaxis, verify_jwt, sesión de usuario y límite de cuerpo comprobados.');
+          const guidanceStart=aiStudySource.indexOf('const subjectGuidance=');
+          const guidanceEnd=aiStudySource.indexOf('\\n};',guidanceStart);
+          if(guidanceStart<0||guidanceEnd<0)throw new Error('No se encontró el mapa didáctico por asignatura.');
+          const subjectGuidance=vm.runInNewContext(aiStudySource.slice(guidanceStart,guidanceEnd+3)+String.fromCharCode(10)+'subjectGuidance');
+          const expectedGuidanceSubjects=['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa'];
+          if(expectedGuidanceSubjects.some(subject=>!subjectGuidance[subject])||!aiStudySource.includes('Enfoque didáctico específico:')||!aiStudySource.includes('no presentes criterios antiguos como vigentes'))throw new Error('Falta el enfoque didáctico de alguna asignatura o la protección frente a criterios desactualizados.');
+          const subjectGuidanceDoc=fs.readFileSync('docs/SUBJECT-GUIDANCE.md','utf8');
+          if(!subjectGuidanceDoc.includes('Matemáticas B')||!subjectGuidanceDoc.includes('2026-27')||!subjectGuidanceDoc.includes('Documentación pendiente'))throw new Error('La guía curricular no documenta fuentes, fechas y documentación pendiente.');
+          console.log('Guía IA: las 13 asignaturas tienen enfoque específico y se bloquean afirmaciones de criterios desactualizados.');
           const bodyReaderStart=aiStudySource.indexOf('async function readJsonBodyLimited(');
           const bodyReaderEnd=aiStudySource.indexOf('\nfunction delay(',bodyReaderStart);
           if(bodyReaderStart<0||bodyReaderEnd<0)throw new Error('No se encontró el límite de tamaño del cuerpo de la función IA.');
