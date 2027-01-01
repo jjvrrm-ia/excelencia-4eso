@@ -91,9 +91,9 @@ jobs:
           console.log('Guardado de exámenes: examen válido guardado; asignatura y fecha inválidas rechazadas sin escribir datos.');
           const aiStudySource=fs.readFileSync('supabase/functions/ai-study/index.ts','utf8');
           const bodyReaderStart=aiStudySource.indexOf('async function readJsonBodyLimited(');
-          const bodyReaderEnd=aiStudySource.indexOf('\\nfunction delay(',bodyReaderStart);
+          const bodyReaderEnd=aiStudySource.indexOf('\nfunction delay(',bodyReaderStart);
           if(bodyReaderStart<0||bodyReaderEnd<0)throw new Error('No se encontró el límite de tamaño del cuerpo de la función IA.');
-          const readJsonBodyLimited=vm.runInNewContext(aiStudySource.slice(bodyReaderStart,bodyReaderEnd)+'\\nreadJsonBodyLimited',{TextDecoder,Uint8Array,JSON,Number});
+          const readJsonBodyLimited=vm.runInNewContext(aiStudySource.slice(bodyReaderStart,bodyReaderEnd)+'\nreadJsonBodyLimited',{TextDecoder,Uint8Array,JSON,Number});
           const makeBodyRequest=(chunks,contentLength='')=>({headers:{get(name){return name==='content-length'?contentLength:null;}},body:new ReadableStream({start(controller){for(const chunk of chunks)controller.enqueue(new TextEncoder().encode(chunk));controller.close();}})});
           const validBody=await readJsonBodyLimited(makeBodyRequest(['{"ok":','true}']),100);
           const oversizedBody=await readJsonBodyLimited(makeBodyRequest(['{"long":"abcdef"}']),10);
