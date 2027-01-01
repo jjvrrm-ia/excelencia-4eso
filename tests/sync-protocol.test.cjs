@@ -77,3 +77,32 @@ test("la sincronización automática queda desactivada y la versión anterior no
   assert.match(source, /VERSIÓN ANTERIOR/);
   assert.doesNotMatch(source, /\.from\('excelencia_profiles'\)|\.upsert\s*\(/);
 });
+
+test("valida payloads remotos completos y conserva compatibilidad con previews ausentes", () => {
+  const scheduleStart = html.indexOf("function isValidSchedule(candidate)");
+  const scheduleEnd = html.indexOf("let currentUser", scheduleStart);
+  const dateStart = html.indexOf("function isValidIsoDate(value)");
+  const dateEnd = html.indexOf("function isValidIsoTimestamp(value)", dateStart);
+  const payloadStart = html.indexOf("function isValidProfilePayload(payload)");
+  const payloadEnd = html.indexOf("async function syncNow()", payloadStart);
+  assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart);
+  assert.ok(dateStart >= 0 && dateEnd > dateStart);
+  assert.ok(payloadStart >= 0 && payloadEnd > payloadStart);
+  const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
+  const HOURS = Array(7);
+  const SUBJECTS = ["Matemáticas B", "Física y Química", "Biología y Geología (EN)", "Lengua y Literatura", "Inglés B2+", "INGLÉS B2 – EOI COMUNIDAD DE MADRID", "Geografía e Historia (EN)", "Educación Física", "Debate", "ERASMUS PARIS", "CONTROL", "Plástica", "Atención Educativa", "— Libre —"].map(id => ({ id }));
+  const sandbox = { DAYS, HOURS, SUBJECTS, Date, Number, Set, Object, Array };
+  vm.runInNewContext(html.slice(scheduleStart, scheduleEnd) + html.slice(dateStart, dateEnd) + html.slice(payloadStart, payloadEnd) + "\nthis.validate=isValidProfilePayload;", sandbox);
+  const valid = {
+    schedule: Object.fromEntries(DAYS.map(day => [day, Array(7).fill("Matemáticas B")])),
+    exams: [{ id: 1798800000000, subject: "Matemáticas B", topic: "Logaritmos", date: "2027-02-15" }],
+    archive: [{ id: 1798800000001, date: "01/01/2027", subject: "Matemáticas B", resumen: "Resumen", preguntas: [{ pregunta: "Explica", rubrica: "Respuesta" }] }],
+    updatedAt: "2027-01-01T10:00:00+00:00"
+  };
+  assert.equal(sandbox.validate(valid), true);
+  assert.equal(sandbox.validate({ ...valid, previews: null }), false);
+  assert.equal(sandbox.validate({ ...valid, schedule: { ...valid.schedule, Domingo: [] } }), false);
+  assert.equal(sandbox.validate({ ...valid, exams: [{ ...valid.exams[0], date: "2027-02-29" }] }), false);
+  assert.equal(sandbox.validate({ ...valid, archive: [{ ...valid.archive[0], preguntas: [{ pregunta: "P", rubrica: 7 }] }] }), false);
+  assert.equal(sandbox.validate({ ...valid, updatedAt: "fecha inválida" }), false);
+});
