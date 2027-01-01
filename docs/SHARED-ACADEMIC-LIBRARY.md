@@ -1,0 +1,49 @@
+# Biblioteca académica compartida — EXCELENCIA
+
+## Objetivo
+
+Un repositorio único para Gema, Sofía y Javier, independiente de los horarios y de los datos personales sincronizados por perfil. La interfaz se encuentra en la versión 3.11, en la pestaña **Biblioteca académica**.
+
+## Modelo de confianza
+
+- El inicio de sesión de Supabase identifica una cuenta; seleccionar Gema, Sofía o Javier en la app NO concede permisos.
+- El acceso real se concede mediante filas explícitas en \`public.excelencia_library_members\`.
+- Solo se deben dar de alta los tres UUID de Auth confirmados por el titular. No se admiten altas desde la propia app.
+- Los documentos nuevos se crean con estado \`pending\`. La etiqueta de procedencia «Profesorado / centro» es una declaración de quien aporta el documento, no una verificación automática.
+- No hay políticas de UPDATE ni DELETE para usuarios autenticados. Las versiones nuevas se añaden como documentos nuevos y enlazan con \`replaces_document_id\`.
+- El bucket \`excelencia-biblioteca\` es privado. Los enlaces firmados duran 60 segundos.
+- El repositorio público GitHub Pages contiene solo la interfaz, nunca los archivos académicos ni credenciales secretas.
+
+## Archivos
+
+- Migración: \`supabase/migrations/202701010001_shared_academic_library.sql\`
+- Interfaz: \`Excelencia_4ESO.html\`
+- El límite de la interfaz y del bucket es 20 MB por archivo.
+
+## Activación segura — NO EJECUTAR TODAVÍA EN PRODUCCIÓN
+
+1. Revisar la migración en una instancia Supabase aislada o proyecto de pruebas.
+2. Confirmar con el administrador de las cuentas cuáles son las tres cuentas Auth exactas que corresponden a Gema, Sofía y Javier. No inferirlas de los nombres visibles.
+3. Ejecutar la migración solo en el entorno de pruebas.
+4. Insertar las tres membresías desde un canal administrativo seguro, con sus UUID reales y etiquetas correctas. No guardar claves service-role en el HTML, GitHub, navegador ni conversaciones.
+5. Comprobar con tres sesiones de prueba: miembro A/B/C puede listar, descargar y aportar; una cuarta cuenta no puede leer ni subir; un miembro desactivado no puede acceder.
+6. Verificar que Storage es privado, que un usuario no puede leer rutas ajenas sin ser miembro, que no hay UPDATE/DELETE y que el límite de tamaño se aplica.
+7. Probar carga, fallo de inserción y limpieza administrativa de posibles objetos huérfanos.
+8. Solo después, solicitar autorización separada para desplegar migración y activar el módulo con cuentas reales.
+
+## Normas de catalogación
+
+- Curso académico obligatorio, asignatura, título, tipo de material y procedencia obligatorios.
+- Evaluación y unidad se completan cuando se conozcan.
+- Distinguir programación/criterios oficiales, apuntes, ejercicios, exámenes de práctica, presentaciones y material externo/IA.
+- No mezclar años lectivos. Si un PDF contiene varias materias o cursos, dividirlo en documentos lógicos y registrar páginas de origen.
+- Conservar el original. Una corrección o actualización se incorpora como nueva versión, nunca se sobrescribe silenciosamente.
+- La revisión de un documento debe distinguir «pendiente», «verificado por revisión interna» y «no aprobado». No llamar «oficial» a un documento solo porque su autor seleccionó esa procedencia.
+- No subir datos personales innecesarios, listas de alumnos, notas identificables ni información privada de terceros.
+
+## Limitaciones conocidas de esta primera interfaz
+
+- La interfaz permite aportar y consultar, pero todavía no incorpora una pantalla de moderación para cambiar el estado de revisión. Hasta construirla, los documentos permanecen pendientes.
+- La migración no está desplegada y las membresías no están provisionadas. Por tanto, en el entorno actual el módulo debe fallar de forma cerrada y no permitir acceso.
+- La biblioteca aún no alimenta el buscador/IA. La integración RAG se diseñará después de inventariar, revisar y extraer los documentos; las respuestas deberán citar el documento y páginas de origen.
+- Si se sube el objeto a Storage pero falla la inserción de metadatos, puede quedar un objeto huérfano. Se debe revisar y limpiar desde un canal administrativo, no repetir la carga indiscriminadamente.
