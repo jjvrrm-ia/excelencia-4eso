@@ -793,7 +793,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     function isValidIsoDate(value){
-      return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00'))&&new Date(value+'T00:00:00').toISOString().slice(0,10)===value;
+      return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
     }
 
     function isValidIsoTimestamp(value){
@@ -837,6 +837,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     function applyBackupData(data,storage){
+      if(!isValidBackupData(data))return {ok:false,invalid:true,rollbackFailed:false};
       const entries=Object.entries(data).filter(([key])=>key==='eso_active_user'||/^eso_(schedule|exams|archive|learning_previews|sync_updated_at)_(gema_recio|sof_a_recio|javier_recio)$/.test(key));
       const previous=new Map(entries.map(([key])=>[key,storage.getItem(key)]));
       try{
