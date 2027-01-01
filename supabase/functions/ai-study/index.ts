@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const profiles=new Set(["GEMA RECIO","SOFÍA RECIO","JAVIER RECIO"]);
 const subjects=new Set(["Matemáticas B","Física y Química","Biología y Geología (EN)","Lengua y Literatura","Inglés B2+","INGLÉS B2 – EOI COMUNIDAD DE MADRID","Geografía e Historia (EN)","Educación Física","Debate","ERASMUS PARIS","CONTROL","Plástica","Atención Educativa"]);
-const subjectGuidance:Record<string,string>={
+const subjectGuidance={
  "Matemáticas B":"Prioriza razonamiento matemático, notación correcta y resolución paso a paso. Explica qué propiedad o fórmula se aplica, comprueba el resultado y señala restricciones o dominio cuando proceda. No añadas técnicas o bloques de temario que no aparezcan en los apuntes.",
  "Física y Química":"Identifica datos y magnitudes, expresa unidades del Sistema Internacional, selecciona y justifica la ley o fórmula, despeja antes de sustituir, muestra operaciones y comprueba unidades y coherencia física. No inventes datos ni fórmulas ausentes de los apuntes.",
  "Biología y Geología (EN)":"Use clear, accurate English. Explain biological and geological terms, processes and cause-effect relationships; interpret diagrams, tables and models when present. Do not introduce syllabus content that is not supported by the notes.",
