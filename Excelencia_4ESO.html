@@ -1473,7 +1473,32 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function cloudSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();cloudUser=null;cloudStatus('Sesión cerrada');cloudMessage(error?'No se pudo cerrar la sesión: '+error.message:'Has cerrado la sesión de la nube.');}
     function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||JSON.stringify(DEFAULT_SCHEDULE)),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),previews:JSON.parse(localStorage.getItem(userKey('eso_learning_previews'))||'{}'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
     function hasLocalProfileData(){return ['eso_schedule','eso_exams','eso_archive','eso_learning_previews'].some(key=>localStorage.getItem(userKey(key))!==null);}
-    function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
+    function writeProfilePayload(payload,syncMetadata=null){
+      const keys=['eso_schedule','eso_exams','eso_archive','eso_learning_previews','eso_sync_updated_at'];
+      if(syncMetadata)keys.push('eso_sync_remote_version','eso_sync_owner_id','eso_sync_dirty');
+      const before=new Map(keys.map(base=>{const key=userKey(base);return[key,localStorage.getItem(key)];}));
+      try{
+        localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));
+        localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));
+        localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));
+        localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));
+        localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());
+        if(syncMetadata){
+          localStorage.setItem(userKey('eso_sync_remote_version'),syncMetadata.remoteVersion);
+          localStorage.setItem(userKey('eso_sync_owner_id'),syncMetadata.ownerId);
+          localStorage.setItem(userKey('eso_sync_dirty'),'false');
+        }
+      }catch(error){
+        let rollbackFailed=false;
+        for(const [key,value] of before){
+          try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}
+          catch(_){rollbackFailed=true;}
+        }
+        if(rollbackFailed)throw new Error('La descarga remota se interrumpió y el navegador no pudo recuperar todos los valores locales anteriores. No cierres esta pestaña; descarga una copia si aún puedes.');
+        throw new Error('La descarga remota no se completó. Se ha recuperado el estado local anterior; libera espacio e inténtalo de nuevo.');
+      }
+      loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();
+    }
     // La secuencia de cambios detecta ediciones incluso si ocurren dentro del mismo milisegundo, también durante una petición.
     function markProfileChanged(){const seqKey=userKey('eso_sync_change_seq');const current=Number(localStorage.getItem(seqKey)||0);localStorage.setItem(seqKey,String(Number.isSafeInteger(current)&&current>=0?current+1:1));localStorage.setItem(userKey('eso_sync_dirty'),'true');localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());}
     function decideProfileSyncAction({remoteExists,hasLocalData,hasBaseline,baselineVersion,remoteUpdatedAt,isDirty}){
@@ -1586,10 +1611,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         }
         const action=decideProfileSyncAction({remoteExists:!!remote,hasLocalData:hasLocal,hasBaseline,baselineVersion,remoteUpdatedAt:remote?.updated_at,isDirty});
         if(action==='download'){
-          writeProfilePayload({...remote.payload,updatedAt:remote.updated_at});
-          localStorage.setItem(baselineKey,remote.updated_at);
-          localStorage.setItem(ownerKey,authUserId);
-          localStorage.setItem(dirtyKey,'false');
+          writeProfilePayload({...remote.payload,updatedAt:remote.updated_at},{remoteVersion:remote.updated_at,ownerId:authUserId});
           cloudMessage('Se ha descargado la versión remota de '+profileName+'.');
         }
         else if(action==='upload'){
