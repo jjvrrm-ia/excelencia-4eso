@@ -643,6 +643,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const essential = which === 'essential';
       panel.classList.remove('hidden');
       let saved = {}; try { saved = JSON.parse(localStorage.getItem('eso_learning_previews_' + currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_')) || '{}'); } catch (_) {}
+      if(!saved||typeof saved!=='object'||Array.isArray(saved))saved={};
       const savedItem = Object.entries(saved).filter(([key,value]) => key.startsWith(subject + '|')&&value&&typeof value==='object'&&!Array.isArray(value)).map(([,value]) => value).pop();
       const candidateList = savedItem ? (essential ? savedItem.essential : savedItem.plus) : [];
       const list = Array.isArray(candidateList) ? candidateList.filter(value=>typeof value==='string') : [];
