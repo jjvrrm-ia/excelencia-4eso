@@ -32,12 +32,13 @@ export async function checkAiRateLimit(args:{
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(userId));
   const redisIdentifier=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
 
-  const redis=new Redis({url,token,enableTelemetry:false});
+  const redis=new Redis({url,token});
   const limiter=new Ratelimit({
     redis,
     limiter:Ratelimit.slidingWindow(maxRequests,windowSeconds+" s"),
     prefix:"excelencia:ai:"+action+":v1",
-    analytics:false
+    analytics:false,
+    enableTelemetry:false
   });
   let timeoutId:ReturnType<typeof setTimeout>|undefined;
   try{
