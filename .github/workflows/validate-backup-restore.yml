@@ -1,0 +1,26 @@
+name: Validate backup import and restore
+
+on:
+  pull_request:
+    paths:
+      - "Excelencia_4ESO.html"
+      - "tests/backup-validation.test.cjs"
+      - ".github/workflows/validate-backup-restore.yml"
+  push:
+    paths:
+      - "Excelencia_4ESO.html"
+      - "tests/backup-validation.test.cjs"
+      - ".github/workflows/validate-backup-restore.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backup-validation:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Europe/Madrid
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Test backup validation and rollback
+        run: node --test tests/backup-validation.test.cjs
