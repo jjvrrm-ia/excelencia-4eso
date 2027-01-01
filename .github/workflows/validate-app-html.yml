@@ -102,6 +102,10 @@ jobs:
           const resultValidatorEnd=aiStudySource.indexOf('\nfunction delay(',resultValidatorStart);
           if(resultValidatorStart<0||resultValidatorEnd<0)throw new Error('No se encontró el validador de respuestas Gemini.');
           const normalizeGeminiResult=vm.runInNewContext(aiStudySource.slice(resultValidatorStart,resultValidatorEnd)+'\nnormalizeGeminiResult');
+          const imageValidatorStart=aiStudySource.indexOf('function isValidInlineImage(');
+          const imageValidatorEnd=aiStudySource.indexOf('\\nfunction normalizeGeminiResult(',imageValidatorStart);
+          if(imageValidatorStart<0||imageValidatorEnd<0)throw new Error('No se encontró el validador de fotografías.');
+          const isValidInlineImage=vm.runInNewContext(aiStudySource.slice(imageValidatorStart,imageValidatorEnd)+'\\nisValidInlineImage');
           const makeBodyRequest=(chunks,contentLength='')=>({headers:{get(name){return name==='content-length'?contentLength:null;}},body:new ReadableStream({start(controller){for(const chunk of chunks)controller.enqueue(new TextEncoder().encode(chunk));controller.close();}})});
           (async()=>{
             const validBody=await readJsonBodyLimited(makeBodyRequest(['{"ok":','true}']),100);
@@ -122,9 +126,14 @@ jobs:
             const invalidAnalysisResults=invalidQuestionSets.map(value=>normalizeGeminiResult(value,'analyze','Gemini'));
             const validAnalysisResult=normalizeGeminiResult(validAnalysis,'analyze','Gemini');
             const invalidSearchResults=[null,[],{}, {answer:42},{answer:' '}].map(value=>normalizeGeminiResult(value,'search','Gemini'));
+            const validImage={mimeType:'IMAGE/JPEG',data:'aGVsbG8='};
+            const invalidImages=[null,{}, {mimeType:'image/gif',data:'aGVsbG8='},{mimeType:'image/jpeg',data:''},{mimeType:'image/jpeg',data:'not base64!'}, {mimeType:'image/jpeg',data:'abc'}];
+            const validImageAccepted=isValidInlineImage(validImage)&&validImage.mimeType==='image/jpeg';
+            const invalidImagesRejected=invalidImages.every(value=>!isValidInlineImage(value));
             if(validBody.error||validBody.body?.ok!==true||oversizedBody.status!==413||oversizedHeader.status!==413||malformedBody.status!==400||invalidShapes.some(result=>result.status!==400))throw new Error('El límite de tamaño o la validación estructural JSON de la función IA no rechazó las peticiones inválidas.');
             if(validAnalysisResult.error||validAnalysisResult.body?.preguntas?.length!==4||invalidAnalysisResults.some(result=>result.status!==502)||invalidSearchResults.some(result=>result.status!==502))throw new Error('El validador Gemini aceptó una respuesta incompleta o rechazó una respuesta completa.');
-            console.log('Función IA: límite de cuerpo y JSON válidos; JSON mal formado/no-objeto rechazado; validación Gemini superada (6 análisis inválidos y 5 búsquedas inválidas rechazados).');
+            if(!validImageAccepted||!invalidImagesRejected||!aiStudySource.includes('const subjects=new Set(')||!aiStudySource.includes('if(!subjects.has(subject))'))throw new Error('La validación de asignaturas o imágenes aceptó contenido no permitido.');
+            console.log('Función IA: límite de cuerpo, validación Gemini (6 análisis y 5 búsquedas inválidos), asignaturas permitidas y formatos/base64 de imágenes comprobados.');
           })().catch(error=>{console.error(error);process.exitCode=1;});
 
 
