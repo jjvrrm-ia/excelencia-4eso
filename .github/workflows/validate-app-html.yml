@@ -760,7 +760,7 @@ jobs:
               const storage=makeStorage(initial,failOnSet,failPersistently);
               let renders=0,error=null;
               const sandbox={localStorage:storage,userKey(base){return base+'_javier_recio';},loadUserData(){renders++;},renderTodaySubjects(){renders++;},renderSchedule(){renders++;},renderExams(){renders++;},renderArchive(){renders++;},Date};
-              try{vm.runInNewContext(profileWriteSource+'\\nwriteProfilePayload(payload,metadata)',{...sandbox,payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{},updatedAt:'2027-01-01T12:00:00.000Z'},metadata:{remoteVersion:'2027-01-01T12:00:00Z',ownerId:'mock-user'}});}catch(e){error=String(e.message||e);}
+              try{vm.runInNewContext(profileWriteSource+'\nwriteProfilePayload(payload,metadata)',{...sandbox,payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{},updatedAt:'2027-01-01T12:00:00.000Z'},metadata:{remoteVersion:'2027-01-01T12:00:00Z',ownerId:'mock-user'}});}catch(e){error=String(e.message||e);}
               return {values:storage.snapshot(),initial,renders,error};
             }
             const successfulProfileDownload=profileDownloadScenario();
