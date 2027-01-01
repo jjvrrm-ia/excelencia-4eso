@@ -238,6 +238,7 @@ jobs:
           }
           console.log('Pruebas de decisión por versión remota conocida: ' + cases.length + '/' + cases.length + '.');
 
+          const fullTestSchedule = Object.fromEntries(['Lunes','Martes','Miércoles','Jueves','Viernes'].map(day => [day, Array(7).fill('Matemáticas B')]));
           const scheduleValidatorStart=html.indexOf('    function isValidSchedule(');
           const scheduleValidatorEnd=html.indexOf('\n    let currentUser',scheduleValidatorStart);
           if(scheduleValidatorStart<0||scheduleValidatorEnd<0)throw new Error('No se encontró el validador de horarios locales.');
@@ -255,7 +256,6 @@ jobs:
           for(const [name,value,expected] of localScheduleCases){const actual=validateSchedule(value);if(actual!==expected)throw new Error('Local schedule validation '+name+': expected '+expected+', got '+actual);}
           console.log('Validación de horarios locales/importados: '+localScheduleCases.length+'/'+localScheduleCases.length+'.');
           const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload',{isValidSchedule:validateSchedule});
-          const fullTestSchedule = Object.fromEntries(['Lunes','Martes','Miércoles','Jueves','Viernes'].map(day => [day, Array(7).fill('Matemáticas B')]));
           const defaultScheduleStart = html.indexOf('    const DEFAULT_SCHEDULE = {');
           const defaultScheduleEnd = html.indexOf('\n    };', defaultScheduleStart);
           if(defaultScheduleStart<0||defaultScheduleEnd<0)throw new Error('No se pudo extraer DEFAULT_SCHEDULE para probar el primer acceso.');
