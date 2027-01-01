@@ -26,7 +26,7 @@ test('la carga valida tamaño y extensión y no sobrescribe objetos', () => {
   assert.match(html, /LIBRARY_MAX_BYTES=20\*1024\*1024/);
   assert.match(html, /LIBRARY_ALLOWED_EXTENSIONS/);
   assert.match(html, /upsert:false/);
-  assert.match(html, /review_status:'pending'/);
+  assert.match(migration, /review_status text not null default 'pending'/);
   assert.doesNotMatch(html, /excelencia_library_documents'\)\.upsert/);
 });
 
