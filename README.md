@@ -22,6 +22,8 @@ La función de IA llama a Gemini desde el servidor. El texto y las fotografías 
 
 El diseño del protocolo por versión remota, sus metadatos y los requisitos de migración están documentados en [docs/SYNC-PROTOCOL.md](docs/SYNC-PROTOCOL.md). La propuesta está en revisión: no está desplegada ni se ha probado contra Supabase real.
 
+La especificación de revisión guiada de perfiles heredados está en [docs/PROFILE-SYNC-MIGRATION-REVIEW.md](docs/PROFILE-SYNC-MIGRATION-REVIEW.md). Define controles y pruebas obligatorias, pero no implementa ni activa la migración.
+
 ## Guía didáctica por asignatura
 
 La guía de fuentes, cursos y límites curriculares está en [`docs/SUBJECT-GUIDANCE.md`](docs/SUBJECT-GUIDANCE.md). Prioriza los apuntes reales del día, diferencia las referencias antiguas de las actuales y no inventa temario ni criterios de evaluación.
