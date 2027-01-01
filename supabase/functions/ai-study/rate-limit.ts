@@ -34,9 +34,17 @@ export async function checkAiRateLimit(args:{
     prefix:"excelencia:ai:"+action+":v1",
     analytics:false
   });
-  const result=await limiter.limit(userId);
-  if(!result||typeof result.success!=="boolean"||!Number.isFinite(result.reset)||!Number.isFinite(result.remaining)) {
-    throw new Error("Respuesta Redis incompleta.");
+  let timeoutId:number|undefined;
+  try{
+    const timeout=new Promise<never>((_,reject)=>{
+      timeoutId=setTimeout(()=>reject(new Error("Tiempo de espera agotado al consultar Redis.")),4000);
+    });
+    const result=await Promise.race([limiter.limit(userId),timeout]);
+    if(!result||typeof result.success!=="boolean"||!Number.isFinite(result.reset)||!Number.isFinite(result.remaining)) {
+      throw new Error("Respuesta Redis incompleta.");
+    }
+    return {allowed:result.success,reset:result.reset,remaining:result.remaining};
+  }finally{
+    if(timeoutId!==undefined)clearTimeout(timeoutId);
   }
-  return {allowed:result.success,reset:result.reset,remaining:result.remaining};
 }
