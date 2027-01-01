@@ -114,3 +114,81 @@ test("valida payloads remotos completos y conserva compatibilidad con previews a
   assert.equal(sandbox.validate({ ...valid, archive: [{ ...valid.archive[0], preguntas: [{ pregunta: "P", rubrica: 7 }] }] }), false);
   assert.equal(sandbox.validate({ ...valid, updatedAt: "fecha inválida" }), false);
 });
+
+
+
+test("el diagnóstico local es de solo lectura y no consulta la nube", () => {
+  const start = html.indexOf("// Diagnóstico estrictamente local");
+  const end = html.indexOf("async function syncNow()", start);
+  assert.ok(start >= 0 && end > start, "No se encontró el diagnóstico local.");
+  const source = html.slice(start, end);
+  assert.doesNotMatch(source, /supabaseClient|\.from\s*\(/);
+  assert.doesNotMatch(source, /localStorage\.(setItem|removeItem|clear)\s*\(/);
+  assert.match(html, /onclick="showProfileSyncDiagnostic\(\)"/);
+  const store = new Map([
+    ["eso_schedule_javier_recio", JSON.stringify({ Lunes: ["Matemáticas B"] })],
+    ["eso_sync_dirty_javier_recio", "true"],
+    ["eso_sync_change_seq_javier_recio", "7"]
+  ]);
+  const before = [...store.entries()];
+  const sandbox = {
+    currentUser: "JAVIER RECIO",
+    localStorage: { getItem(key) { return store.has(key) ? store.get(key) : null; } },
+    userKey(base) { return base + "_javier_recio"; },
+    isValidBackupData(data) {
+      return Object.entries(data).every(([key, raw]) => {
+        if (key.startsWith("eso_sync_dirty_")) return raw === "true" || raw === "false";
+        if (key.startsWith("eso_sync_change_seq_")) return /^\d+$/.test(raw);
+        if (key.startsWith("eso_sync_owner_id_")) return !!raw.trim();
+        if (key.startsWith("eso_sync_updated_at_") || key.startsWith("eso_sync_remote_version_")) return Number.isFinite(Date.parse(raw));
+        try { JSON.parse(raw); return true; } catch { return false; }
+      });
+    },
+    Number, Date, JSON, Object, Array
+  };
+  vm.runInNewContext(source + "\nthis.diagnose=diagnoseProfileSync;", sandbox);
+  const result = sandbox.diagnose();
+  assert.equal(result.profileName, "JAVIER RECIO");
+  assert.equal(result.hasLocalData, true);
+  assert.equal(result.valid, true);
+  assert.equal(result.baselinePresent, false);
+  assert.equal(result.dirtyState, "pendiente");
+  assert.equal(result.sequenceValid, true);
+  assert.deepEqual([...store.entries()], before, "el diagnóstico no debe escribir ni borrar datos");
+});
+
+test("el diagnóstico detecta metadatos de secuencia dañados sin corregirlos", () => {
+  const start = html.indexOf("// Diagnóstico estrictamente local");
+  const end = html.indexOf("async function syncNow()", start);
+  const store = new Map([["eso_sync_change_seq_gema_recio", "7x"]]);
+  const sandbox = {
+    currentUser: "GEMA RECIO",
+    localStorage: { getItem(key) { return store.has(key) ? store.get(key) : null; } },
+    userKey(base) { return base + "_gema_recio"; },
+    isValidBackupData() { return true; },
+    Number, Date, JSON, Object, Array
+  };
+  vm.runInNewContext(html.slice(start, end) + "\nthis.diagnose=diagnoseProfileSync;", sandbox);
+  const result = sandbox.diagnose();
+  assert.equal(result.sequenceValid, false);
+  assert.equal(store.get("eso_sync_change_seq_gema_recio"), "7x");
+});
+
+
+test("el diagnóstico señala metadatos incompletos cuando existe baseline remoto", () => {
+  const start = html.indexOf("// Diagnóstico estrictamente local");
+  const end = html.indexOf("async function syncNow()", start);
+  const store = new Map([["eso_sync_remote_version_sof_a_recio", "2027-01-01T10:00:00Z"]]);
+  const sandbox = {
+    currentUser: "SOFÍA RECIO",
+    localStorage: { getItem(key) { return store.has(key) ? store.get(key) : null; } },
+    userKey(base) { return base + "_sof_a_recio"; },
+    isValidBackupData() { return true; },
+    Number, Date, JSON, Object, Array
+  };
+  vm.runInNewContext(html.slice(start, end) + "\nthis.diagnose=diagnoseProfileSync;", sandbox);
+  const result = sandbox.diagnose();
+  assert.equal(result.baselinePresent, true);
+  assert.equal(result.metadataConsistent, false);
+  assert.equal(result.dirtyState, "sin marca");
+});
