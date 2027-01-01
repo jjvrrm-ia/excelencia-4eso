@@ -452,10 +452,11 @@ jobs:
             const profileNames=['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'];
             const profileValues=new Map();
             const originalProfileSchedules=new Map();
+            const allowedProfileSubjects=['Matemáticas B','Física y Química','Lengua y Literatura'];
             profileNames.forEach((profile,index)=>{
               const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
               const key='eso_schedule_'+slug;
-              const schedule=Object.fromEntries(['Lunes','Martes','Miércoles','Jueves','Viernes'].map((day,dayIndex)=>[day,Array(7).fill(profile+' · '+dayIndex)]));
+              const schedule=Object.fromEntries(['Lunes','Martes','Miércoles','Jueves','Viernes'].map(day=>[day,Array(7).fill(allowedProfileSubjects[index])]));
               const raw=JSON.stringify(schedule);
               profileValues.set(key,raw);
               originalProfileSchedules.set(key,raw);
@@ -470,7 +471,7 @@ jobs:
             profileValues.set('excelencia_schedule_repair_backup_v1',JSON.stringify({schedules:legacySchedules}));
             const profileReviewMessages=[];
             const reviewPrompts=[];
-            const currentReviewSandbox={USERS:profileNames,localStorage:{getItem(key){return profileValues.has(key)?profileValues.get(key):null;},setItem(key,value){profileValues.set(key,String(value));}},confirm(message){reviewPrompts.push(message);return true;},cloudMessage(message){profileReviewMessages.push(message);},Date};
+            const currentReviewSandbox={USERS:profileNames,isValidSchedule:validateSchedule,localStorage:{getItem(key){return profileValues.has(key)?profileValues.get(key):null;},setItem(key,value){profileValues.set(key,String(value));}},confirm(message){reviewPrompts.push(message);return true;},cloudMessage(message){profileReviewMessages.push(message);},Date};
             vm.runInNewContext(currentReviewFunction+'\nreviewCurrentProfileSchedules()',currentReviewSandbox);
             for(const profile of profileNames){
               const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
@@ -484,7 +485,7 @@ jobs:
 
             const defaultReviewValues=new Map();
             const defaultReviewPrompts=[];
-            const defaultReviewSandbox={USERS:profileNames,DEFAULT_SCHEDULE:appDefaultSchedule,localStorage:{getItem(key){return defaultReviewValues.has(key)?defaultReviewValues.get(key):null;},setItem(key,value){defaultReviewValues.set(key,String(value));}},confirm(message){defaultReviewPrompts.push(message);return true;},cloudMessage(){},Date};
+            const defaultReviewSandbox={USERS:profileNames,DEFAULT_SCHEDULE:appDefaultSchedule,isValidSchedule:validateSchedule,localStorage:{getItem(key){return defaultReviewValues.has(key)?defaultReviewValues.get(key):null;},setItem(key,value){defaultReviewValues.set(key,String(value));}},confirm(message){defaultReviewPrompts.push(message);return true;},cloudMessage(){},Date};
             vm.runInNewContext(currentReviewFunction+'\nreviewCurrentProfileSchedules()',defaultReviewSandbox);
             for(const profile of profileNames){
               const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
