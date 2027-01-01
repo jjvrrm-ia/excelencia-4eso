@@ -64,9 +64,9 @@ jobs:
           if(html.includes('apiKeyModal')||html.includes('apiKeyInput')||html.includes("localStorage.setItem('gemini_api_key'"))throw new Error('La interfaz conserva un formulario obsoleto que guarda la clave Gemini en localStorage.');
           console.log('Claves Gemini: formulario local obsoleto retirado; la app usa la función de servidor configurada.');
           const dateValidatorStart=html.indexOf('function isValidIsoDate(');
-          const dateValidatorEnd=html.indexOf('\\n',dateValidatorStart);
+          const dateValidatorEnd=html.indexOf('\n',dateValidatorStart);
           if(dateValidatorStart<0||dateValidatorEnd<0)throw new Error('No se encontró el validador de fechas ISO.');
-          const validIsoDate=vm.runInNewContext(html.slice(dateValidatorStart,dateValidatorEnd)+'\\nisValidIsoDate');
+          const validIsoDate=vm.runInNewContext(html.slice(dateValidatorStart,dateValidatorEnd)+'\nisValidIsoDate');
           const dateCases=[['valid date', '2027-01-15',true],['leap date','2028-02-29',true],['impossible day','2027-02-29',false],['impossible month','2027-13-01',false],['wrong format','15/01/2027',false],['empty date','',false]];
           for(const [name,value,expected] of dateCases){const actual=validIsoDate(value);if(actual!==expected)throw new Error('ISO date validation '+name+': expected '+expected+', got '+actual);}
           console.log('Fechas de examen: '+dateCases.length+'/'+dateCases.length+' casos válidos e inválidos comprobados.');
@@ -680,7 +680,7 @@ jobs:
               if(profileStore.get('eso_sync_change_seq_'+slug)!=='1')throw new Error('La edición individual no incrementó su secuencia para '+profile+'.');
               const beforeMalformedEdit=profileStore.get(scheduleKey);
               sandbox.schedule.Lunes=['dato dañado'];
-              await vm.runInNewContext(scheduleFunction + "\\nupdateScheduleCell('Lunes', 0, 'Matemáticas B')", sandbox);
+              await vm.runInNewContext(scheduleFunction + "\nupdateScheduleCell('Lunes', 0, 'Matemáticas B')", sandbox);
               if(profileStore.get(scheduleKey)!==beforeMalformedEdit)throw new Error('Una fila de horario mal formada se sobrescribió en '+profile+'.');
             }
             const scheduleKeys = [...profileStore.keys()].filter(key => key.startsWith('eso_schedule_'));
