@@ -305,7 +305,8 @@ jobs:
           const localCorruptStore=new Map([['eso_schedule_javier_recio','{'],['eso_exams_javier_recio','[null]'],['eso_archive_javier_recio','not-json']]);
           const localLoadStatus={textContent:''};
           const localLoadSandbox={currentUser:'JAVIER RECIO',schedule:{},exams:[],archive:[],DEFAULT_SCHEDULE:appDefaultSchedule,USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],userKey(base){return base+'_javier_recio';},localStorage:{getItem(key){return localCorruptStore.has(key)?localCorruptStore.get(key):null;}},document:{getElementById(){return localLoadStatus;}},console:{warn(){}},isValidSchedule:validateSchedule,SUBJECTS:scheduleSandbox.SUBJECTS};
-          vm.runInNewContext(localLoadSource+'\n'+helper+'\nloadUserData()',localLoadSandbox);
+          localLoadSandbox.isValidProfilePayload=payload=>Boolean(payload&&isValidSchedule(payload.schedule)&&Array.isArray(payload.exams)&&Array.isArray(payload.archive)&&payload.exams.every(item=>item&&typeof item.id==='number')&&payload.archive.every(item=>item&&typeof item.resumen==='string'));
+          vm.runInNewContext(localLoadSource+'\nloadUserData()',localLoadSandbox);
           if(JSON.stringify(localLoadSandbox.schedule)!==JSON.stringify(appDefaultSchedule)||localLoadSandbox.exams.length!==0||localLoadSandbox.archive.length!==0)throw new Error('Los datos locales dañados impidieron cargar el perfil con valores de respaldo en memoria.');
           if(localCorruptStore.get('eso_schedule_javier_recio')!=='{'||localCorruptStore.get('eso_exams_javier_recio')!=='[null]'||localCorruptStore.get('eso_archive_javier_recio')!=='not-json'||!localLoadStatus.textContent.includes('No se han borrado ni sobrescrito'))throw new Error('La recuperación local sobrescribió los datos dañados o no avisó al usuario.');
           console.log('Carga local tolerante: JSON dañado aislado, datos originales conservados y aviso mostrado.');
