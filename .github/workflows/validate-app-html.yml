@@ -461,14 +461,14 @@ jobs:
             ['invalid nested preview rejected', {...validBackup,eso_learning_previews_javier_recio:JSON.stringify({x:{forecast:'Previsión',essential:[{}],plus:[]}})},false],
             ['schedule review not matching restored schedule rejected', {...validBackup,excelencia_schedule_current_review_v1_javier_recio:JSON.stringify({acknowledged:true,raw:JSON.stringify(appDefaultSchedule)})},false],
             ['matching schedule review accepted', {...validBackup,excelencia_schedule_current_review_v1_javier_recio:JSON.stringify({acknowledged:true,raw:JSON.stringify(fullTestSchedule)})},true],
-            ['valid sync metadata accepted', {...validBackup,eso_sync_remote_version_javier_recio:'2027-01-01T10:00:00.000Z',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'12',eso_sync_owner_id_javier_recio:'user-123',eso_sync_updated_at_javier_recio:'2027-01-01T10:00:00.000Z'},true],
+            ['valid sync metadata accepted', {...validBackup,eso_sync_remote_version_javier_recio:'2027-01-01T10:00:00+00:00',eso_sync_dirty_javier_recio:'false',eso_sync_change_seq_javier_recio:'12',eso_sync_owner_id_javier_recio:'user-123',eso_sync_updated_at_javier_recio:'2027-01-01T10:00:00.000Z'},true],
             ['invalid dirty marker rejected', {...validBackup,eso_sync_dirty_javier_recio:'yes'},false],
             ['invalid sequence rejected', {...validBackup,eso_sync_change_seq_javier_recio:'12x'},false],
             ['unsafe sequence rejected', {...validBackup,eso_sync_change_seq_javier_recio:'999999999999999999999'},false],
             ['invalid timestamp rejected', {...validBackup,eso_sync_updated_at_javier_recio:'2027-02-30T10:00:00.000Z'},false],
             ['invalid remote baseline rejected', {...validBackup,eso_sync_remote_version_javier_recio:' '},false],
             ['non-date remote baseline rejected', {...validBackup,eso_sync_remote_version_javier_recio:'remote-v1'},false],
-            ['baseline without dirty and owner rejected', {...validBackup,eso_sync_remote_version_javier_recio:'remote-v1'},false],
+            ['baseline without dirty and owner rejected', {...validBackup,eso_sync_remote_version_javier_recio:'2027-01-01T10:00:00.000Z'},false],
             ['dirty marker without baseline accepted for local pending changes', {...validBackup,eso_sync_dirty_javier_recio:'true'},true]
           ];
           for(const [name,data,expected] of backupCases){const actual=validateBackup(data);if(actual!==expected)throw new Error('Backup validation '+name+': expected '+expected+', got '+actual);}
