@@ -501,10 +501,23 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       return `${base}_${slug}`;
     }
 
+    function readProfileJson(key,fallback,validator,label) {
+      const raw=localStorage.getItem(key);
+      if(raw===null)return JSON.parse(JSON.stringify(fallback));
+      try {
+        const parsed=JSON.parse(raw);
+        if(validator(parsed))return parsed;
+      } catch(_) {}
+      console.warn('Datos locales de '+label+' inválidos en '+key+'. Se conservan sin sobrescribir.');
+      const status=document.getElementById('updateStatus');
+      if(status)status.textContent='Aviso: los datos locales de '+label+' de '+currentUser+' están dañados o tienen un formato antiguo. No se han borrado ni sobrescrito. Descarga una copia de seguridad antes de intentar repararlos.';
+      return JSON.parse(JSON.stringify(fallback));
+    }
+
     function loadUserData() {
-      schedule = JSON.parse(localStorage.getItem(userKey('eso_schedule'))) || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
-      exams = JSON.parse(localStorage.getItem(userKey('eso_exams'))) || [];
-      archive = JSON.parse(localStorage.getItem(userKey('eso_archive'))) || [];
+      schedule = readProfileJson(userKey('eso_schedule'),DEFAULT_SCHEDULE,isValidSchedule,'horario');
+      exams = readProfileJson(userKey('eso_exams'),[],value=>isValidProfilePayload({schedule,exams:value,archive:[],previews:{}}),'exámenes');
+      archive = readProfileJson(userKey('eso_archive'),[],value=>isValidProfilePayload({schedule,exams:[],archive:value,previews:{}}),'archivo de resúmenes');
     }
 
     function switchUser(userName) {
@@ -630,8 +643,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const essential = which === 'essential';
       panel.classList.remove('hidden');
       let saved = {}; try { saved = JSON.parse(localStorage.getItem('eso_learning_previews_' + currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_')) || '{}'); } catch (_) {}
-      const savedItem = Object.entries(saved).filter(([key]) => key.startsWith(subject + '|')).map(([,value]) => value).pop();
-      const list = savedItem ? (essential ? savedItem.essential : savedItem.plus) : [];
+      const savedItem = Object.entries(saved).filter(([key,value]) => key.startsWith(subject + '|')&&value&&typeof value==='object'&&!Array.isArray(value)).map(([,value]) => value).pop();
+      const candidateList = savedItem ? (essential ? savedItem.essential : savedItem.plus) : [];
+      const list = Array.isArray(candidateList) ? candidateList.filter(value=>typeof value==='string') : [];
       panel.innerHTML = essential
         ? `<h3 class="font-bold text-emerald-900 mb-2">IMPRESCINDIBLE · ${escapeHtml(subject)}</h3><p>Prioridad 1: conocimientos previos necesarios. Prioridad 2: aprendizajes vinculados directamente a los criterios de evaluación y competencias específicas del currículo de 4.º ESO. La etiqueta es una priorización pedagógica de EXCELENCIA, no una lista oficial publicada con ese nombre por la Comunidad de Madrid.</p>${list.length ? '<ul class="list-disc pl-5 mt-3">'+list.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')+'</ul>' : '<p class="mt-3 text-xs text-slate-500">Genera la previsión para guardar aquí los aprendizajes prioritarios de esta asignatura.</p>'}`
         : `<h3 class="font-bold text-amber-900 mb-2">PLUS++ · ${escapeHtml(subject)}</h3><p>Ampliación, razonamiento avanzado, aplicaciones científicas, conexiones entre materias y retos de dificultad alta para profundizar.</p>${list.length ? '<ul class="list-disc pl-5 mt-3">'+list.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')+'</ul>' : '<p class="mt-3 text-xs text-slate-500">Genera la previsión para guardar aquí los retos PLUS++ de esta asignatura.</p>'}`;
