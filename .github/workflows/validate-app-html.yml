@@ -48,17 +48,20 @@ jobs:
           const analysisValidator=html.slice(analysisStart,analysisEnd);
           const analysisSandbox={};
           vm.runInNewContext(analysisValidator,analysisSandbox);
-          const validAnalysis={resumen:'Resumen correcto',preguntas:Array.from({length:4},(_,i)=>({pregunta:'Pregunta '+i,rubrica:'Rúbrica '+i}))};
+          const expectedDifficulties=['Básica','Media','Alta','Reto'];
+          const validAnalysis={resumen:'Resumen correcto',preguntas:Array.from({length:4},(_,i)=>({pregunta:'Pregunta '+i,dificultad:expectedDifficulties[i],rubrica:'Rúbrica '+i}))};
           const invalidAnalyses=[
             null,
             {resumen:{html:'no'},preguntas:validAnalysis.preguntas},
             {resumen:'Resumen',preguntas:validAnalysis.preguntas.slice(0,3)},
-            {resumen:'Resumen',preguntas:[...validAnalysis.preguntas,{pregunta:'<img>',rubrica:'Rúbrica'}]},
-            {resumen:'Resumen',preguntas:[{pregunta:'',rubrica:'Rúbrica'},...validAnalysis.preguntas.slice(1)]},
-            {resumen:'Resumen',preguntas:[{pregunta:'Pregunta',rubrica:7},...validAnalysis.preguntas.slice(1)]}
+            {resumen:'Resumen',preguntas:[...validAnalysis.preguntas,{pregunta:'<img>',dificultad:'Reto',rubrica:'Rúbrica'}]},
+            {resumen:'Resumen',preguntas:[{pregunta:'',dificultad:'Básica',rubrica:'Rúbrica'},...validAnalysis.preguntas.slice(1)]},
+            {resumen:'Resumen',preguntas:[{pregunta:'Pregunta',dificultad:'Básica',rubrica:7},...validAnalysis.preguntas.slice(1)]},
+            {resumen:'Resumen',preguntas:validAnalysis.preguntas.map((question,index)=>index===1?{...question,dificultad:'Reto'}:question)},
+            {resumen:'Resumen',preguntas:validAnalysis.preguntas.map(({dificultad,...question})=>question)}
           ];
-          if(!analysisSandbox.isValidStudyAnalysis(validAnalysis)||invalidAnalyses.some(value=>analysisSandbox.isValidStudyAnalysis(value)))throw new Error('El validador de análisis acepta respuestas incompletas o mal formadas.');
-          console.log('Análisis IA: respuesta completa válida aceptada y 6 respuestas incompletas/mal formadas rechazadas.');
+          if(!analysisSandbox.isValidStudyAnalysis(validAnalysis)||invalidAnalyses.some(value=>analysisSandbox.isValidStudyAnalysis(value)))throw new Error('El validador de análisis acepta respuestas incompletas, mal formadas o con dificultades incorrectas.');
+          console.log('Análisis IA: respuesta válida aceptada; 8 respuestas incompletas o con dificultades incorrectas rechazadas.');
           if(html.includes('Gemini 3.8 Flash'))throw new Error('La interfaz afirma un modelo Gemini no verificado.');
           console.log('Modelo IA en la interfaz: no se anuncia una versión distinta de la configurada en el servidor.');
           const readme = fs.readFileSync('README.md', 'utf8');
