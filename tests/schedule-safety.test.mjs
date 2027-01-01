@@ -299,9 +299,9 @@ function createRacingSyncHarness() {
             }
           };
         },
-        async upsert() {
+        upsert() {
           remoteWrites++;
-          return { error: null };
+          return uploadPromise;
         }
       };
     }
