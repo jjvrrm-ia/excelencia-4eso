@@ -34,7 +34,7 @@ export async function checkAiRateLimit(args:{
     prefix:"excelencia:ai:"+action+":v1",
     analytics:false
   });
-  let timeoutId:number|undefined;
+  let timeoutId:ReturnType<typeof setTimeout>|undefined;
   try{
     const timeout=new Promise<never>((_,reject)=>{
       timeoutId=setTimeout(()=>reject(new Error("Tiempo de espera agotado al consultar Redis.")),4000);
