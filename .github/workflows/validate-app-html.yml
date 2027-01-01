@@ -760,6 +760,8 @@ jobs:
             if (backupStart < 0 || backupEnd < 0 || restoreStart < 0 || restoreEnd < 0) throw new Error('No se encontraron las funciones de copia/restauración.');
             const backupFunction = html.slice(backupStart, backupEnd);
             const restoreFunction = html.slice(restoreStart, restoreEnd);
+            if(!restoreFunction.includes('instantánea completa de EXCELENCIA para los tres perfiles')||!restoreFunction.includes('claves de EXCELENCIA que no aparezcan en la copia'))throw new Error('La confirmación de restauración no explica que afecta a los tres perfiles y elimina claves ausentes.');
+            console.log('Restauración: la confirmación explica el alcance completo sobre los tres perfiles y las claves ausentes.');
             function makeStorage(initial = {},failOnSet=Infinity,failPersistently=false) {
               const values = new Map(Object.entries(initial));let setCount=0;
               return {
