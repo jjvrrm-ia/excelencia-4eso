@@ -672,7 +672,7 @@ jobs:
               const scheduleKey = 'eso_schedule_' + slug;
               const saved = JSON.parse(profileStore.get(scheduleKey) || 'null');
               if (!saved || saved.Lunes[0] !== subject) throw new Error('La edición del horario no se guardó en el perfil independiente de ' + profile + '.');
-              await vm.runInNewContext(scheduleFunction + "\\nupdateScheduleCell('Domingo', 0, 'Matemáticas B'); updateScheduleCell('Lunes', 7, 'Matemáticas B'); updateScheduleCell('Lunes', 0, '<img src=x onerror=alert(1)>')", sandbox);
+              await vm.runInNewContext(scheduleFunction + "\nupdateScheduleCell('Domingo', 0, 'Matemáticas B'); updateScheduleCell('Lunes', 7, 'Matemáticas B'); updateScheduleCell('Lunes', 0, '<img src=x onerror=alert(1)>')", sandbox);
               const afterInvalid=JSON.parse(profileStore.get(scheduleKey)||'null');
               if(JSON.stringify(afterInvalid)!==JSON.stringify(saved))throw new Error('Una edición de horario inválida modificó los datos de '+profile+'.');
               if (!profileStore.has('eso_sync_updated_at_' + slug)) throw new Error('No se actualizó la marca temporal individual de ' + profile + '.');
