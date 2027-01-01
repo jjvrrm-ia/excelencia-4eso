@@ -19,6 +19,10 @@ La URL de retorno de autenticación de la versión estable es:
 
 `https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html`
 
+## Guía didáctica por asignatura
+
+La guía de fuentes, cursos y límites curriculares está en [`docs/SUBJECT-GUIDANCE.md`](docs/SUBJECT-GUIDANCE.md). Distingue la documentación 2026-27 de referencias 2025-26/25-26 y de materiales sin fecha. La IA prioriza los apuntes y no debe presentar criterios antiguos como vigentes. La documentación privada del Aula Virtual de EducaMadrid sigue pendiente de incorporación.
+
 ## IA y Gemini
 
 La función `ai-study` valida la sesión del usuario y llama a Gemini desde el servidor. La clave `GEMINI_API_KEY` debe permanecer exclusivamente como secreto del servidor de Supabase. No se guarda en el navegador.
