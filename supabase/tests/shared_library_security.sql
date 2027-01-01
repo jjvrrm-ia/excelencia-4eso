@@ -1,0 +1,154 @@
+-- Executed only in a disposable PostgreSQL service by CI.
+insert into auth.users(id) values
+ ('00000000-0000-0000-0000-000000000001'),
+ ('00000000-0000-0000-0000-000000000002'),
+ ('00000000-0000-0000-0000-000000000003'),
+ ('00000000-0000-0000-0000-000000000004');
+
+insert into public.excelencia_library_members(user_id,member_label,role) values
+ ('00000000-0000-0000-0000-000000000001','GEMA RECIO','admin'),
+ ('00000000-0000-0000-0000-000000000002','SOFÍA RECIO','member'),
+ ('00000000-0000-0000-0000-000000000003','JAVIER RECIO','member');
+
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+
+insert into public.excelencia_library_documents(
+ id,title,subject,academic_year,material_type,source_type,original_filename,
+ storage_path,mime_type,byte_size,uploaded_by
+) values (
+ '10000000-0000-0000-0000-000000000001','Documento de prueba','Matemáticas B','2026-2027',
+ 'apuntes','apuntes_personales','prueba.pdf',
+ '00000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000001/prueba.pdf',
+ 'application/pdf',1024,'00000000-0000-0000-0000-000000000001'
+);
+
+insert into storage.objects(id,bucket_id,name) values (
+ '20000000-0000-0000-0000-000000000001','excelencia-biblioteca',
+ '00000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000001/prueba.pdf'
+);
+
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 1 then
+    raise exception 'El miembro propietario no puede leer su documento';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 1 then
+    raise exception 'El miembro propietario no puede leer su archivo';
+  end if;
+  if (select count(*) from public.excelencia_library_members) <> 1 then
+    raise exception 'El miembro solo debe ver su propia membresía';
+  end if;
+end $$;
+
+-- El miembro B puede consultar y descargar el mismo documento compartido.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 1 then
+    raise exception 'El segundo miembro no ve el documento compartido';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 1 then
+    raise exception 'El segundo miembro no puede leer el archivo compartido';
+  end if;
+  if (select count(*) from public.excelencia_library_members) <> 1 then
+    raise exception 'El segundo miembro solo debe ver su propia membresía';
+  end if;
+end $$;
+
+-- Una cuarta cuenta autenticada, pero sin membresía, no puede leer ni aportar.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 0 then
+    raise exception 'Una cuenta ajena ha podido leer documentos';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 0 then
+    raise exception 'Una cuenta ajena ha podido leer archivos';
+  end if;
+  begin
+    insert into public.excelencia_library_documents(
+      id,title,subject,academic_year,material_type,source_type,original_filename,
+      storage_path,mime_type,byte_size,uploaded_by
+    ) values (
+      '10000000-0000-0000-0000-000000000004','Intruso','Matemáticas B','2026-2027',
+      'apuntes','apuntes_personales','intruso.pdf',
+      '00000000-0000-0000-0000-000000000004/intruso.pdf',
+      'application/pdf',1024,'00000000-0000-0000-0000-000000000004'
+    );
+    raise exception 'Una cuenta ajena ha podido aportar documentos';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $$;
+
+-- Reactiva A para comprobar que no puede falsificar el autor ni marcar como verificado.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+do $$
+begin
+  begin
+    insert into public.excelencia_library_documents(
+      id,title,subject,academic_year,material_type,source_type,original_filename,
+      storage_path,mime_type,byte_size,uploaded_by
+    ) values (
+      '10000000-0000-0000-0000-000000000005','Autor falso','Matemáticas B','2026-2027',
+      'apuntes','apuntes_personales','falso.pdf',
+      '00000000-0000-0000-0000-000000000001/falso.pdf',
+      'application/pdf',1024,'00000000-0000-0000-0000-000000000002'
+    );
+    raise exception 'Se ha permitido falsificar uploaded_by';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    insert into public.excelencia_library_documents(
+      id,title,subject,academic_year,material_type,source_type,original_filename,
+      storage_path,mime_type,byte_size,uploaded_by,review_status
+    ) values (
+      '10000000-0000-0000-0000-000000000006','Falso verificado','Matemáticas B','2026-2027',
+      'apuntes','docente_oficial','verificado.pdf',
+      '00000000-0000-0000-0000-000000000001/verificado.pdf',
+      'application/pdf',1024,'00000000-0000-0000-0000-000000000001','verified'
+    );
+    raise exception 'Se ha permitido autoaprobar un documento';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    update public.excelencia_library_documents set title='Sobrescrito'
+      where id='10000000-0000-0000-0000-000000000001';
+    raise exception 'Se ha permitido modificar metadatos';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    delete from public.excelencia_library_documents
+      where id='10000000-0000-0000-0000-000000000001';
+    raise exception 'Se ha permitido borrar metadatos';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    insert into storage.objects(id,bucket_id,name) values (
+      '20000000-0000-0000-0000-000000000002','excelencia-biblioteca',
+      '00000000-0000-0000-0000-000000000002/otro.pdf'
+    );
+    raise exception 'Se ha permitido subir a la carpeta de otra cuenta';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $$;
+
+reset role;
+do $$
+begin
+  if has_table_privilege('authenticated','public.excelencia_library_documents','UPDATE') then
+    raise exception 'authenticated conserva privilegio UPDATE';
+  end if;
+  if has_table_privilege('authenticated','public.excelencia_library_documents','DELETE') then
+    raise exception 'authenticated conserva privilegio DELETE';
+  end if;
+  if has_table_privilege('anon','public.excelencia_library_documents','SELECT') then
+    raise exception 'anon conserva privilegio SELECT';
+  end if;
+end $$;
