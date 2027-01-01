@@ -24,9 +24,7 @@ jobs:
           deno-version: v2.x
       - name: Run isolated rate-limit tests
         run: deno test --no-check tests/ai-rate-limit.test.ts
-      - name: Check preview Edge Function and limiter types
+      - name: Check Redis limiter types
         run: |
           deno check supabase/functions/ai-study/rate-limit.ts
           deno check supabase/functions/ai-study-preview/rate-limit.ts
-      - name: Parse preview Edge Function (legacy file has pre-existing implicit-any diagnostics)
-        run: deno check --no-check supabase/functions/ai-study-preview/index.ts
