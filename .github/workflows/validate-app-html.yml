@@ -10,6 +10,7 @@ on:
     branches:
       - "fix/safe-profile-schedule-migration"
       - "experiment/profile-sync-version-baseline"
+      - "experiment/integrated-schedule-sync-safety-v2-2027-01-01"
 
 jobs:
   inline-javascript:
