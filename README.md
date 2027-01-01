@@ -23,7 +23,7 @@ La URL de retorno de autenticación de la versión estable es:
 
 La función `ai-study` valida la sesión del usuario y llama a Gemini desde el servidor. La clave `GEMINI_API_KEY` debe permanecer exclusivamente como secreto del servidor de Supabase. No se guarda en el navegador.
 
-El texto y las fotografías enviados para analizar apuntes se transmiten a Gemini. Evita incluir nombres completos, datos personales o información que no sea necesaria.
+El texto y las fotografías enviados para analizar apuntes, así como los fragmentos de resúmenes guardados que se utilicen en previsiones, se transmiten a Gemini. Evita incluir nombres completos, datos personales o información que no sea necesaria.
 
 No despliegues una versión experimental de `ai-study` ni cambies sus secretos como parte de una prueba de la aplicación. La función modificada en ramas de trabajo no se considera desplegada hasta que exista una autorización y una verificación independiente.
 
