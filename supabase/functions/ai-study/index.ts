@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { normalizeGeminiResult } from "./validation.ts";
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const profiles=new Set(["GEMA RECIO","SOFÍA RECIO","JAVIER RECIO"]);
@@ -111,18 +112,6 @@ Deno.serve(async req=>{
  }
 });
 
-function normalizeGeminiResult(parsed,provider){
- if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return {error:"Gemini no ha devuelto un objeto JSON válido."};
- const expected=["Básica","Media","Alta","Reto"];
- if(typeof parsed.resumen!=="string"||!parsed.resumen.trim()||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==expected.length)return {error:"La IA no ha devuelto un resumen y cuatro preguntas válidas."};
- const preguntas=[];
- for(let i=0;i<expected.length;i++){
-  const q=parsed.preguntas[i];
-  if(!q||typeof q!=="object"||Array.isArray(q)||typeof q.pregunta!=="string"||!q.pregunta.trim()||q.dificultad!==expected[i]||typeof q.rubrica!=="string"||!q.rubrica.trim())return {error:"La IA ha devuelto una pregunta incompleta o con dificultad incorrecta. Inténtalo de nuevo."};
-  preguntas.push({pregunta:q.pregunta.trim(),dificultad:q.dificultad,rubrica:q.rubrica.trim()});
- }
- return {body:{resumen:parsed.resumen.trim(),preguntas,provider}};
-}
 
 function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function reply(data,status){return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
