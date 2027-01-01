@@ -817,6 +817,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         if(key.startsWith('eso_')&&!allowedKeys.test(key))return false;
         if(!allowedKeys.test(key))continue;
         if(!validText(raw))return false;
+        if(key.startsWith('eso_sync_updated_at_')){
+          if(!isValidIsoTimestamp(raw))return false;
+          continue;
+        }
         let value;
         try{value=JSON.parse(raw);}catch(_){return false;}
         if(key.startsWith('eso_schedule_')){
@@ -827,8 +831,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           if(!Array.isArray(value)||!value.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&typeof item.id==='number'&&Number.isSafeInteger(item.id)&&validText(item.date)&&item.date.trim()&&allowedSubjects.has(item.subject)&&validText(item.resumen)&&Array.isArray(item.preguntas)&&item.preguntas.every(question=>question&&typeof question==='object'&&!Array.isArray(question)&&validText(question.pregunta)&&validText(question.rubrica)&&(question.dificultad===undefined||['Básica','Media','Alta','Reto'].includes(question.dificultad)))))return false;
         }else if(key.startsWith('eso_learning_previews_')){
           if(!value||typeof value!=='object'||Array.isArray(value)||!Object.values(value).every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&validText(item.forecast)&&validStringList(item.essential)&&validStringList(item.plus)&&(item.prerequisites===undefined||validStringList(item.prerequisites))&&(item.plan===undefined||validStringList(item.plan))&&(item.sourceLevel===undefined||validText(item.sourceLevel))&&(item.generatedAt===undefined||isValidIsoTimestamp(item.generatedAt))))return false;
-        }else if(key.startsWith('eso_sync_updated_at_')){
-          if(!isValidIsoTimestamp(value))return false;
         }
       }
       return true;
