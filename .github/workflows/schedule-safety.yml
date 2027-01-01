@@ -1,0 +1,24 @@
+name: Schedule safety checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - fix/preserve-independent-schedules-2027-01-01
+
+permissions:
+  contents: read
+
+jobs:
+  schedule-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run schedule safety tests
+        run: node --test tests/schedule-safety.test.mjs
