@@ -695,13 +695,14 @@ jobs:
             if (backupStart < 0 || backupEnd < 0 || restoreStart < 0 || restoreEnd < 0) throw new Error('No se encontraron las funciones de copia/restauración.');
             const backupFunction = html.slice(backupStart, backupEnd);
             const restoreFunction = html.slice(restoreStart, restoreEnd);
-            function makeStorage(initial = {}) {
-              const values = new Map(Object.entries(initial));
+            function makeStorage(initial = {},failOnSet=Infinity) {
+              const values = new Map(Object.entries(initial));let setCount=0;
               return {
                 get length() { return values.size; },
                 key(index) { return [...values.keys()][index] ?? null; },
                 getItem(key) { return values.has(key) ? values.get(key) : null; },
-                setItem(key, value) { values.set(key, String(value)); },
+                setItem(key, value) { setCount++;if(setCount===failOnSet)throw new Error('quota simulada');values.set(key, String(value)); },
+                removeItem(key) { values.delete(key); },
                 snapshot() { return Object.fromEntries(values); }
               };
             }
@@ -715,8 +716,8 @@ jobs:
             if(exported.data.eso_sync_change_seq_javier_recio!=='5')throw new Error('La copia exportada no conserva la secuencia de cambios.');
             if(exported.data.eso_sync_owner_id_javier_recio!=='mock-user')throw new Error('La copia exportada no conserva el propietario de nube.');
             if (Object.hasOwn(exported.data,'gemini_api_key')) throw new Error('La copia exportada incluye una clave que no pertenece a los datos de perfil.');
-            async function restoreScenario({backup,confirmResult=true}) {
-              const storage=makeStorage({eso_schedule_javier_recio:'old'});
+            async function restoreScenario({backup,confirmResult=true,failOnSet=Infinity}) {
+              const storage=makeStorage({eso_schedule_javier_recio:'old'},failOnSet);
               const alerts=[];
               const sandbox={localStorage:storage,file:{async text(){return JSON.stringify(backup);}},confirm(){return confirmResult;},alert(message){alerts.push(message);},isValidBackupData:validateBackup,USERS:['GEMA RECIO','SOFÍA RECIO','JAVIER RECIO'],currentUser:'GEMA RECIO',updateUserLabels(){},loadUserData(){},renderTodaySubjects(){},renderSchedule(){},renderExams(){},renderArchive(){},document:{getElementById(){return {textContent:''};}}};
               await vm.runInNewContext(restoreFunction + '\nrestoreDataBackup(file)',sandbox);
@@ -728,7 +729,9 @@ jobs:
             if(canceledRestore.values.eso_schedule_javier_recio!=='old') throw new Error('La restauración cancelada modificó datos.');
             const invalidRestore=await restoreScenario({backup:{format:'invalid',data:{eso_schedule_javier_recio:'changed'}}});
             if(invalidRestore.values.eso_schedule_javier_recio!=='old') throw new Error('Una copia inválida modificó datos.');
-            console.log('Pruebas de copia/restauración aisladas superadas: 4/4. Se conserva la copia histórica y su revisión vinculada; se rechazan claves ajenas, cancelaciones y formatos inválidos.');
+            const failedRestore=await restoreScenario({backup:{format:'excelencia-backup-v1',data:{eso_schedule_javier_recio:JSON.stringify(appDefaultSchedule),eso_exams_javier_recio:'[]'}},failOnSet:2});
+            if(failedRestore.values.eso_schedule_javier_recio!=='old'||Object.hasOwn(failedRestore.values,'eso_exams_javier_recio')||!failedRestore.alerts.some(message=>message.includes('Se ha recuperado el estado anterior')))throw new Error('Un fallo de almacenamiento dejó una restauración parcial o no recuperó los valores previos.');
+            console.log('Pruebas de copia/restauración aisladas superadas: 5/5. Incluye fallo de almacenamiento simulado y rollback completo.');
 
             const scheduleStart = html.indexOf('    function updateScheduleCell(');
             const scheduleEnd = html.indexOf('    function resetSchedule()', scheduleStart);
