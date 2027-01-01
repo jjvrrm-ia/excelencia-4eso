@@ -404,34 +404,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     </div>
   </div>
 
-  <!-- API KEY MODAL -->
-  <div id="apiKeyModal" class="fixed inset-0 bg-[#0f2942]/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-serif-title font-bold text-lg text-[#0f2942] flex items-center gap-2">
-          <i data-lucide="key" class="w-5 h-5 text-amber-600"></i>
-          Configurar API Key (Gemini)
-        </h3>
-        <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-slate-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <p class="text-sm text-slate-600 mb-3">
-        La clave se comparte de forma cómoda en este dispositivo para Gema, Sofía y Javier:
-      </p>
-      <ol class="text-xs text-slate-600 list-decimal pl-5 space-y-1 mb-4">
-        <li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[#0f2942] underline font-semibold">aistudio.google.com/apikey</a></li>
-        <li>Pulsa en <b>Create API key</b> y copia la clave (empieza por <code>AIza...</code>).</li>
-        <li>Pégala aquí abajo y pulsa <b>Guardar Clave</b>.</li>
-      </ol>
-      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm mb-4 focus:ring-2 focus:ring-[#0f2942]/20 outline-none" />
-      <div class="flex justify-end gap-2">
-        <button onclick="closeApiKeyModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancelar</button>
-        <button onclick="saveApiKey()" class="px-4 py-2 text-sm font-semibold navy-gradient hover:opacity-95 text-white rounded-xl">Guardar Clave</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
     Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.10</span>
@@ -1048,32 +1020,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         window.location.reload();
       }
     });
-
-    // ======= API KEY MODAL =======
-    function openApiKeyModal() {
-      const modal = document.getElementById('apiKeyModal');
-      document.getElementById('apiKeyInput').value = localStorage.getItem('gemini_api_key') || '';
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function closeApiKeyModal() {
-      const modal = document.getElementById('apiKeyModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function saveApiKey() {
-      const val = document.getElementById('apiKeyInput').value.trim();
-      if (val) {
-        localStorage.setItem('gemini_api_key', val);
-      } else {
-        localStorage.removeItem('gemini_api_key');
-      }
-      updateApiKeyButton();
-      closeApiKeyModal();
-    }
 
     function updateApiKeyButton(){const txt=document.getElementById('apiKeyBtnText');if(txt)txt.textContent='Nube e IA';}
 
