@@ -56,6 +56,18 @@ begin
   end if;
 end $$;
 
+-- El miembro C también puede leer el repositorio compartido.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 1 then
+    raise exception 'El tercer miembro no ve el documento compartido';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 1 then
+    raise exception 'El tercer miembro no puede leer el archivo compartido';
+  end if;
+end $;
+
 -- Una cuarta cuenta autenticada, pero sin membresía, no puede leer ni aportar.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
 do $$
@@ -152,3 +164,38 @@ begin
     raise exception 'anon conserva privilegio SELECT';
   end if;
 end $$;
+
+
+-- Un miembro desactivado pierde lectura y capacidad de aportar.
+reset role;
+update public.excelencia_library_members
+  set active = false
+  where user_id = '00000000-0000-0000-0000-000000000003';
+
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 0 then
+    raise exception 'Un miembro desactivado puede leer documentos';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 0 then
+    raise exception 'Un miembro desactivado puede leer archivos';
+  end if;
+  begin
+    insert into public.excelencia_library_documents(
+      id,title,subject,academic_year,material_type,source_type,original_filename,
+      storage_path,mime_type,byte_size,uploaded_by
+    ) values (
+      '10000000-0000-0000-0000-000000000007','Miembro desactivado','Matemáticas B','2026-2027',
+      'apuntes','apuntes_personales','desactivado.pdf',
+      '00000000-0000-0000-0000-000000000003/desactivado.pdf',
+      'application/pdf',1024,'00000000-0000-0000-0000-000000000003'
+    );
+    raise exception 'Un miembro desactivado puede aportar documentos';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $$;
+
+reset role;
