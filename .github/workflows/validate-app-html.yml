@@ -12,6 +12,7 @@ on:
       - "experiment/profile-sync-version-baseline"
       - "experiment/integrated-schedule-sync-safety-v2-2027-01-01"
       - "fix/allow-default-schedule-review-before-first-sync-2027-01-01"
+      - "fix/validate-imported-schedules-and-escape-subjects-2027-01-01"
 
 jobs:
   inline-javascript:
@@ -237,7 +238,23 @@ jobs:
           }
           console.log('Pruebas de decisión por versión remota conocida: ' + cases.length + '/' + cases.length + '.');
 
-          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload');
+          const scheduleValidatorStart=html.indexOf('    function isValidSchedule(');
+          const scheduleValidatorEnd=html.indexOf('\n    let currentUser',scheduleValidatorStart);
+          if(scheduleValidatorStart<0||scheduleValidatorEnd<0)throw new Error('No se encontró el validador de horarios locales.');
+          const scheduleValidatorSource=html.slice(scheduleValidatorStart,scheduleValidatorEnd);
+          const scheduleSandbox={DAYS:['Lunes','Martes','Miércoles','Jueves','Viernes'],HOURS:Array(7),SUBJECTS:['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa','— Libre —'].map(id=>({id}))};
+          const validateSchedule=vm.runInNewContext(scheduleValidatorSource+'\\nisValidSchedule',scheduleSandbox);
+          const localScheduleCases=[
+            ['complete valid schedule',fullTestSchedule,true],
+            ['unknown subject rejected', {...fullTestSchedule,Lunes:['<img src=x onerror=alert(1)>',...fullTestSchedule.Lunes.slice(1)]},false],
+            ['extra day rejected', {...fullTestSchedule,Domingo:Array(7).fill('Matemáticas B')},false],
+            ['missing day rejected', Object.fromEntries(Object.entries(fullTestSchedule).filter(([day])=>day!=='Viernes')),false],
+            ['wrong period count rejected', {...fullTestSchedule,Lunes:Array(6).fill('Matemáticas B')},false],
+            ['non-string subject rejected', {...fullTestSchedule,Lunes:[{},...fullTestSchedule.Lunes.slice(1)]},false]
+          ];
+          for(const [name,value,expected] of localScheduleCases){const actual=validateSchedule(value);if(actual!==expected)throw new Error('Local schedule validation '+name+': expected '+expected+', got '+actual);}
+          console.log('Validación de horarios locales/importados: '+localScheduleCases.length+'/'+localScheduleCases.length+'.');
+          const validatePayload = vm.runInNewContext(helper + '\nisValidProfilePayload',{isValidSchedule:validateSchedule});
           const fullTestSchedule = Object.fromEntries(['Lunes','Martes','Miércoles','Jueves','Viernes'].map(day => [day, Array(7).fill('Matemáticas B')]));
           const defaultScheduleStart = html.indexOf('    const DEFAULT_SCHEDULE = {');
           const defaultScheduleEnd = html.indexOf('\n    };', defaultScheduleStart);
@@ -266,6 +283,19 @@ jobs:
             if (actual !== expected) throw new Error('Remote payload validation: ' + name + ' expected ' + expected + ', got ' + actual);
           }
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
+
+          const renderTodayStart=html.indexOf('    function renderTodaySubjects()');
+          const renderTodayEnd=html.indexOf('    function renderSubjectWorkspace()',renderTodayStart);
+          if(renderTodayStart<0||renderTodayEnd<0)throw new Error('No se encontró renderTodaySubjects para la prueba de escape.');
+          const renderTodaySource=html.slice(renderTodayStart,renderTodayEnd);
+          const hostileSchedule={Lunes:['<img src=x onerror=alert(1)>','Matemáticas B']};
+          const renderElements={dayOverride:{value:'Lunes'},todayTitle:{},subjectSelect:{}};
+          const renderSandbox={schedule:hostileSchedule,SUBJECTS:[{id:'Matemáticas B'},{id:'— Libre —'}],document:{getElementById(id){return renderElements[id];}},escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');},renderSubjectWorkspace(){}};
+          vm.runInNewContext(renderTodaySource+'\\nrenderTodaySubjects()',renderSandbox);
+          if(renderElements.subjectSelect.innerHTML.includes('<img')||!renderElements.subjectSelect.innerHTML.includes('&lt;img'))throw new Error('Una asignatura importada se insertó como HTML ejecutable en el desplegable.');
+          renderSandbox.schedule={Lunes:'horario corrupto'};
+          vm.runInNewContext(renderTodaySource+'\\nrenderTodaySubjects()',renderSandbox);
+          console.log('Renderizado seguro de horarios importados: XSS escapado y estructura dañada tolerada.');
           if (!html.includes('<span>${escapeHtml(item.subject)} — ${escapeHtml(item.date)}</span>')) throw new Error('La fecha del archivo remoto no está escapada antes de insertarse en HTML.');
 
           async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, scheduleReviewRaw = 'match', scheduleStored = true, localSchedule = fullTestSchedule, onRead = null, onUpload = null, casConflict = false }) {
