@@ -241,3 +241,36 @@ test("la exportación de rescate conserva valores raw de un único perfil sin re
   assert.match(message, /sin repararlos ni modificarlos/);
   assert.deepEqual([...store.entries()], before, "exportar no debe alterar localStorage");
 });
+
+
+test("la vista previa de rescate valida el perfil sin importar datos", async () => {
+  const start = html.indexOf("// Previsualiza una copia raw");
+  const end = html.indexOf("// Exporta valores raw de un único perfil", start);
+  assert.ok(start >= 0 && end > start);
+  const messages = [];
+  const sandbox = {
+    USERS: ["GEMA RECIO", "SOFÍA RECIO", "JAVIER RECIO"],
+    isValidIsoTimestamp() { return true; },
+    cloudMessage(value) { messages.push(value); },
+    JSON, Object, Array, RegExp
+  };
+  vm.runInNewContext(html.slice(start, end) + "\nthis.preview=previewProfileRescueBackup;", sandbox);
+  const valid = {
+    app: "EXCELENCIA 4.º ESO",
+    format: "excelencia-profile-rescue-v1",
+    profileName: "SOFÍA RECIO",
+    createdAt: "2027-01-01T10:00:00Z",
+    data: { eso_exams_sof_a_recio: "{json dañado", eso_sync_dirty_sof_a_recio: "true" },
+    legacyRepairBackup: null,
+    legacyRepairReview: null
+  };
+  await sandbox.preview({ size: 400, async text() { return JSON.stringify(valid); } });
+  assert.match(messages.at(-1), /SOFÍA RECIO/);
+  assert.match(messages.at(-1), /vista previa únicamente/);
+  assert.match(messages.at(-1), /no se ha importado ni modificado/);
+  const foreign = { ...valid, data: { eso_schedule_gema_recio: "{}" } };
+  await sandbox.preview({ size: 400, async text() { return JSON.stringify(foreign); } });
+  assert.match(messages.at(-1), /claves ajenas, de otro perfil/);
+  const oversized = await sandbox.preview({ size: 3000000, async text() { throw new Error("no debe leerse"); } });
+  assert.match(messages.at(-1), /supera el límite/);
+});

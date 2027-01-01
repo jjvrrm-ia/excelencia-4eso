@@ -340,7 +340,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Clave pública anon / publishable</label><input id="supabaseAnonKey" type="password" placeholder="Clave pública de Supabase" autocomplete="off" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Correo para iniciar sesión</label><input id="cloudEmail" type="email" placeholder="Tu correo electrónico" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label><div id="cloudStatus">Sin configurar</div></div></div>
-<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="showProfileSyncDiagnostic()" class="border border-sky-300 bg-sky-50 text-sky-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Diagnosticar perfil local</button><button onclick="downloadDataBackup()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Descargar copia de seguridad</button><button onclick="downloadProfileRescueBackup()" class="border border-rose-300 bg-rose-50 text-rose-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar rescate del perfil actual</button><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
+<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="showProfileSyncDiagnostic()" class="border border-sky-300 bg-sky-50 text-sky-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Diagnosticar perfil local</button><button onclick="downloadDataBackup()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Descargar copia de seguridad</button><button onclick="downloadProfileRescueBackup()" class="border border-rose-300 bg-rose-50 text-rose-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar rescate del perfil actual</button><label class="border border-violet-300 bg-violet-50 text-violet-950 text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer">Revisar archivo de rescate<input type="file" accept=".json,application/json" class="hidden" onchange="previewProfileRescueBackup(this.files && this.files[0])"/></label><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
 <p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p>
 <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Protección:</strong> este proyecto ya tiene una configuración Supabase existente. No ejecutes <code>supabase/schema.sql</code>, no cambies RLS ni secretos y no despliegues funciones sobre producción como solución a un problema de sincronización. Las migraciones y pruebas remotas requieren revisión y autorización específicas.</div>
 <p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
@@ -1518,6 +1518,26 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           return true;
         }
     
+
+    // Previsualiza una copia raw sin restaurarla ni escribir en el almacenamiento.
+    async function previewProfileRescueBackup(file){
+      if(!file)return;
+      try{
+        if(typeof file.size==='number'&&file.size>2000000)throw new Error('El archivo supera el límite de 2 MB.');
+        const backup=JSON.parse(await file.text());
+        if(!backup||typeof backup!=='object'||Array.isArray(backup)||backup.app!=='EXCELENCIA 4.º ESO'||backup.format!=='excelencia-profile-rescue-v1')throw new Error('El archivo no es una copia de rescate EXCELENCIA reconocida.');
+        if(!USERS.includes(backup.profileName))throw new Error('El perfil indicado no es uno de los perfiles de EXCELENCIA.');
+        if(!isValidIsoTimestamp(backup.createdAt))throw new Error('La fecha de creación de la copia no es válida.');
+        if(!backup.data||typeof backup.data!=='object'||Array.isArray(backup.data))throw new Error('El bloque de datos no tiene el formato esperado.');
+        const slug=backup.profileName.toLowerCase().replace(/[^a-z0-9]/g,'_');
+        const prefixes=['eso_schedule_','eso_exams_','eso_archive_','eso_learning_previews_','eso_sync_updated_at_','eso_sync_remote_version_','eso_sync_dirty_','eso_sync_change_seq_','eso_sync_owner_id_'];
+        const entries=Object.entries(backup.data);
+        if(entries.length>9||!entries.every(([key,value])=>prefixes.some(prefix=>key===prefix+slug)&&typeof value==='string'))throw new Error('La copia contiene claves ajenas, de otro perfil o con un formato raw no válido.');
+        if(backup.legacyRepairBackup!==null&&typeof backup.legacyRepairBackup!=='string')throw new Error('La copia histórica incluida no tiene un formato válido.');
+        if(backup.legacyRepairReview!==null&&typeof backup.legacyRepairReview!=='string')throw new Error('La revisión histórica incluida no tiene un formato válido.');
+        cloudMessage('Copia de rescate válida para '+backup.profileName+' · creada '+backup.createdAt+' · '+entries.length+' claves raw · vista previa únicamente: no se ha importado ni modificado ningún dato.');
+      }catch(error){cloudMessage('No se puede aceptar la vista previa de la copia de rescate: '+(error.message||error)+' · No se ha modificado ningún dato.');}
+    }
 
     // Exporta valores raw de un único perfil. No parsea, repara, borra ni sincroniza.
     function downloadProfileRescueBackup(){
