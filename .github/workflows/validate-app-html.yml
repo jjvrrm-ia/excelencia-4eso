@@ -607,8 +607,8 @@ jobs:
             return { uploads, downloads, messages, reads, store };
           }
 
-            await previewSaveTests;
           (async () => {
+            await previewSaveTests;
             const validRemote={payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'};
             const unreviewedSchedule=await runSyncScenario({remote:validRemote,scheduleReviewRaw:null});
             const staleScheduleReview=await runSyncScenario({remote:validRemote,scheduleReviewRaw:'different-schedule-raw'});
