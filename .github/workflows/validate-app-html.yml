@@ -470,7 +470,6 @@ jobs:
           const validSavedObject=JSON.parse(validPreviewSave.raw||'{}');
           if(!validSavedObject['Matemáticas B|quincena']||!validSavedObject['Matemáticas B|semana']||!validPreviewSave.changed)throw new Error('Una previsión válida anterior no se conservó al guardar otra nueva.');
           })();
-          console.log('Previsiones locales: JSON dañado, raíz nula/array y entradas anidadas inválidas se conservan; las previsiones válidas se amplían sin pérdida.');
 
 
           const backupValidatorStart=html.indexOf('    function isValidBackupData(');
@@ -609,6 +608,7 @@ jobs:
 
           (async () => {
             await previewSaveTests;
+          console.log('Previsiones locales: JSON dañado, raíz nula/array y entradas anidadas inválidas se conservan; las previsiones válidas se amplían sin pérdida.');
             const validRemote={payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'};
             const unreviewedSchedule=await runSyncScenario({remote:validRemote,scheduleReviewRaw:null});
             const staleScheduleReview=await runSyncScenario({remote:validRemote,scheduleReviewRaw:'different-schedule-raw'});
