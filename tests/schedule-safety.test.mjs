@@ -304,6 +304,7 @@ function createRacingSyncHarness() {
         },
         upsert() {
           remoteWrites++;
+          resolveUploadStarted();
           return uploadPromise;
         }
       };
