@@ -1207,6 +1207,15 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
 
     function resetSchedule() {
+      const storedRaw=localStorage.getItem(userKey('eso_schedule'));
+      if(storedRaw!==null){
+        let storedSchedule=null;
+        try{storedSchedule=JSON.parse(storedRaw);}catch(_){}
+        if(!isValidSchedule(storedSchedule)){
+          alert('No se ha restaurado el horario porque el dato guardado tiene una estructura dañada. Primero descarga una copia de seguridad; el contenido original se conserva.');
+          return;
+        }
+      }
       schedule = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
       localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
       markProfileChanged();
