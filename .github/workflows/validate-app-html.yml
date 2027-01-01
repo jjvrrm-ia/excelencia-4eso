@@ -659,7 +659,7 @@ jobs:
               const review=JSON.parse(defaultReviewValues.get('excelencia_schedule_current_review_v1_'+slug)||'null');
               if(review?.acknowledged!==true||review.raw!==JSON.stringify(appDefaultSchedule)||defaultReviewValues.has('eso_schedule_'+slug))throw new Error('El horario predeterminado no se confirmó de forma exacta y sin guardarlo para '+profile+'.');
             }
-            if(defaultReviewPrompts.length!==3||!defaultReviewPrompts.every(prompt=>prompt.includes('HORARIO ACTUAL (se conservará)')&&prompt.includes('\n\nHORARIO ACTUAL')&&!prompt.includes('\n')))throw new Error('La revisión del horario predeterminado no pidió confirmación independiente con saltos de línea legibles a los tres perfiles.');
+            if(defaultReviewPrompts.length!==3||!defaultReviewPrompts.every(prompt=>prompt.includes('HORARIO ACTUAL (se conservará)')&&prompt.includes('\n\nHORARIO ACTUAL')&&!prompt.includes('\\n')))throw new Error('La revisión del horario predeterminado no pidió confirmación independiente con saltos de línea legibles a los tres perfiles.');
             const defaultRemote={payload:{schedule:appDefaultSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'};
             const defaultFirstSync=await runSyncScenario({remote:defaultRemote,localData:false,scheduleStored:false,localSchedule:appDefaultSchedule,scheduleReviewRaw:'match'});
             if(defaultFirstSync.reads!==1||defaultFirstSync.downloads.length!==1||defaultFirstSync.uploads.length)throw new Error('Un dispositivo nuevo no pudo descargar el perfil remoto tras confirmar el horario predeterminado.');
