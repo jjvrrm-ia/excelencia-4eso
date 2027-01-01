@@ -1,9 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { Redis } from "npm:@upstash/redis@1.41.1";
+import { Ratelimit } from "npm:@upstash/ratelimit@2.2.4";
+import { checkAiRateLimit } from "./rate-limit.ts";
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const profiles=new Set(["GEMA RECIO","SOFÍA RECIO","JAVIER RECIO"]);
 const subjects=new Set(["Matemáticas B","Física y Química","Biología y Geología (EN)","Lengua y Literatura","Inglés B2+","INGLÉS B2 – EOI COMUNIDAD DE MADRID","Geografía e Historia (EN)","Educación Física","Debate","ERASMUS PARIS","CONTROL","Plástica","Atención Educativa"]);
-const subjectGuidance={
+const subjectGuidance:Record<string,string>={
  "Matemáticas B":"Prioriza razonamiento matemático, notación correcta y resolución paso a paso. Explica qué propiedad o fórmula se aplica, comprueba el resultado y señala restricciones o dominio cuando proceda. No añadas técnicas o bloques de temario que no aparezcan en los apuntes.",
  "Física y Química":"Identifica datos y magnitudes, expresa unidades del Sistema Internacional, selecciona y justifica la ley o fórmula, despeja antes de sustituir, muestra operaciones y comprueba unidades y coherencia física. No inventes datos ni fórmulas ausentes de los apuntes.",
  "Biología y Geología (EN)":"Use clear, accurate English. Explain biological and geological terms, processes and cause-effect relationships; interpret diagrams, tables and models when present. Do not introduce syllabus content that is not supported by the notes.",
@@ -40,7 +43,7 @@ Deno.serve(async req=>{
   const body=parsedRequest.body,action=String(body.action||"analyze"),profile=String(body.profile||"");
   if(!profiles.has(profile))return reply({error:"Perfil no válido."},400);
 
-  let prompt="",images=[];
+  let prompt="",images:Array<{data:string;mimeType:string}>=[];
   if(action==="search"){
    const query=String(body.query||"").trim().slice(0,5000);
    if(!query)return reply({error:"Escribe una consulta."},400);
@@ -63,7 +66,30 @@ Deno.serve(async req=>{
    prompt="Eres un profesor excelente para 4.º ESO del IES Los Castillos. Asignatura: "+subject+". "+(english?"Responde en inglés claro y apropiado para 4.º ESO.":"Responde en español de España, nivel 4.º ESO LOMLOE.")+" Enfoque didáctico específico: "+(subjectGuidance[subject]||"Basa el resumen y las preguntas exclusivamente en los apuntes aportados.")+" No inventes temario, criterios de evaluación ni porcentajes que no estén respaldados por apuntes o documentación vigente. Si la documentación del centro disponible no está actualizada, prioriza los apuntes y no presentes criterios antiguos como vigentes. Analiza las fotos y el texto sin inventar contenido. Crea resumen organizado con ideas clave, definiciones, fórmulas o fechas, ejemplos y errores frecuentes. Genera exactamente cuatro preguntas basadas en los apuntes, de dificultad creciente (Básica, Media, Alta, Reto), cada una con respuesta modelo. Texto adicional: "+notes+" Devuelve JSON con formato exacto: {\"resumen\":\"...\",\"preguntas\":[{\"pregunta\":\"...\",\"dificultad\":\"Básica\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Media\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Alta\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Reto\",\"rubrica\":\"...\"}]}";
   }else return reply({error:"Acción desconocida."},400);
 
-  const geminiModels=[];
+  // Límite persistente por usuario autenticado y operación. Si Redis falla o no está configurado,
+  // se bloquea la llamada a Gemini (fail closed).
+  let quota;
+  try{
+   quota=await checkAiRateLimit({
+    userId:userData.user.id,
+    action,
+    env:Deno.env,
+    Redis,
+    Ratelimit
+   });
+  }catch(rateLimitError){
+   console.error("Servicio de límites de uso no disponible:",String(rateLimitError).slice(0,200));
+   return reply({error:"El control de uso no está disponible. No se ha enviado la petición a Gemini. Inténtalo más tarde."},503);
+  }
+  if(!quota.allowed){
+   const retryAfter=Math.max(1,Math.ceil((quota.reset-Date.now())/1000));
+   return new Response(JSON.stringify({error:"Has alcanzado temporalmente el límite de uso. Inténtalo de nuevo más tarde."}),{
+    status:429,
+    headers:{...cors,"Content-Type":"application/json","Access-Control-Expose-Headers":"Retry-After","Retry-After":String(retryAfter)}
+   });
+  }
+
+  const geminiModels:string[]=[];
   if(geminiKey){
    const primary=Deno.env.get("GEMINI_MODEL")||"gemini-3.5-flash-lite";
    const alternates=(Deno.env.get("GEMINI_FALLBACK_MODELS")||"gemini-3.1-flash-lite").split(",").map(x=>x.trim()).filter(Boolean);
@@ -89,7 +115,7 @@ Deno.serve(async req=>{
       if(!retryableStatuses.has(response.status))break;
      }else{
       const candidate=result?.candidates?.[0];
-      raw=candidate?.content?.parts?.map(p=>p.text||"").join("").trim()||"";
+      raw=candidate?.content?.parts?.map((p:{text?:string})=>p.text||"").join("").trim()||"";
       if(raw)providerUsed="Gemini ("+model+")";
       else{
        const reason=candidate?.finishReason||result?.promptFeedback?.blockReason||"sin contenido";
@@ -99,7 +125,7 @@ Deno.serve(async req=>{
       }
      }
     }catch(error){
-     lastFailure="Gemini "+model+": "+String(error?.message||error).slice(0,180);
+     lastFailure="Gemini "+model+": "+String(error).slice(0,180);
      console.error(lastFailure);
     }
     if(!raw&&attempt<attempts-1)await delay(800*(2**attempt));
@@ -122,11 +148,11 @@ Deno.serve(async req=>{
   return reply(normalized.body,200);
  }catch(e){
   console.error(e);
-  return reply({error:"No se pudo completar la petición: "+String(e?.message||e).slice(0,300)},500);
+  return reply({error:"No se pudo completar la petición: "+String(e).slice(0,300)},500);
  }
 });
 
-async function readJsonBodyLimited(req,maxBytes){
+async function readJsonBodyLimited(req:Request,maxBytes:number):Promise<any>{
  const declared=Number(req.headers.get("content-length")||0);
  if(Number.isFinite(declared)&&declared>maxBytes)return {error:"La petición supera el tamaño máximo permitido.",status:413};
  if(!req.body)return {error:"La petición no contiene datos JSON.",status:400};
@@ -146,7 +172,7 @@ async function readJsonBodyLimited(req,maxBytes){
  catch(_){return {error:"La petición JSON no tiene un formato válido.",status:400};}
 }
 
-function isValidInlineImage(img){
+function isValidInlineImage(img:any):boolean{
  if(!img||typeof img.data!=="string"||!img.data.length||img.data.length%4!==0||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(img.data))return false;
  const mime=String(img.mimeType||"").toLowerCase();
  if(!["image/jpeg","image/png","image/webp"].includes(mime))return false;
@@ -154,7 +180,7 @@ function isValidInlineImage(img){
  return true;
 }
 
-function normalizeGeminiResult(parsed,action,provider){
+function normalizeGeminiResult(parsed:any,action:string,provider:string):any{
  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return {error:"Gemini no ha devuelto un objeto JSON válido.",status:502};
  if(action==="search"){
   if(typeof parsed.answer!=="string"||!parsed.answer.trim())return {error:"Gemini no ha devuelto una respuesta de texto válida.",status:502};
@@ -171,5 +197,5 @@ function normalizeGeminiResult(parsed,action,provider){
  return {body:{resumen:parsed.resumen.trim(),preguntas,provider}};
 }
 
-function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
-function reply(data,status){return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
+function delay(ms:number):Promise<void>{return new Promise(resolve=>setTimeout(resolve,ms));}
+function reply(data:unknown,status:number):Response{return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
