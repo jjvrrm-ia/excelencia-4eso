@@ -243,7 +243,7 @@ jobs:
           if(scheduleValidatorStart<0||scheduleValidatorEnd<0)throw new Error('No se encontró el validador de horarios locales.');
           const scheduleValidatorSource=html.slice(scheduleValidatorStart,scheduleValidatorEnd);
           const scheduleSandbox={DAYS:['Lunes','Martes','Miércoles','Jueves','Viernes'],HOURS:Array(7),SUBJECTS:['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa','— Libre —'].map(id=>({id}))};
-          const validateSchedule=vm.runInNewContext(scheduleValidatorSource+'\\nisValidSchedule',scheduleSandbox);
+          const validateSchedule=vm.runInNewContext(scheduleValidatorSource+'\nisValidSchedule',scheduleSandbox);
           const localScheduleCases=[
             ['complete valid schedule',fullTestSchedule,true],
             ['unknown subject rejected', {...fullTestSchedule,Lunes:['<img src=x onerror=alert(1)>',...fullTestSchedule.Lunes.slice(1)]},false],
@@ -291,10 +291,10 @@ jobs:
           const hostileSchedule={Lunes:['<img src=x onerror=alert(1)>','Matemáticas B']};
           const renderElements={dayOverride:{value:'Lunes'},todayTitle:{},subjectSelect:{}};
           const renderSandbox={schedule:hostileSchedule,SUBJECTS:[{id:'Matemáticas B'},{id:'— Libre —'}],document:{getElementById(id){return renderElements[id];}},escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');},renderSubjectWorkspace(){}};
-          vm.runInNewContext(renderTodaySource+'\\nrenderTodaySubjects()',renderSandbox);
+          vm.runInNewContext(renderTodaySource+'\nrenderTodaySubjects()',renderSandbox);
           if(renderElements.subjectSelect.innerHTML.includes('<img')||!renderElements.subjectSelect.innerHTML.includes('&lt;img'))throw new Error('Una asignatura importada se insertó como HTML ejecutable en el desplegable.');
           renderSandbox.schedule={Lunes:'horario corrupto'};
-          vm.runInNewContext(renderTodaySource+'\\nrenderTodaySubjects()',renderSandbox);
+          vm.runInNewContext(renderTodaySource+'\nrenderTodaySubjects()',renderSandbox);
           console.log('Renderizado seguro de horarios importados: XSS escapado y estructura dañada tolerada.');
           if (!html.includes('<span>${escapeHtml(item.subject)} — ${escapeHtml(item.date)}</span>')) throw new Error('La fecha del archivo remoto no está escapada antes de insertarse en HTML.');
 
