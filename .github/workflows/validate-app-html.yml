@@ -207,6 +207,13 @@ jobs:
           const remoteReadAt=syncFunction.indexOf(".maybeSingle()");
           if(ownerBindAt<0||remoteReadAt<0||ownerBindAt>remoteReadAt)throw new Error('El perfil local no queda vinculado a la cuenta iniciadora antes de la primera petición de red.');
           console.log('Vinculación de cuenta: se establece antes de la primera petición de red.');
+          const scheduleReviewAt=syncFunction.indexOf('review.raw===scheduleRaw');
+          const firstRemoteReadAt=syncFunction.indexOf(".maybeSingle()");
+          const remoteScheduleGuardAt=syncFunction.indexOf('remote.payload.schedule');
+          const remoteDecisionAt=syncFunction.indexOf('decideProfileSyncAction(');
+          if(scheduleReviewAt<0||firstRemoteReadAt<0||scheduleReviewAt>firstRemoteReadAt)throw new Error('La revisión exacta del horario no se exige antes de consultar Supabase.');
+          if(remoteScheduleGuardAt<firstRemoteReadAt||remoteDecisionAt<remoteScheduleGuardAt)throw new Error('El horario remoto no se compara antes de decidir descarga o subida.');
+          console.log('Protección de horarios: revisión local previa y bloqueo de divergencia remota comprobados.');
           const cases = [
             ['remote available, clean local profile without data downloads', {remoteExists:true,hasLocalData:false,hasBaseline:false,baselineVersion:null,remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'download'],
             ['remote version changed and local is clean downloads', {remoteExists:true,hasLocalData:true,hasBaseline:true,baselineVersion:'2026-01-01T00:00:00Z',remoteUpdatedAt:'2026-01-02T00:00:00Z',isDirty:false}, 'download'],
@@ -257,6 +264,9 @@ jobs:
 
           async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
+            const reviewedScheduleRaw=JSON.stringify(fullTestSchedule);
+            store.set('eso_schedule_javier_recio',reviewedScheduleRaw);
+            store.set('excelencia_schedule_current_review_v1_javier_recio',JSON.stringify({acknowledged:true,raw:reviewedScheduleRaw,acknowledgedAt:'2026-01-01T00:00:00Z'}));
             if (localTimestamp) store.set('eso_sync_updated_at_javier_recio', localTimestamp);
             store.set('eso_sync_change_seq_javier_recio','1');
             if (baselineVersion) store.set('eso_sync_remote_version_javier_recio', baselineVersion);
@@ -293,12 +303,13 @@ jobs:
               supabaseClient: { from() { return Object.create(db); } },
               cloudUser: { id: 'mock-user', email: 'mock@example.test' },
               currentUser: 'JAVIER RECIO',
+              DAYS: ['Lunes','Martes','Miércoles','Jueves','Viernes'],
               localStorage: {
                 getItem(key) { return store.has(key) ? store.get(key) : null; },
                 setItem(key, value) { store.set(key, String(value)); }
               },
               userKey(base) { return base + '_javier_recio'; },
-              profilePayload() { return { schedule: localData ? { Lunes: ['Matemáticas'] } : {}, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
+              profilePayload() { return { schedule: fullTestSchedule, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
               hasLocalProfileData() { return localData; },
               writeProfilePayload(payload) { downloads.push(payload); },
               cloudMessage(message) { messages.push(message); },
@@ -315,6 +326,9 @@ jobs:
             const initialDownload=await runSyncScenario({remote:validRemote,localData:false,localTimestamp:null,baselineVersion:null,dirty:false,ownerId:null});
             if(initialDownload.downloads.length!==1||initialDownload.store.get('eso_sync_owner_id_javier_recio')!=='mock-user'||initialDownload.store.get('eso_sync_remote_version_javier_recio')!=='2026-01-04T00:00:00Z'||initialDownload.store.get('eso_sync_dirty_javier_recio')!=='false')throw new Error('La primera descarga no vinculó la cuenta y versión remota.');
             if(remoteOnlyChanged.downloads.length!==1||remoteOnlyChanged.uploads.length!==0)throw new Error('Un cambio remoto sin edición local no se descargó.');
+            const divergentSchedule={...fullTestSchedule,Lunes:['Historia','Matemáticas B','Matemáticas B','Matemáticas B','Matemáticas B','Matemáticas B','Matemáticas B']};
+            const scheduleConflict=await runSyncScenario({remote:{payload:{schedule:divergentSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z'});
+            if(scheduleConflict.downloads.length||scheduleConflict.uploads.length||!scheduleConflict.messages.some(x=>x.includes('horario')&&x.includes('distinto')))throw new Error('Un horario remoto distinto no bloqueó la sincronización.');
             const malformedRemote=await runSyncScenario({remote:{payload:{schedule:'bad',exams:[],archive:[],previews:{}},updated_at:'2026-01-04T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z'});
             if(malformedRemote.downloads.length||malformedRemote.uploads.length||!malformedRemote.messages.some(x=>x.includes('estructura válida')))throw new Error('Un payload remoto malformado no se detuvo.');
             const legacyConflict=await runSyncScenario({remote:validRemote,localData:true,baselineVersion:null,dirty:true});
