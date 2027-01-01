@@ -1482,7 +1482,9 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));
         localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));
         localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));
-        localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());
+        const updatedAtValue=payload.updatedAt||new Date().toISOString();
+        if(!Number.isFinite(Date.parse(updatedAtValue)))throw new Error('La fecha de la versión remota no es válida.');
+        localStorage.setItem(userKey('eso_sync_updated_at'),new Date(Date.parse(updatedAtValue)).toISOString());
         if(syncMetadata){
           localStorage.setItem(userKey('eso_sync_remote_version'),syncMetadata.remoteVersion);
           localStorage.setItem(userKey('eso_sync_owner_id'),syncMetadata.ownerId);
@@ -1650,7 +1652,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           localStorage.setItem(baselineKey,savedVersion);
           localStorage.setItem(ownerKey,authUserId);
           if(localStorage.getItem(timestampKey)===localTimestampAtStart&&(localStorage.getItem(changeSeqKey)||'0')===changeSeqAtStart){
-            localStorage.setItem(timestampKey,savedVersion);
+            localStorage.setItem(timestampKey,new Date(Date.parse(savedVersion)).toISOString());
             localStorage.setItem(dirtyKey,'false');
             cloudMessage('Perfil '+profileName+' sincronizado correctamente.');
           }else{
