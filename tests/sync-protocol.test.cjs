@@ -333,3 +333,52 @@ test("la inspección remota bloquea una cuenta distinta antes de consultar Supab
   assert.equal(queried, false);
   assert.match(message, /vinculado a otra cuenta/);
 });
+
+
+test("la exportación remota guarda una instantánea autorizada sin aplicarla localmente", async () => {
+  const start = html.indexOf("// Descarga una instantánea remota autorizada por RLS");
+  const end = html.indexOf("// Consulta únicamente metadatos/validez remotos.", start);
+  assert.ok(start >= 0 && end > start);
+  const store = new Map();
+  const calls = [];
+  let message = "";
+  let blob = null;
+  let filename = "";
+  class FakeBlob {
+    constructor(parts, options) { this.parts = parts; this.options = options; blob = this; }
+  }
+  const link = { href: "", download: "", click() { filename = this.download; }, remove() {} };
+  const remote = { updated_at: "2027-01-01T10:00:00Z", payload: { damagedRaw: "{not json", exams: [] } };
+  const client = {
+    from(table) { calls.push(["from", table]); return this; },
+    select(columns) { calls.push(["select", columns]); return this; },
+    eq(column, value) { calls.push(["eq", column, value]); return this; },
+    async maybeSingle() { calls.push(["maybeSingle"]); return { data: remote, error: null }; }
+  };
+  const sandbox = {
+    currentUser: "GEMA RECIO",
+    cloudUser: { id: "account-1" },
+    supabaseClient: client,
+    syncInProgress: false,
+    remoteInspectionInProgress: false,
+    localStorage: { getItem(key) { return store.has(key) ? store.get(key) : null; } },
+    userKey(base) { return base + "_gema_recio"; },
+    cloudMessage(value) { message = value; },
+    Blob: FakeBlob,
+    URL: { createObjectURL() { return "blob:remote"; }, revokeObjectURL() {} },
+    document: { createElement() { return link; }, body: { appendChild() {} } },
+    Date, JSON, Number, Object, Array
+  };
+  vm.runInNewContext(html.slice(start, end) + "\nthis.exportRemote=downloadRemoteProfileBackup;", sandbox);
+  await sandbox.exportRemote();
+  assert.ok(blob);
+  const backup = JSON.parse(blob.parts[0]);
+  assert.equal(backup.format, "excelencia-remote-profile-backup-v1");
+  assert.equal(backup.profileName, "GEMA RECIO");
+  assert.deepEqual(backup.payload, remote.payload);
+  assert.match(filename, /EXCELENCIA_remoto_gema_recio_/);
+  assert.match(message, /sin aplicar cambios al perfil local/);
+  assert.equal(calls.some(call => ["update", "insert", "upsert"].includes(call[0])), false);
+  assert.deepEqual([...store.entries()], []);
+  assert.equal(sandbox.remoteInspectionInProgress, false);
+});
