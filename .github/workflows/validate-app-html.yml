@@ -309,6 +309,19 @@ jobs:
           if(!localFallback.safe)throw new Error('El cargador local no devolvió un valor seguro de respaldo.');
           if(localCorruptStore.get('eso_schedule_javier_recio')!=='{'||localCorruptStore.get('eso_exams_javier_recio')!=='[null]'||localCorruptStore.get('eso_archive_javier_recio')!=='not-json'||!localLoadStatus.textContent.includes('No se han borrado ni sobrescrito'))throw new Error('La recuperación local sobrescribió los datos dañados o no avisó al usuario.');
           console.log('Carga local tolerante: JSON dañado aislado, datos originales conservados y aviso mostrado.');
+          const learningFolderStart=html.indexOf('    function openLearningFolder(');
+          const learningFolderEnd=html.indexOf('    function parsePreviewPayload(',learningFolderStart);
+          if(learningFolderStart<0||learningFolderEnd<0)throw new Error('No se encontró la vista de carpetas de aprendizaje.');
+          const learningFolderSource=html.slice(learningFolderStart,learningFolderEnd);
+          const learningPanel={classList:{remove(){}},innerHTML:''};
+          let storedPreview='null';
+          const learningSandbox={currentUser:'JAVIER RECIO',localStorage:{getItem(){return storedPreview;}},document:{getElementById(id){return id==='learningFolderContent'?learningPanel:{value:'Matemáticas B'};}},escapeHtml(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}};
+          vm.runInNewContext(learningFolderSource+'\\nopenLearningFolder("essential")',learningSandbox);
+          storedPreview=JSON.stringify({'Matemáticas B|semana':{forecast:'Previsión',essential:'mal formado',plus:null}});
+          vm.runInNewContext(learningFolderSource+'\\nopenLearningFolder("plus")',learningSandbox);
+          if(!learningPanel.innerHTML.includes('Genera la previsión')||learningPanel.innerHTML.includes('undefined'))throw new Error('Una previsión local nula o incompleta rompió la vista de aprendizaje.');
+          console.log('Vista de aprendizaje tolerante: previsiones nulas/incompletas no provocan errores.');
+
 
           const backupValidatorStart=html.indexOf('    function isValidBackupData(');
           const backupValidatorEnd=html.indexOf('    async function restoreDataBackup(',backupValidatorStart);
