@@ -104,8 +104,9 @@ jobs:
             const oversizedBody=await readJsonBodyLimited(makeBodyRequest(['{"long":"abcdef"}']),10);
             const oversizedHeader=await readJsonBodyLimited(makeBodyRequest(['{}'],'1000'),10);
             const malformedBody=await readJsonBodyLimited(makeBodyRequest(['{bad json}']),100);
-            if(validBody.error||validBody.body?.ok!==true||oversizedBody.status!==413||oversizedHeader.status!==413||malformedBody.status!==400)throw new Error('El límite de tamaño o el análisis JSON de la función IA no rechazó las peticiones inválidas.');
-            console.log('Función IA: JSON fragmentado válido aceptado; cuerpo excesivo (con y sin Content-Length) rechazado; JSON mal formado rechazado.');
+            const invalidShapes=await Promise.all(['null','[]','"texto"','42'].map(value=>readJsonBodyLimited(makeBodyRequest([value]),100)));
+            if(validBody.error||validBody.body?.ok!==true||oversizedBody.status!==413||oversizedHeader.status!==413||malformedBody.status!==400||invalidShapes.some(result=>result.status!==400))throw new Error('El límite de tamaño o la validación estructural JSON de la función IA no rechazó las peticiones inválidas.');
+            console.log('Función IA: JSON fragmentado válido aceptado; cuerpo excesivo (con y sin Content-Length), JSON mal formado y JSON no-objeto rechazados.');
           })().catch(error=>{console.error(error);process.exitCode=1;});
 
 
