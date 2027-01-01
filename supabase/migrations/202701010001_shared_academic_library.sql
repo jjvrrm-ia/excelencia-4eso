@@ -44,6 +44,13 @@ create index if not exists excelencia_library_documents_subject_idx
 
 alter table public.excelencia_library_documents enable row level security;
 
+-- Explicit Data API privileges. RLS still determines which rows each member sees.
+revoke all on public.excelencia_library_members from public, anon, authenticated;
+grant select on public.excelencia_library_members to authenticated;
+revoke all on public.excelencia_library_documents from public, anon, authenticated;
+grant select, insert on public.excelencia_library_documents to authenticated;
+
+
 -- Membership records are not self-service. Provision only three verified auth.users IDs
 -- via a trusted administrative channel after confirming the three intended accounts.
 drop policy if exists "Library members can read their own membership" on public.excelencia_library_members;
