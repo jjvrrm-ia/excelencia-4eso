@@ -250,3 +250,120 @@ test('schedule review confirms each profile independently without changing any s
     assert.equal(review.raw, originalSchedules.get(scheduleKey));
   }
 });
+
+
+function createRacingSyncHarness() {
+  const schedule = {
+    Lunes: Array(7).fill('Matemáticas B'),
+    Martes: Array(7).fill('Física'),
+    Miércoles: Array(7).fill('Química'),
+    Jueves: Array(7).fill('Biología'),
+    Viernes: Array(7).fill('Lengua')
+  };
+  const originalRaw = JSON.stringify(schedule);
+  const values = new Map([
+    ['eso_schedule_gema_recio', originalRaw],
+    ['eso_sync_updated_at_gema_recio', '2027-01-01T00:00:00.000Z'],
+    ['excelencia_schedule_current_review_v1_gema_recio',
+      JSON.stringify({ acknowledged: true, raw: originalRaw, acknowledgedAt: '2027-01-01T00:00:00.000Z' })]
+  ]);
+  let resolveRemote;
+  const remotePromise = new Promise(resolve => { resolveRemote = resolve; });
+  let remoteReads = 0;
+  let remoteWrites = 0;
+  let downloadedPayload = null;
+  let message = '';
+  const localStorage = {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, String(value))
+  };
+  let context;
+  const supabaseClient = {
+    from() {
+      return {
+        select() {
+          return {
+            eq() {
+              return {
+                maybeSingle() {
+                  remoteReads++;
+                  return remotePromise;
+                }
+              };
+            }
+          };
+        },
+        async upsert() {
+          remoteWrites++;
+          return { error: null };
+        }
+      };
+    }
+  };
+  context = vm.createContext({
+    localStorage,
+    supabaseClient,
+    cloudUser: { email: 'test@example.invalid', id: 'test-user' },
+    currentUser: 'GEMA RECIO',
+    DAYS: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'],
+    userKey: base => base + '_' + context.currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+    profilePayload: () => ({
+      schedule: JSON.parse(localStorage.getItem('eso_schedule_' + context.currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_')) || '{}'),
+      updatedAt: localStorage.getItem('eso_sync_updated_at_' + context.currentUser.toLowerCase().replace(/[^a-z0-9]/g, '_')) || new Date(0).toISOString()
+    }),
+    hasLocalProfileData: () => true,
+    writeProfilePayload: payload => { downloadedPayload = payload; },
+    cloudMessage: value => { message = value; },
+    cloudStatus: () => {},
+    Date,
+    JSON
+  });
+  const start = html.indexOf('async function syncNow()');
+  const end = html.indexOf('function reviewLegacyScheduleRepairBackup()', start);
+  assert.ok(start >= 0 && end > start, 'syncNow source should be present');
+  vm.runInContext(html.slice(start, end), context);
+  return {
+    run: () => context.syncNow(),
+    resolveRemote,
+    switchProfile: () => { context.currentUser = 'SOFÍA RECIO'; },
+    editSchedule: () => {
+      const changed = { ...schedule, Lunes: ['Historia', ...schedule.Lunes.slice(1)] };
+      values.set('eso_schedule_gema_recio', JSON.stringify(changed));
+      values.set('eso_sync_updated_at_gema_recio', '2027-01-03T00:00:00.000Z');
+    },
+    originalSchedule: schedule,
+    counts: () => ({ remoteReads, remoteWrites }),
+    downloaded: () => downloadedPayload,
+    message: () => message
+  };
+}
+
+test('sync aborts rather than overwriting a schedule edited during the remote read', async () => {
+  const harness = createRacingSyncHarness();
+  const pending = harness.run();
+  await Promise.resolve();
+  harness.editSchedule();
+  harness.resolveRemote({
+    data: { payload: { schedule: harness.originalSchedule, exams: [] }, updated_at: '2027-01-02T00:00:00.000Z' },
+    error: null
+  });
+  await pending;
+  assert.deepEqual(harness.counts(), { remoteReads: 1, remoteWrites: 0 });
+  assert.equal(harness.downloaded(), null);
+  assert.match(harness.message(), /datos locales.*han cambiado/i);
+});
+
+test('sync aborts if the active profile changes during the remote read', async () => {
+  const harness = createRacingSyncHarness();
+  const pending = harness.run();
+  await Promise.resolve();
+  harness.switchProfile();
+  harness.resolveRemote({
+    data: { payload: { schedule: harness.originalSchedule, exams: [] }, updated_at: '2027-01-02T00:00:00.000Z' },
+    error: null
+  });
+  await pending;
+  assert.deepEqual(harness.counts(), { remoteReads: 1, remoteWrites: 0 });
+  assert.equal(harness.downloaded(), null);
+  assert.match(harness.message(), /perfil o la sesión.*han cambiado/i);
+});
