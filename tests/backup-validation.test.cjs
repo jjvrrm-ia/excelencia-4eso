@@ -91,6 +91,15 @@ test("restaura solo claves válidas incluidas y conserva el resto del dispositiv
   assert.equal(storage.getItem("clave_ajena"), "no tocar");
 });
 
+test("no escribe nada cuando una copia contiene datos inválidos", () => {
+  const storage = new MemoryStorage([["eso_active_user", "GEMA RECIO"], ["clave_ajena", "intacta"]]);
+  const result = applyBackupData({ eso_active_user: "PERFIL DESCONOCIDO" }, storage);
+  assert.equal(result.ok, false);
+  assert.equal(result.invalid, true);
+  assert.equal(storage.getItem("eso_active_user"), "GEMA RECIO");
+  assert.equal(storage.getItem("clave_ajena"), "intacta");
+});
+
 test("revierte las escrituras si localStorage falla durante la restauración", () => {
   const storage = new MemoryStorage([
     ["eso_active_user", "GEMA RECIO"],
