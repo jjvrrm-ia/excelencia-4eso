@@ -3,6 +3,21 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const profiles=new Set(["GEMA RECIO","SOFÍA RECIO","JAVIER RECIO"]);
 const subjects=new Set(["Matemáticas B","Física y Química","Biología y Geología (EN)","Lengua y Literatura","Inglés B2+","INGLÉS B2 – EOI COMUNIDAD DE MADRID","Geografía e Historia (EN)","Educación Física","Debate","ERASMUS PARIS","CONTROL","Plástica","Atención Educativa"]);
+const subjectGuidance:Record<string,string>={
+ "Matemáticas B":"Prioriza razonamiento matemático, notación correcta y resolución paso a paso. Explica qué propiedad o fórmula se aplica, comprueba el resultado y señala restricciones o dominio cuando proceda. No añadas técnicas o bloques de temario que no aparezcan en los apuntes.",
+ "Física y Química":"Identifica datos y magnitudes, expresa unidades del Sistema Internacional, selecciona y justifica la ley o fórmula, despeja antes de sustituir, muestra operaciones y comprueba unidades y coherencia física. No inventes datos ni fórmulas ausentes de los apuntes.",
+ "Biología y Geología (EN)":"Use clear, accurate English. Explain biological and geological terms, processes and cause-effect relationships; interpret diagrams, tables and models when present. Do not introduce syllabus content that is not supported by the notes.",
+ "Lengua y Literatura":"Prioriza comprensión y comentario de texto, estructura y finalidad, gramática, sintaxis, léxico y literatura que aparezcan en los apuntes. Justifica el análisis con evidencias del texto y cuida la terminología.",
+ "Inglés B2+":"Use English appropriate to B2+. Focus on grammar, vocabulary, reading and writing tasks supported by the notes; include literature only when it appears in the supplied material. Do not claim to assess listening or speaking from text alone.",
+ "INGLÉS B2 – EOI COMUNIDAD DE MADRID":"Use English appropriate to B2. Focus on grammar, vocabulary, reading and writing tasks supported by the notes; do not invent course-specific assessment rules.",
+ "Geografía e Historia (EN)":"Use clear English. Practise definitions of concepts, geographical location, chronology, and commentary on maps, graphs, artworks and short historical texts when those items appear in the notes. Require developed written answers and distinguish evidence from inference.",
+ "Educación Física":"Prioriza conceptos, reglas, técnica, táctica, cooperación y práctica segura. No hagas valoraciones sobre la apariencia ni el cuerpo del alumno.",
+ "Debate":"Formula tesis claras, razones, evidencias, contraargumentos y conclusiones; valora la escucha, el respeto y la refutación razonada.",
+ "ERASMUS PARIS":"Prioriza el vocabulario, la comunicación intercultural y las tareas lingüísticas que aparezcan en el material aportado; no inventes actividades realizadas.",
+ "Plástica":"Explica técnicas, materiales, composición, proceso creativo y vocabulario artístico que aparezcan en los apuntes o imágenes.",
+ "Atención Educativa":"Basa las preguntas exclusivamente en el material aportado y formula tareas de comprensión, reflexión y aplicación.",
+ "CONTROL":"Basa las preguntas exclusivamente en el contenido aportado y no presupongas una asignatura o temario."
+};
 const retryableStatuses=new Set([408,429,500,502,503,504]);
 
 Deno.serve(async req=>{
@@ -45,7 +60,7 @@ Deno.serve(async req=>{
    if(total>15000000)return reply({error:"Las diez imágenes superan el límite conjunto. Reduce el número de fotos."},413);
    if(!notes&&!images.length)return reply({error:"Añade apuntes o fotos."},400);
    const english=/ingl[eé]s/i.test(subject)||/\(EN\)/i.test(subject);
-   prompt="Eres un profesor excelente para 4.º ESO del IES Los Castillos. Asignatura: "+subject+". "+(english?"Responde en inglés claro y apropiado para 4.º ESO.":"Responde en español de España, nivel 4.º ESO LOMLOE.")+" Analiza las fotos y el texto sin inventar contenido. Crea resumen organizado con ideas clave, definiciones, fórmulas o fechas, ejemplos y errores frecuentes. Genera exactamente cuatro preguntas basadas en los apuntes, de dificultad creciente (Básica, Media, Alta, Reto), cada una con respuesta modelo. Texto adicional: "+notes+" Devuelve JSON con formato exacto: {\"resumen\":\"...\",\"preguntas\":[{\"pregunta\":\"...\",\"dificultad\":\"Básica\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Media\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Alta\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Reto\",\"rubrica\":\"...\"}]}";
+   prompt="Eres un profesor excelente para 4.º ESO del IES Los Castillos. Asignatura: "+subject+". "+(english?"Responde en inglés claro y apropiado para 4.º ESO.":"Responde en español de España, nivel 4.º ESO LOMLOE.")+" Enfoque didáctico específico: "+(subjectGuidance[subject]||"Basa el resumen y las preguntas exclusivamente en los apuntes aportados.")+" No inventes temario, criterios de evaluación ni porcentajes que no estén respaldados por apuntes o documentación vigente. Si la documentación del centro disponible no está actualizada, prioriza los apuntes y no presentes criterios antiguos como vigentes. Analiza las fotos y el texto sin inventar contenido. Crea resumen organizado con ideas clave, definiciones, fórmulas o fechas, ejemplos y errores frecuentes. Genera exactamente cuatro preguntas basadas en los apuntes, de dificultad creciente (Básica, Media, Alta, Reto), cada una con respuesta modelo. Texto adicional: "+notes+" Devuelve JSON con formato exacto: {\"resumen\":\"...\",\"preguntas\":[{\"pregunta\":\"...\",\"dificultad\":\"Básica\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Media\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Alta\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Reto\",\"rubrica\":\"...\"}]}";
   }else return reply({error:"Acción desconocida."},400);
 
   const geminiModels=[];
