@@ -55,3 +55,29 @@ Deno.test("no acepta ventana fuera de rango",async()=>{
   const f=setup({AI_RATE_LIMIT_WINDOW_SECONDS:"999999"});
   await assertRejects(()=>checkAiRateLimit({userId:"user",action:"search",env:f.env,Redis:f.Redis as any,Ratelimit:f.Ratelimit}));
 });
+
+Deno.test("devuelve rechazo cuando se alcanza el límite",async()=>{
+  const f=setup();
+  class BlockedRatelimit extends f.Ratelimit {
+    async limit(_identifier:string){return {success:false,reset:123999,remaining:0};}
+  }
+  const result=await checkAiRateLimit({userId:"auth-user",action:"analyze",env:f.env,Redis:f.Redis as any,Ratelimit:BlockedRatelimit});
+  assertEquals(result.allowed,false);
+  assertEquals(result.remaining,0);
+});
+
+Deno.test("falla cerrado si Redis no responde dentro del timeout",async()=>{
+  const f=setup();
+  class HangingRatelimit extends f.Ratelimit {
+    async limit(_identifier:string):Promise<never>{return await new Promise(()=>{});}
+  }
+  await assertRejects(()=>checkAiRateLimit({userId:"auth-user",action:"search",env:f.env,Redis:f.Redis as any,Ratelimit:HangingRatelimit,timeoutMs:1}));
+});
+
+Deno.test("propaga fallos Redis para bloquear el envío a Gemini",async()=>{
+  const f=setup();
+  class FailedRatelimit extends f.Ratelimit {
+    async limit(_identifier:string):Promise<never>{throw new Error("Redis unavailable");}
+  }
+  await assertRejects(()=>checkAiRateLimit({userId:"auth-user",action:"search",env:f.env,Redis:f.Redis as any,Ratelimit:FailedRatelimit}));
+});
