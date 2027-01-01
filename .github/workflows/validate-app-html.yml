@@ -656,7 +656,7 @@ jobs:
             for (const [profile, slug, subject] of profiles) {
               const sandbox = {
                 currentUser: profile,
-                schedule: { Lunes: ['— Libre —'] },
+                schedule: { Lunes: Array(7).fill('— Libre —') },
                 DAYS: ['Lunes','Martes','Miércoles','Jueves','Viernes'],
                 HOURS: Array(7),
                 SUBJECTS: ['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa','— Libre —'].map(id=>({id})),
@@ -678,6 +678,10 @@ jobs:
               if (!profileStore.has('eso_sync_updated_at_' + slug)) throw new Error('No se actualizó la marca temporal individual de ' + profile + '.');
               if(profileStore.get('eso_sync_dirty_'+slug)!=='true')throw new Error('La edición individual no quedó marcada como pendiente para '+profile+'.');
               if(profileStore.get('eso_sync_change_seq_'+slug)!=='1')throw new Error('La edición individual no incrementó su secuencia para '+profile+'.');
+              const beforeMalformedEdit=profileStore.get(scheduleKey);
+              sandbox.schedule.Lunes=['dato dañado'];
+              await vm.runInNewContext(scheduleFunction + "\\nupdateScheduleCell('Lunes', 0, 'Matemáticas B')", sandbox);
+              if(profileStore.get(scheduleKey)!==beforeMalformedEdit)throw new Error('Una fila de horario mal formada se sobrescribió en '+profile+'.');
             }
             const scheduleKeys = [...profileStore.keys()].filter(key => key.startsWith('eso_schedule_'));
             if (scheduleKeys.length !== 3 || new Set(scheduleKeys).size !== 3) throw new Error('Las ediciones no quedaron aisladas en tres claves de horario distintas.');
