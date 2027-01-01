@@ -5,7 +5,7 @@
 
 create table if not exists public.excelencia_library_members (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  member_label text not null check (member_label in ('GEMA RECIO','SOFÍA RECIO','JAVIER RECIO')),
+  member_label text not null unique check (member_label in ('GEMA RECIO','SOFÍA RECIO','JAVIER RECIO')),
   role text not null default 'member' check (role in ('admin','member')),
   active boolean not null default true,
   created_at timestamptz not null default now()
