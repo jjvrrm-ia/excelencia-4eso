@@ -1433,7 +1433,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         btn.classList.remove('bg-rose-100', 'text-rose-700', 'border-rose-300', 'animate-pulse');
         const query = document.getElementById('geminiSearchInput').value.trim();
         if (query) {
-          statusEl.textContent = 'Búsqueda por voz capturada. Consultando a Gemini 3.8 Flash...';
+          statusEl.textContent = 'Búsqueda por voz capturada. Consultando al asistente de IA...';
           runGeminiSearch();
         } else {
           statusEl.classList.add('hidden');
