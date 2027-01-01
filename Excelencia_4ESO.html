@@ -799,7 +799,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           continue;
         }
         if(kind==='sync_remote_version'){
-          if(!Number.isFinite(Date.parse(value))||new Date(Date.parse(value)).toISOString()!==value)return false;
+          if(!Number.isFinite(Date.parse(value)))return false;
           continue;
         }
         if(kind==='sync_dirty'){
