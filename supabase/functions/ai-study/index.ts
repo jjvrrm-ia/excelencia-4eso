@@ -19,7 +19,9 @@ Deno.serve(async req=>{
   const {data:userData,error:userError}=await sb.auth.getUser();
   if(userError||!userData.user)return reply({error:"Sesión no válida."},401);
 
-  const body=await req.json(),action=String(body.action||"analyze"),profile=String(body.profile||"");
+  const parsedRequest=await readJsonBodyLimited(req,18000000);
+  if(parsedRequest.error)return reply({error:parsedRequest.error},parsedRequest.status);
+  const body=parsedRequest.body,action=String(body.action||"analyze"),profile=String(body.profile||"");
   if(!profiles.has(profile))return reply({error:"Perfil no válido."},400);
 
   let prompt="",images=[];
@@ -108,6 +110,26 @@ Deno.serve(async req=>{
   return reply({error:"No se pudo completar la petición: "+String(e?.message||e).slice(0,300)},500);
  }
 });
+
+async function readJsonBodyLimited(req,maxBytes){
+ const declared=Number(req.headers.get("content-length")||0);
+ if(Number.isFinite(declared)&&declared>maxBytes)return {error:"La petición supera el tamaño máximo permitido.",status:413};
+ if(!req.body)return {error:"La petición no contiene datos JSON.",status:400};
+ const reader=req.body.getReader(),chunks=[];let total=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   total+=value.byteLength;
+   if(total>maxBytes){await reader.cancel();return {error:"La petición supera el tamaño máximo permitido.",status:413};}
+   chunks.push(value);
+  }
+ }finally{reader.releaseLock();}
+ const bytes=new Uint8Array(total);let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+ try{return {body:JSON.parse(new TextDecoder().decode(bytes))};}
+ catch(_){return {error:"La petición JSON no tiene un formato válido.",status:400};}
+}
 
 function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function reply(data,status){return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
