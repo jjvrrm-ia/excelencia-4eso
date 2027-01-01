@@ -1446,7 +1446,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function saveCloudConfig(){const url=document.getElementById('supabaseUrl').value.trim(),key=document.getElementById('supabaseAnonKey').value.trim();if(!url.startsWith('https://')||!key){cloudMessage('Introduce la URL HTTPS y la clave pública de Supabase.');return;}localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify({url,key}));supabaseClient=null;cloudUser=null;initCloud();cloudMessage('Configuración guardada en este navegador.');}
     async function cloudSignIn(){try{if(!supabaseClient)throw new Error('Guarda primero la configuración de Supabase.');const email=document.getElementById('cloudEmail').value.trim();if(!email)throw new Error('Escribe tu correo electrónico.');const {error}=await supabaseClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.href}});if(error)throw error;cloudMessage('Te hemos enviado un enlace de acceso. Ábrelo desde tu correo.');}catch(e){cloudMessage(e.message||String(e));}}
     async function cloudSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();cloudUser=null;cloudStatus('Sesión cerrada');cloudMessage(error?'No se pudo cerrar la sesión: '+error.message:'Has cerrado la sesión de la nube.');}
-    function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||'{}'),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),previews:JSON.parse(localStorage.getItem(userKey('eso_learning_previews'))||'{}'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
+    function profilePayload(){return{schedule:JSON.parse(localStorage.getItem(userKey('eso_schedule'))||JSON.stringify(DEFAULT_SCHEDULE)),exams:JSON.parse(localStorage.getItem(userKey('eso_exams'))||'[]'),archive:JSON.parse(localStorage.getItem(userKey('eso_archive'))||'[]'),previews:JSON.parse(localStorage.getItem(userKey('eso_learning_previews'))||'{}'),updatedAt:localStorage.getItem(userKey('eso_sync_updated_at'))||new Date(0).toISOString()};}
     function hasLocalProfileData(){return ['eso_schedule','eso_exams','eso_archive','eso_learning_previews'].some(key=>localStorage.getItem(userKey(key))!==null);}
     function writeProfilePayload(payload){localStorage.setItem(userKey('eso_schedule'),JSON.stringify(payload.schedule||{}));localStorage.setItem(userKey('eso_exams'),JSON.stringify(payload.exams||[]));localStorage.setItem(userKey('eso_archive'),JSON.stringify(payload.archive||[]));localStorage.setItem(userKey('eso_learning_previews'),JSON.stringify(payload.previews||{}));localStorage.setItem(userKey('eso_sync_updated_at'),payload.updatedAt||new Date().toISOString());loadUserData();renderTodaySubjects();renderSchedule();renderExams();renderArchive();}
     function markProfileChanged(){const seqKey=userKey('eso_sync_change_seq');const current=Number(localStorage.getItem(seqKey)||0);localStorage.setItem(seqKey,String(Number.isSafeInteger(current)&&current>=0?current+1:1));localStorage.setItem(userKey('eso_sync_dirty'),'true');localStorage.setItem(userKey('eso_sync_updated_at'),new Date().toISOString());}
@@ -1467,20 +1467,21 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
     // La nube es una entrada externa: validar horario, exámenes, archivo y previsiones antes de aplicarlo.
     function isValidProfilePayload(payload){
-      if(!payload||typeof payload!=='object'||Array.isArray(payload))return false;
-      if(!payload.schedule||typeof payload.schedule!=='object'||Array.isArray(payload.schedule))return false;
-      if(!Array.isArray(payload.exams)||!Array.isArray(payload.archive))return false;
-      if(payload.previews!==undefined&&(!payload.previews||typeof payload.previews!=='object'||Array.isArray(payload.previews)))return false;
-      const validDays=new Set(['Lunes','Martes','Miércoles','Jueves','Viernes']);
-      const validSubjects=new Set(['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa','— Libre —']);
-      const requiredDays=['Lunes','Martes','Miércoles','Jueves','Viernes'];
-      if(Object.keys(payload.schedule).length!==requiredDays.length)return false;
-      if(!requiredDays.every(day=>validDays.has(day)&&Array.isArray(payload.schedule[day])&&payload.schedule[day].length===7&&payload.schedule[day].every(subject=>validSubjects.has(subject))))return false;
-      if(!payload.exams.every(item=>item&&typeof item==='object'&&!Array.isArray(item)))return false;
-      if(!payload.archive.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&Array.isArray(item.preguntas)))return false;
-      if(!Object.values(payload.previews||{}).every(item=>item&&typeof item==='object'&&!Array.isArray(item)))return false;
-      return true;
-    }
+          if(!payload||typeof payload!=='object'||Array.isArray(payload))return false;
+          if(!payload.schedule||typeof payload.schedule!=='object'||Array.isArray(payload.schedule))return false;
+          if(!Array.isArray(payload.exams)||!Array.isArray(payload.archive))return false;
+          if(payload.previews!==undefined&&(!payload.previews||typeof payload.previews!=='object'||Array.isArray(payload.previews)))return false;
+          if(!isValidSchedule(payload.schedule))return false;
+          const allowedSubjects=new Set(SUBJECTS.map(subject=>subject.id));
+          const validText=value=>typeof value==='string';
+          if(!payload.exams.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&typeof item.id==='number'&&Number.isSafeInteger(item.id)&&isValidIsoDate(item.date)&&allowedSubjects.has(item.subject)&&validText(item.topic)))return false;
+          if(!payload.archive.every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&allowedSubjects.has(item.subject)&&validText(item.date)&&item.date.trim()&&validText(item.resumen)&&Array.isArray(item.preguntas)&&item.preguntas.every(question=>question&&typeof question==='object'&&!Array.isArray(question)&&validText(question.pregunta)&&validText(question.rubrica))))return false;
+          const validStringList=value=>Array.isArray(value)&&value.every(validText);
+          if(!Object.values(payload.previews||{}).every(item=>item&&typeof item==='object'&&!Array.isArray(item)&&validText(item.forecast)&&validStringList(item.essential)&&validStringList(item.plus)&&(item.prerequisites===undefined||validStringList(item.prerequisites))&&(item.plan===undefined||validStringList(item.plan))&&(item.sourceLevel===undefined||validText(item.sourceLevel))&&(item.generatedAt===undefined||validText(item.generatedAt))))return false;
+          if(payload.updatedAt!==undefined&&!isValidIsoTimestamp(payload.updatedAt))return false;
+          return true;
+        }
+    
 
     async function syncNow(){
       if(syncInProgress){cloudMessage('Ya hay una sincronización en curso. Espera a que termine antes de iniciar otra.');return;}
@@ -1514,6 +1515,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       cloudMessage('Sincronizando '+profileName+'…');
       try{
         const local=profilePayload();
+        if(!isValidProfilePayload(local)){cloudMessage('Sincronización pausada: los datos locales de '+profileName+' no superan la validación. No se ha consultado ni modificado Supabase. Revisa o exporta una copia antes de continuar.');return;}
         const hasLocal=hasLocalProfileData();
         const localTimestampAtStart=localStorage.getItem(timestampKey);
         const changeSeqAtStart=localStorage.getItem(changeSeqKey)||'0';
