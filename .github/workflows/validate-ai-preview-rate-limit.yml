@@ -1,0 +1,30 @@
+name: Validate AI Redis preview function
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/ai-study-preview/**"
+      - "supabase/functions/ai-study/rate-limit.ts"
+      - "tests/ai-rate-limit.test.ts"
+      - ".github/workflows/validate-ai-preview-rate-limit.yml"
+  push:
+    branches:
+      - "experiment/upstash-redis-preview-function-2027-01-01"
+    paths:
+      - "supabase/functions/ai-study-preview/**"
+      - "supabase/functions/ai-study/rate-limit.ts"
+      - "tests/ai-rate-limit.test.ts"
+      - ".github/workflows/validate-ai-preview-rate-limit.yml"
+jobs:
+  preview-rate-limit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run isolated rate-limit tests
+        run: deno test --no-check tests/ai-rate-limit.test.ts
+      - name: Check Redis limiter types
+        run: |
+          deno check supabase/functions/ai-study/rate-limit.ts
+          deno check supabase/functions/ai-study-preview/rate-limit.ts
