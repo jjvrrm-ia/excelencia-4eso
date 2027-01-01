@@ -100,11 +100,9 @@ Deno.serve(async req=>{
    if(action==="search")return reply({answer:raw,provider:providerUsed},200);
    return reply({error:"El servicio de IA respondió, pero no generó el formato esperado. Inténtalo de nuevo."},502);
   }
-  if(action==="search")return reply({answer:String(parsed.answer||raw),provider:providerUsed},200);
-  if(typeof parsed.resumen!=="string"||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)return reply({error:"La IA no ha devuelto cuatro preguntas válidas. Inténtalo de nuevo."},502);
-  parsed.preguntas=parsed.preguntas.map((q,i)=>({pregunta:String(q.pregunta||""),dificultad:String(q.dificultad||["Básica","Media","Alta","Reto"][i]),rubrica:String(q.rubrica||"")}));
-  parsed.provider=providerUsed;
-  return reply(parsed,200);
+  const normalized=normalizeGeminiResult(parsed,action,providerUsed);
+  if(normalized.error)return reply({error:normalized.error},normalized.status);
+  return reply(normalized.body,200);
  }catch(e){
   console.error(e);
   return reply({error:"No se pudo completar la petición: "+String(e?.message||e).slice(0,300)},500);
@@ -129,6 +127,23 @@ async function readJsonBodyLimited(req,maxBytes){
  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
  try{const parsed=JSON.parse(new TextDecoder().decode(bytes));if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return {error:"La petición JSON debe ser un objeto.",status:400};return {body:parsed};}
  catch(_){return {error:"La petición JSON no tiene un formato válido.",status:400};}
+}
+
+function normalizeGeminiResult(parsed,action,provider){
+ if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return {error:"Gemini no ha devuelto un objeto JSON válido.",status:502};
+ if(action==="search"){
+  if(typeof parsed.answer!=="string"||!parsed.answer.trim())return {error:"Gemini no ha devuelto una respuesta de texto válida.",status:502};
+  return {body:{answer:parsed.answer.trim(),provider}};
+ }
+ const expected=["Básica","Media","Alta","Reto"];
+ if(typeof parsed.resumen!=="string"||!parsed.resumen.trim()||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)return {error:"La IA no ha devuelto un resumen y cuatro preguntas válidas. Inténtalo de nuevo.",status:502};
+ const preguntas=[];
+ for(let i=0;i<expected.length;i++){
+  const q=parsed.preguntas[i];
+  if(!q||typeof q!=="object"||Array.isArray(q)||typeof q.pregunta!=="string"||!q.pregunta.trim()||q.dificultad!==expected[i]||typeof q.rubrica!=="string"||!q.rubrica.trim())return {error:"La IA ha devuelto una pregunta incompleta o con dificultad incorrecta. Inténtalo de nuevo.",status:502};
+  preguntas.push({pregunta:q.pregunta.trim(),dificultad:q.dificultad,rubrica:q.rubrica.trim()});
+ }
+ return {body:{resumen:parsed.resumen.trim(),preguntas,provider}};
 }
 
 function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
