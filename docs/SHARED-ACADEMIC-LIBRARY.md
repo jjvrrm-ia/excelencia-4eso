@@ -7,17 +7,17 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 ## Modelo de confianza
 
 - El inicio de sesión de Supabase identifica una cuenta; seleccionar Gema, Sofía o Javier en la app NO concede permisos.
-- El acceso real se concede mediante filas explícitas en \`public.excelencia_library_members\`.
+- El acceso real se concede mediante filas explícitas en `public.excelencia_library_members`.
 - Solo se deben dar de alta los tres UUID de Auth confirmados por el titular. No se admiten altas desde la propia app.
-- Los documentos nuevos se crean con estado \`pending\`. La etiqueta de procedencia «Profesorado / centro» es una declaración de quien aporta el documento, no una verificación automática.
-- No hay políticas de UPDATE ni DELETE para usuarios autenticados. Las versiones nuevas se añaden como documentos nuevos y enlazan con \`replaces_document_id\`.
-- El bucket \`excelencia-biblioteca\` es privado. Los enlaces firmados duran 60 segundos.
+- Los documentos nuevos se crean con estado `pending`. La etiqueta de procedencia «Profesorado / centro» es una declaración de quien aporta el documento, no una verificación automática.
+- No hay políticas de UPDATE ni DELETE para usuarios autenticados. Las versiones nuevas se añaden como documentos nuevos y enlazan con `replaces_document_id`.
+- El bucket `excelencia-biblioteca` es privado. Los enlaces firmados duran 60 segundos.
 - El repositorio público GitHub Pages contiene solo la interfaz, nunca los archivos académicos ni credenciales secretas.
 
 ## Archivos
 
-- Migración: \`supabase/migrations/202701010001_shared_academic_library.sql\`
-- Interfaz: \`Excelencia_4ESO.html\`
+- Migración: `supabase/migrations/202701010001_shared_academic_library.sql`
+- Interfaz: `Excelencia_4ESO.html`
 - El límite de la interfaz y del bucket es 20 MB por archivo.
 
 ## Activación segura — NO EJECUTAR TODAVÍA EN PRODUCCIÓN
