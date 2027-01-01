@@ -1199,7 +1199,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function updateScheduleCell(day, rowIdx, value) {
       const allowedSubjects=new Set(SUBJECTS.map(subject=>subject.id));
       if(!DAYS.includes(day)||!Number.isInteger(rowIdx)||rowIdx<0||rowIdx>=HOURS.length||!allowedSubjects.has(value)){console.warn('Cambio de horario rechazado: día, hora o asignatura no válidos.');return;}
-      if (!Array.isArray(schedule[day])) schedule[day] = [];
+      if(!Array.isArray(schedule[day])||schedule[day].length!==HOURS.length){console.warn('Cambio de horario rechazado: la fila local no tiene la estructura esperada.');return;}
       schedule[day][rowIdx] = value;
       localStorage.setItem(userKey('eso_schedule'), JSON.stringify(schedule));
       markProfileChanged();
