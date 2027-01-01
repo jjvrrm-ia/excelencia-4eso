@@ -1584,13 +1584,14 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     }
     async function openLibraryDocument(documentId){
       if(!supabaseClient||!cloudUser){libraryStatus('Inicia sesión con una cuenta autorizada.',true);return;}
+      const tab=window.open('about:blank','_blank');
       try{
         const result=await supabaseClient.from('excelencia_library_documents').select('storage_path').eq('id',documentId).maybeSingle();
         if(result.error)throw result.error;if(!result.data?.storage_path)throw new Error('No se encontró el documento o no tienes permiso.');
         const link=await supabaseClient.storage.from(LIBRARY_BUCKET).createSignedUrl(result.data.storage_path,60);
         if(link.error)throw link.error;if(!link.data?.signedUrl)throw new Error('No se pudo crear el enlace privado.');
-        window.open(link.data.signedUrl,'_blank','noopener,noreferrer');
-      }catch(error){libraryStatus('No se pudo abrir el documento: '+(error.message||String(error)),true);}
+        if(tab){tab.opener=null;tab.location.replace(link.data.signedUrl);}else{window.location.assign(link.data.signedUrl);}
+      }catch(error){if(tab)tab.close();libraryStatus('No se pudo abrir el documento: '+(error.message||String(error)),true);}
     }
 
     async function cloudSignIn(){try{if(!supabaseClient)throw new Error('Guarda primero la configuración de Supabase.');const email=document.getElementById('cloudEmail').value.trim();if(!email)throw new Error('Escribe tu correo electrónico.');const {error}=await supabaseClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.href}});if(error)throw error;cloudMessage('Te hemos enviado un enlace de acceso. Ábrelo desde tu correo.');}catch(e){cloudMessage(e.message||String(e));}}
