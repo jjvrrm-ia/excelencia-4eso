@@ -1384,11 +1384,18 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       let scheduleReviewed=false;
       try{const review=JSON.parse(localStorage.getItem(scheduleReviewKey)||'null');scheduleReviewed=!!scheduleRaw&&review?.acknowledged===true&&review.raw===scheduleRaw;}catch(_){scheduleReviewed=false;}
       if(!scheduleReviewed){cloudMessage('Sincronización pausada: revisa y confirma primero el horario local de '+currentUser+'. No se ha consultado ni modificado Supabase.');return;}
-      cloudMessage('Sincronizando '+currentUser+'…');
+      const syncingProfile=currentUser;
+      const syncingUserId=cloudUser.id;
+      const localStorageKeys=['eso_schedule','eso_exams','eso_archive','eso_learning_previews','eso_sync_updated_at'];
+      const localStorageSnapshot=localStorageKeys.map(key=>localStorage.getItem(userKey(key)));
+      cloudMessage('Sincronizando '+syncingProfile+'…');
       try{
         const local=profilePayload(),hasLocal=hasLocalProfileData(),hasLocalTimestamp=!!localStorage.getItem(userKey('eso_sync_updated_at'));
-        const {data:remote,error}=await supabaseClient.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',currentUser).maybeSingle();if(error)throw error;
-        if(remote&&DAYS.some(day=>JSON.stringify(remote.payload?.schedule?.[day]??null)!==JSON.stringify(local.schedule?.[day]??null))){cloudMessage('Sincronización pausada: el horario de '+currentUser+' en la nube es distinto del horario local confirmado. No se ha descargado ni sobrescrito ningún dato. Hay que resolver el conflicto de horarios antes de continuar.');return;}
+        const {data:remote,error}=await supabaseClient.from('excelencia_profiles').select('payload,updated_at').eq('profile_name',syncingProfile).maybeSingle();if(error)throw error;
+        if(currentUser!==syncingProfile||cloudUser?.id!==syncingUserId){cloudMessage('Sincronización pausada: el perfil o la sesión han cambiado mientras se consultaba la nube. No se ha descargado ni sobrescrito ningún dato.');return;}
+        const currentLocalStorageSnapshot=localStorageKeys.map(key=>localStorage.getItem(userKey(key)));
+        if(currentLocalStorageSnapshot.some((value,index)=>value!==localStorageSnapshot[index])){cloudMessage('Sincronización pausada: los datos locales de '+syncingProfile+' han cambiado mientras se consultaba la nube. No se ha descargado ni sobrescrito ningún dato. Vuelve a sincronizar.');return;}
+        if(remote&&DAYS.some(day=>JSON.stringify(remote.payload?.schedule?.[day]??null)!==JSON.stringify(local.schedule?.[day]??null))){cloudMessage('Sincronización pausada: el horario de '+syncingProfile+' en la nube es distinto del horario local confirmado. No se ha descargado ni sobrescrito ningún dato. Hay que resolver el conflicto de horarios antes de continuar.');return;}
         const remoteTime=remote?Date.parse(remote.updated_at||0):0,localTime=Date.parse(local.updatedAt||0);
         if(remote&&remoteTime>localTime&&(!hasLocal||hasLocalTimestamp)){writeProfilePayload({...remote.payload,updatedAt:remote.updated_at});cloudMessage('Se ha descargado la versión más reciente de '+currentUser+'.');}
         else{const updatedAt=new Date().toISOString(),payload={...local,updatedAt};const {error:saveError}=await supabaseClient.from('excelencia_profiles').upsert({user_id:cloudUser.id,profile_name:currentUser,payload,updated_at:updatedAt},{onConflict:'user_id,profile_name'});if(saveError)throw saveError;localStorage.setItem(userKey('eso_sync_updated_at'),updatedAt);cloudMessage('Perfil '+currentUser+' sincronizado correctamente.');}
