@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - candidate/consolidacion-verificada-2027-01-01
+      - feat/validate-four-study-questions-2027-01-01
       - main
     paths:
       - "Excelencia_4ESO.html"
