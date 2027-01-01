@@ -28,7 +28,11 @@ export async function checkAiRateLimit(args:{
   const windowSeconds=positiveInteger(env.get("AI_RATE_LIMIT_WINDOW_SECONDS"),"AI_RATE_LIMIT_WINDOW_SECONDS");
   if(windowSeconds<10||windowSeconds>86400) throw new Error("La ventana de límite debe estar entre 10 y 86400 segundos.");
 
-  const redis=new Redis({url,token});
+  // No se envía el UUID de Supabase a Redis: se deriva un identificador pseudónimo.
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(userId));
+  const redisIdentifier=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
+
+  const redis=new Redis({url,token,enableTelemetry:false});
   const limiter=new Ratelimit({
     redis,
     limiter:Ratelimit.slidingWindow(maxRequests,windowSeconds+" s"),
@@ -40,7 +44,7 @@ export async function checkAiRateLimit(args:{
     const timeout=new Promise<never>((_,reject)=>{
       timeoutId=setTimeout(()=>reject(new Error("Tiempo de espera agotado al consultar Redis.")),timeoutMs);
     });
-    const result=await Promise.race([limiter.limit(userId),timeout]);
+    const result=await Promise.race([limiter.limit(redisIdentifier),timeout]);
     if(!result||typeof result.success!=="boolean"||!Number.isFinite(result.reset)||!Number.isFinite(result.remaining)) {
       throw new Error("Respuesta Redis incompleta.");
     }
