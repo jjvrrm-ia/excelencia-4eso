@@ -42,6 +42,24 @@ jobs:
           }
           if (!checked) throw new Error('No se encontraron bloques JavaScript inline para validar.');
           console.log('Sintaxis correcta: ' + checked + ' bloque(s) JavaScript inline revisado(s). No se ejecutó la aplicación.');
+          const analysisStart=html.indexOf('function isValidStudyAnalysis(');
+          const analysisEnd=html.indexOf('\\n    async function analyzeNotes(',analysisStart);
+          if(analysisStart<0||analysisEnd<0)throw new Error('No se encontró el validador de análisis de apuntes.');
+          const analysisValidator=html.slice(analysisStart,analysisEnd);
+          const analysisSandbox={};
+          vm.runInNewContext(analysisValidator,analysisSandbox);
+          const validAnalysis={resumen:'Resumen correcto',preguntas:Array.from({length:4},(_,i)=>({pregunta:'Pregunta '+i,rubrica:'Rúbrica '+i}))};
+          const invalidAnalyses=[
+            null,
+            {resumen:{html:'no'},preguntas:validAnalysis.preguntas},
+            {resumen:'Resumen',preguntas:validAnalysis.preguntas.slice(0,3)},
+            {resumen:'Resumen',preguntas:[...validAnalysis.preguntas,{pregunta:'<img>',rubrica:'Rúbrica'}]},
+            {resumen:'Resumen',preguntas:[{pregunta:'',rubrica:'Rúbrica'},...validAnalysis.preguntas.slice(1)]},
+            {resumen:'Resumen',preguntas:[{pregunta:'Pregunta',rubrica:7},...validAnalysis.preguntas.slice(1)]}
+          ];
+          if(!analysisSandbox.isValidStudyAnalysis(validAnalysis)||invalidAnalyses.some(value=>analysisSandbox.isValidStudyAnalysis(value)))throw new Error('El validador de análisis acepta respuestas incompletas o mal formadas.');
+          console.log('Análisis IA: respuesta completa válida aceptada y 6 respuestas incompletas/mal formadas rechazadas.');
+
           if (!html.includes('function reviewLegacyScheduleRepairBackup()') || !html.includes('review.raw===repairBackupRaw') || !html.includes('excelencia_schedule_repair_review_v1')) throw new Error('La revisión de la copia histórica no está vinculada al contenido exacto.');
           if (html.includes('repairProfilesFromGemaSchedule')) throw new Error('La reparación automática de horarios sigue presente.');
           if (html.includes('alignProfileSchedules') || html.includes('Alinear horarios de los 3 perfiles')) throw new Error('Sigue disponible la acción que sobrescribe los horarios de los tres perfiles desde una plantilla común.');
