@@ -1577,18 +1577,21 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
     function reviewCurrentProfileSchedules(){
       const dayNames=['Lunes','Martes','Miércoles','Jueves','Viernes'];
+      const legacyBackup=(()=>{try{return JSON.parse(localStorage.getItem('excelencia_schedule_repair_backup_v1')||'null');}catch(_){return null;}})();
       const results=[];
       USERS.forEach(profile=>{
         const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
         const key='eso_schedule_'+slug;
         const currentRaw=localStorage.getItem(key);
         if(!currentRaw){results.push(profile+': no hay un horario guardado en este dispositivo; no se puede autorizar la sincronización.');return;}
-        let current=null;
+        let current=null,old=null;
         try{current=JSON.parse(currentRaw);}catch(_){}
+        try{old=JSON.parse(legacyBackup?.schedules?.[key]||'null');}catch(_){}
         const valid=current&&dayNames.every(day=>Array.isArray(current[day])&&current[day].length===7&&current[day].every(value=>typeof value==='string'));
         if(!valid){results.push(profile+': el horario guardado no tiene una estructura válida; no se autoriza la sincronización.');return;}
-        const format=schedule=>dayNames.map(day=>day+': '+schedule[day].join(' · ')).join('\\n');
-        const accepted=confirm('PERFIL: '+profile+'\\n\\nHORARIO ACTUAL (se conservará):\\n'+format(current)+'\\n\\n¿Confirmas que este horario actual es correcto y debe preservarse? Esta confirmación solo habilita la sincronización para este contenido exacto. No modifica ningún dato.');
+        const format=schedule=>schedule?dayNames.map(day=>day+': '+(Array.isArray(schedule[day])?schedule[day].join(' · '):'sin datos')).join('\\n'):'sin horario histórico guardado';
+        const detail='PERFIL: '+profile+'\\n\\nHORARIO ACTUAL (se conservará):\\n'+format(current)+'\\n\\nHORARIO HISTÓRICO (solo referencia; nunca se restaura):\\n'+format(old);
+        const accepted=confirm(detail+'\\n\\n¿Confirmas que el HORARIO ACTUAL de '+profile+' es el correcto y debe preservarse? Esta confirmación solo habilita la sincronización para este contenido exacto. No modifica ni restaura datos.');
         if(accepted){
           localStorage.setItem('excelencia_schedule_current_review_v1_'+slug,JSON.stringify({acknowledged:true,raw:currentRaw,acknowledgedAt:new Date().toISOString()}));
           results.push(profile+': horario actual confirmado.');
