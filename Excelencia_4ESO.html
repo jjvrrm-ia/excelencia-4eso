@@ -1133,6 +1133,11 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if (status && selectedFilesBase64.length) status.textContent = selectedFilesBase64.length + ' de 10 fotografías preparadas.';
     }
 
+    function isValidStudyAnalysis(parsed){
+      const expectedDifficulties=['Básica','Media','Alta','Reto'];
+      return !!parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&typeof parsed.resumen==='string'&&parsed.resumen.trim().length>0&&Array.isArray(parsed.preguntas)&&parsed.preguntas.length===expectedDifficulties.length&&parsed.preguntas.every((question,index)=>question&&typeof question==='object'&&!Array.isArray(question)&&typeof question.pregunta==='string'&&question.pregunta.trim().length>0&&question.dificultad===expectedDifficulties[index]&&typeof question.rubrica==='string'&&question.rubrica.trim().length>0);
+    }
+
     async function analyzeNotes() {
       const subject=document.getElementById('subjectSelect').value,notesText=document.getElementById('notesText').value.trim();
       if(!selectedFilesBase64.length&&!notesText){alert('Sube al menos una foto de tus apuntes o escribe el tema visto en clase.');return;}
@@ -1140,7 +1145,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       const btn=document.getElementById('analyzeBtn'),status=document.getElementById('analyzeStatus');btn.disabled=true;btn.classList.add('opacity-60');status.textContent='Analizando las fotografías y preparando cuatro preguntas…';
       try{
         const {data:parsed,error}=await supabaseClient.functions.invoke('ai-study',{body:{action:'analyze',profile:currentUser,subject,notes:notesText,images:selectedFilesBase64.map(img=>({mimeType:img.mimeType,data:img.data}))}});
-        if(error)throw new Error(await functionErrorMessage(error));if(!parsed||!parsed.resumen||!Array.isArray(parsed.preguntas)||parsed.preguntas.length!==4)throw new Error('La IA no devolvió un resumen y cuatro preguntas válidas.');
+        if(error)throw new Error(await functionErrorMessage(error));if(!isValidStudyAnalysis(parsed))throw new Error('La IA no devolvió un resumen y cuatro preguntas completas en el orden Básica, Media, Alta y Reto. No se ha guardado el resultado.');
         displayResult(subject,parsed);saveToArchive(subject,parsed);status.textContent='¡Listo! Resumen y examen guardados en Camino al 10.';
       }catch(err){console.error(err);status.textContent='No se pudo analizar: '+(err.message||'comprueba la configuración de Supabase.');}
       finally{btn.disabled=false;btn.classList.remove('opacity-60');}
