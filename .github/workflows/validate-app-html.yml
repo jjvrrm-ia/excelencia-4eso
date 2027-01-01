@@ -64,6 +64,7 @@ jobs:
           const readme = fs.readFileSync('README.md', 'utf8');
           if(html.includes('ejecuta <code>supabase/schema.sql</code>')||readme.includes('2. Ejecuta `supabase/schema.sql`')||readme.includes('supabase functions deploy ai-study'))throw new Error('La documentación recomienda ejecutar el esquema inicial o desplegar una función experimental sobre el proyecto existente.');
           if(!html.includes('No ejecutes')||!readme.includes('no ejecutes `supabase/schema.sql`'))throw new Error('Falta la advertencia para proteger el proyecto Supabase existente.');
+          if(!readme.includes('fragmentos de resúmenes guardados que se utilicen en previsiones'))throw new Error('El README no informa de que los resúmenes previos usados en previsiones se envían a Gemini.');
           console.log('Documentación Supabase: no recomienda reejecutar schema.sql ni desplegar funciones experimentales.');
           if(!html.includes('El texto que escribas, las fotografías que subas y los fragmentos de resúmenes guardados que se utilicen para preparar previsiones se envían a Gemini.')||!html.includes('Evita incluir nombres completos, datos personales o información que no sea necesaria.'))throw new Error('El aviso de privacidad no informa de que se envían tanto texto como fotografías a Gemini.');
           console.log('Aviso de privacidad: informa del envío de texto y fotografías a Gemini y recomienda no incluir datos personales.');
