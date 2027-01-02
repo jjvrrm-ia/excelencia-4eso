@@ -79,5 +79,5 @@ Deno.test("keeps bounded scalar exam metadata", () => {
     upcomingExams: [{ date: "2027-01-10", subject: "Matemáticas B", confirmed: false }],
   }, profiles, subjects);
   if (!result.ok) throw new Error("Valid exam metadata was rejected");
-  if (result.value.upcomingExams[0].confirmed !== false) throw new Error("Scalar exam metadata was not preserved");
+  if (result.value.upcomingExams[0].topic !== "Radicales") throw new Error("Exam topic was not preserved");
 });
