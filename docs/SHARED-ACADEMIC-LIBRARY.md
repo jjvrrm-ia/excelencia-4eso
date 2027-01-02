@@ -11,7 +11,7 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 - Al aprovisionar las membresías verificadas, Javier debe tener el rol `admin`; Gema y Sofía, el rol `member`. El selector de perfil nunca concede ese rol.
 - La rama de revisión añade una pantalla de moderación básica: el rol `admin` puede aprobar o rechazar documentos pendientes. La autorización se valida en RLS, no solo en la interfaz.
 - Solo se deben dar de alta los tres UUID de Auth confirmados por el titular. No se admiten altas desde la propia app.
-- Los documentos nuevos se crean con estado `pending`. La etiqueta de procedencia «Profesorado / centro» es una declaración de quien aporta el documento, no una verificación automática.
+- Los documentos nuevos se crean con estado `pending`. Solo su autor y los administradores activos pueden verlos mientras estén pendientes o rechazados; todos los miembros activos pueden verlos cuando se marcan `verified`. La etiqueta de procedencia «Profesorado / centro» es una declaración de quien aporta el documento, no una verificación automática.
 - No hay permisos generales de UPDATE ni DELETE para usuarios autenticados. Una política limitada concede a administradores activos UPDATE solo de `review_status`, `reviewed_by`, `reviewed_at` y `review_note`, únicamente sobre documentos pendientes. Las versiones nuevas se añaden como documentos nuevos y enlazan con `replaces_document_id`.
 - El bucket `excelencia-biblioteca` es privado. Los enlaces firmados duran 60 segundos.
 - El repositorio público GitHub Pages contiene solo la interfaz, nunca los archivos académicos ni credenciales secretas.
@@ -22,6 +22,7 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 - Índices de claves foráneas: `supabase/migrations/202701010002_shared_library_foreign_key_indexes.sql`
 - Vinculación de ruta con autor e ID de documento: `supabase/migrations/20270102063255_bind_library_path_to_document.sql`
 - Revisión administrativa de documentos: `supabase/migrations/20270102090000_library_admin_review_policy.sql`
+- Visibilidad según estado de revisión: `supabase/migrations/20270102091000_library_review_visibility.sql`
 - Interfaz: `Excelencia_4ESO.html`
 - El límite de la interfaz y del bucket es 20 MB por archivo.
 
