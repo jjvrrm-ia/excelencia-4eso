@@ -62,6 +62,33 @@ export function validateForecastRequest(
       examsRaw.some(item => !item || typeof item !== "object" || Array.isArray(item))) {
     return { ok: false, error: "Los próximos exámenes no tienen un formato válido.", status: 400 };
   }
+  const upcomingExams: Array<Record<string, string | number | boolean>> = [];
+  for (const item of examsRaw) {
+    const record = item as Record<string, unknown>;
+    const keys = Object.keys(record);
+    if (keys.length > 12) {
+      return { ok: false, error: "Un examen registrado contiene demasiados campos.", status: 400 };
+    }
+    const safeRecord: Record<string, string | number | boolean> = {};
+    let recordSize = 0;
+    for (const key of keys) {
+      const value = record[key];
+      if (!/^[\\wÀ-ÿ -]{1,50}$/.test(key) ||
+          !(typeof value === "string" || typeof value === "number" || typeof value === "boolean") ||
+          (typeof value === "number" && !Number.isFinite(value))) {
+        return { ok: false, error: "Un examen registrado contiene campos no válidos.", status: 400 };
+      }
+      if (typeof value === "string" && value.length > 300) {
+        return { ok: false, error: "Un campo del examen registrado supera el límite.", status: 413 };
+      }
+      recordSize += key.length + (typeof value === "string" ? value.length : 24);
+      if (recordSize > 1200) {
+        return { ok: false, error: "Los exámenes registrados superan el tamaño permitido.", status: 413 };
+      }
+      safeRecord[key] = typeof value === "string" ? value.trim() : value;
+    }
+    upcomingExams.push(safeRecord);
+  }
   return {
     ok: true,
     value: {
@@ -70,7 +97,7 @@ export function validateForecastRequest(
       subject: body.subject.trim(),
       period: body.period === "quincena" ? "quincena" : "semana",
       previous,
-      upcomingExams: examsRaw as Array<Record<string, unknown>>,
+      upcomingExams,
     },
   };
 }
