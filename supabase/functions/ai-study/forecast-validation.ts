@@ -79,7 +79,7 @@ export function validateForecastRequest(
         (record.topic !== undefined && typeof record.topic !== "string")) {
       return { ok: false, error: "Los exámenes registrados deben incluir fecha y solo pueden contener tema y fecha.", status: 400 };
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(record.date) ||
+    if (!isRealCalendarDate(record.date) ||
         (typeof record.topic === "string" && record.topic.length > 200)) {
       return { ok: false, error: "La fecha o el tema de un examen no tienen un formato válido.", status: 400 };
     }
