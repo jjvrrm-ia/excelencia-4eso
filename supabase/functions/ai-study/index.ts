@@ -38,7 +38,7 @@ Deno.serve(async req=>{
   if(userError||!userData.user)return reply({error:"Sesión no válida."},401);
 
   const parsedRequest=await readJsonBodyLimited(req,18000000);
-  if("error" in parsedRequest)return reply({error:parsedRequest.error},parsedRequest.status);
+  if("error" in parsedRequest)return reply({error:parsedRequest.error},parsedRequest.status ?? 400);
   const body=parsedRequest.body;
   const action=body.action===undefined?"analyze":body.action;
   const profile=body.profile;
