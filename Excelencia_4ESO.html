@@ -187,13 +187,17 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
   <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
 
     <!-- Active User Banner -->
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 shadow-sm">
-      <div class="flex items-center gap-2.5">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-        <span class="text-xs sm:text-sm text-slate-600">Sesión activa de: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200/80 rounded-2xl px-4 py-3 shadow-sm">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span class="text-xs sm:text-sm text-slate-600">Perfil activo: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
+          <span id="activeProfileRole" class="text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 bg-emerald-50 text-emerald-900 border border-emerald-200">Alumna · 4.º ESO</span>
+        </div>
+        <p id="activeProfileDescription" class="text-xs text-slate-500 mt-1">Perfil de alumna de 4.º ESO. Sus horarios, apuntes y exámenes son independientes.</p>
       </div>
       <span class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-        Versión <span id="appVersionBadge">3.11</span> · Espacio independiente por usuario
+        Versión <span id="appVersionBadge">3.12</span> · Datos independientes por perfil
       </span>
     </div>
 
@@ -203,7 +207,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
           <div>
             <h2 class="font-serif-title text-xl font-bold text-[#0f2942]" id="todayTitle">Estudio de hoy</h2>
-            <p class="text-sm text-slate-500">Sube fotos de tus apuntes y obtén un resumen de matrícula + 4 preguntas tipo examen.</p>
+            <p class="text-sm text-slate-500">Sube fotos de tus apuntes y obtén un resumen claro de los contenidos + 4 preguntas tipo examen.</p>
           </div>
           <select id="dayOverride" onchange="renderTodaySubjects()" class="text-sm font-medium border border-slate-300 rounded-xl px-3.5 py-2 bg-slate-50 text-[#0f2942] outline-none focus:ring-2 focus:ring-[#0f2942]/20">
             <option value="Lunes">Lunes</option>
@@ -341,7 +345,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Clave pública anon / publishable</label><input id="supabaseAnonKey" type="password" placeholder="Clave pública de Supabase" autocomplete="off" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Correo para iniciar sesión</label><input id="cloudEmail" type="email" placeholder="Tu correo electrónico" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label><div id="cloudStatus">Sin configurar</div></div></div>
-<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="showProfileSyncDiagnostic()" class="border border-sky-300 bg-sky-50 text-sky-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Diagnosticar perfil local</button><button onclick="inspectRemoteProfile()" class="border border-indigo-300 bg-indigo-50 text-indigo-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Consultar estado remoto (solo lectura)</button><button onclick="downloadRemoteProfileBackup()" class="border border-teal-300 bg-teal-50 text-teal-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar copia remota</button><button onclick="compareLocalRemoteProfiles()" class="border border-fuchsia-300 bg-fuchsia-50 text-fuchsia-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Comparar copias (solo lectura)</button><button onclick="downloadDataBackup()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Descargar copia de seguridad</button><button onclick="downloadProfileRescueBackup()" class="border border-rose-300 bg-rose-50 text-rose-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar rescate del perfil actual</button><label class="border border-violet-300 bg-violet-50 text-violet-950 text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer">Revisar archivo de rescate<input type="file" accept=".json,application/json" class="hidden" onchange="previewProfileRescueBackup(this.files && this.files[0])"/></label><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
+<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="showProfileSyncDiagnostic()" class="border border-sky-300 bg-sky-50 text-sky-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Diagnosticar perfil local</button><button onclick="inspectRemoteProfile()" class="border border-indigo-300 bg-indigo-50 text-indigo-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Consultar estado remoto (solo lectura)</button><button onclick="downloadRemoteProfileBackup()" class="border border-teal-300 bg-teal-50 text-teal-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar copia remota</button><button onclick="compareLocalRemoteProfiles()" class="border border-fuchsia-300 bg-fuchsia-50 text-fuchsia-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Comparar copias (solo lectura)</button><button onclick="downloadDataBackup()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Descargar copia de seguridad</button><button onclick="downloadProfileRescueBackup()" class="border border-rose-300 bg-rose-50 text-rose-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar rescate del perfil actual</button><label class="border border-violet-300 bg-violet-50 text-violet-950 text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer">Revisar archivo de rescate<input type="file" accept=".json,application/json" class="hidden" onchange="previewProfileRescueBackup(this.files && this.files[0])"/></label><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="reviewCurrentProfileSchedules()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar horarios de perfiles</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
 <p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p>
 <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Protección:</strong> este proyecto ya tiene una configuración Supabase existente. No ejecutes <code>supabase/schema.sql</code>, no cambies RLS ni secretos y no despliegues funciones sobre producción como solución a un problema de sincronización. Las migraciones y pruebas remotas requieren revisión y autorización específicas.</div>
 <p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
@@ -401,7 +405,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         </button>
       </div>
       <p class="text-sm text-slate-600 mb-4">
-        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.11</span></strong>. Gestiona las actualizaciones y copias de seguridad de EXCELENCIA.
+        Versión <strong class="text-[#0f2942]">v<span id="modalCurrentVersion">3.12</span></strong>. Gestiona las actualizaciones y copias de seguridad de EXCELENCIA.
       </p>
       <div class="space-y-3">
         <button id="checkUpdateBtn" onclick="checkForAppUpdates()" class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 border-rose-300 bg-rose-50 hover:bg-rose-100 text-left transition-colors">
@@ -476,15 +480,21 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 
   <!-- Footer -->
   <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white mt-auto">
-    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.11</span>
+    Excelencia 4º ESO · IES Los Castillos (Alcorcón) · Usuarios: Gema Recio, Sofía Recio y Javier Recio · v<span id="footerVersion">3.12</span>
   </footer>
 
   <script>
     // ======= CONFIGURACIÓN GENERAL =======
-    const APP_VERSION = '3.11';
+    const APP_VERSION = '3.12';
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
+    // Roles descriptivos de los perfiles; no conceden permisos de nube ni sustituyen la autorización Supabase.
+    const PROFILE_ROLES = {
+      'GEMA RECIO': { label: 'Alumna · 4.º ESO', description: 'Perfil de alumna de 4.º ESO. Sus horarios, apuntes y exámenes son independientes.', kind: 'student' },
+      'SOFÍA RECIO': { label: 'Alumna · 4.º ESO', description: 'Perfil de alumna de 4.º ESO. Sus horarios, apuntes y exámenes son independientes.', kind: 'student' },
+      'JAVIER RECIO': { label: 'Docente · Administrador', description: 'Perfil docente y administrador del proyecto. No se considera un alumno de 4.º ESO; sus datos y agenda permanecen separados.', kind: 'teacher' }
+    };
 
     const SUBJECTS = [
       { id: 'Matemáticas B', lang: 'es', label: 'Matemáticas B (Español)' },
@@ -564,6 +574,16 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function updateUserLabels() {
       document.getElementById('userSelect').value = currentUser;
       document.getElementById('activeUserLabel').textContent = currentUser;
+      const role = PROFILE_ROLES[currentUser] || PROFILE_ROLES['GEMA RECIO'];
+      const roleBadge = document.getElementById('activeProfileRole');
+      const roleDescription = document.getElementById('activeProfileDescription');
+      if (roleBadge) {
+        roleBadge.textContent = role.label;
+        roleBadge.className = role.kind === 'teacher'
+          ? 'text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 bg-sky-50 text-sky-900 border border-sky-200'
+          : 'text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 bg-emerald-50 text-emerald-900 border border-emerald-200';
+      }
+      if (roleDescription) roleDescription.textContent = role.description;
       document.getElementById('scheduleUserTitle').textContent = currentUser;
       document.getElementById('examUserTitle').textContent = currentUser;
       document.getElementById('archiveUserTitle').textContent = currentUser;
@@ -1866,6 +1886,18 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function syncNow(){
       if(syncInProgress||remoteInspectionInProgress){cloudMessage('Ya hay una operación de nube en curso. Espera a que termine antes de iniciar otra.');return;}
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
+      const currentScheduleStored=localStorage.getItem(userKey('eso_schedule'))!==null;
+      const currentScheduleRaw=localStorage.getItem(userKey('eso_schedule'))||JSON.stringify(DEFAULT_SCHEDULE);
+      const currentScheduleReviewKey='excelencia_schedule_current_review_v1_'+currentUser.toLowerCase().replace(/[^a-z0-9]/g,'_');
+      let currentScheduleReviewed=false;
+      try{
+        const review=JSON.parse(localStorage.getItem(currentScheduleReviewKey)||'null');
+        currentScheduleReviewed=review?.acknowledged===true&&review.raw===currentScheduleRaw;
+      }catch(_){currentScheduleReviewed=false;}
+      if(!currentScheduleReviewed){
+        cloudMessage('Sincronización pausada: revisa y confirma primero el horario actual de '+currentUser+'. No se ha consultado ni modificado Supabase.');
+        return;
+      }
       const profileName=currentUser;
       const authUserId=cloudUser.id;
       const authEmail=cloudUser.email||'';
@@ -1926,6 +1958,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         }
         if(remote&&!isValidProfilePayload(remote.payload)){
           cloudMessage('Sincronización pausada: los datos remotos no tienen una estructura válida. No se ha modificado la copia local.');
+          return;
+        }
+        if(remote&&currentScheduleStored&&DAYS.some(day=>JSON.stringify(remote.payload.schedule?.[day]??null)!==JSON.stringify(local.schedule?.[day]??null))){
+          cloudMessage('Sincronización pausada: el horario de '+profileName+' en la nube es distinto del horario local confirmado. No se ha descargado ni sobrescrito ningún dato. Hay que resolver el conflicto de horarios antes de continuar.');
           return;
         }
         const action=decideProfileSyncAction({remoteExists:!!remote,hasLocalData:hasLocal,hasBaseline,baselineVersion,remoteUpdatedAt:remote?.updated_at,isDirty});
@@ -2001,6 +2037,31 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if(!accepted){cloudMessage('Revisión cancelada. La sincronización sigue bloqueada y no se ha cambiado ningún dato.');return;}
       localStorage.setItem('excelencia_schedule_repair_review_v1',JSON.stringify({acknowledged:true,raw,acknowledgedAt:new Date().toISOString()}));
       cloudMessage('Revisión registrada para esta copia exacta. La copia histórica se conserva intacta; ahora puedes volver a evaluar la sincronización de este perfil.');
+    }
+
+    function reviewCurrentProfileSchedules(){
+      const legacyBackup=(()=>{try{return JSON.parse(localStorage.getItem('excelencia_schedule_repair_backup_v1')||'null');}catch(_){return null;}})();
+      const results=[];
+      USERS.forEach(profile=>{
+        const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
+        const key='eso_schedule_'+slug;
+        const currentRaw=localStorage.getItem(key)||JSON.stringify(DEFAULT_SCHEDULE);
+        let current=null,old=null;
+        try{current=JSON.parse(currentRaw);}catch(_){}
+        try{old=JSON.parse(legacyBackup?.schedules?.[key]||'null');}catch(_){}
+        if(!isValidSchedule(current)){
+          results.push(profile+': el horario actual no supera la validación; no se autoriza la sincronización.');
+          return;
+        }
+        const format=schedule=>schedule?DAYS.map(day=>day+': '+(Array.isArray(schedule[day])?schedule[day].join(' · '):'sin datos')).join('\\n'):'sin horario histórico guardado';
+        const detail='PERFIL: '+profile+'\\n\\nHORARIO ACTUAL (se conservará):\\n'+format(current)+'\\n\\nHORARIO HISTÓRICO (solo referencia; nunca se restaura):\\n'+format(old);
+        const accepted=confirm(detail+'\\n\\n¿Confirmas que el HORARIO ACTUAL de '+profile+' es el correcto y debe preservarse? Esta confirmación solo habilita la sincronización para este contenido exacto. No modifica ni restaura datos.');
+        if(accepted){
+          localStorage.setItem('excelencia_schedule_current_review_v1_'+slug,JSON.stringify({acknowledged:true,raw:currentRaw,acknowledgedAt:new Date().toISOString()}));
+          results.push(profile+': horario actual confirmado.');
+        }else results.push(profile+': pendiente de revisión.');
+      });
+      cloudMessage(results.join(' '));
     }
 
     function scheduleCloudSave(){markProfileChanged();}

@@ -269,7 +269,7 @@ jobs:
           console.log('Validación estructural de datos remotos: ' + payloadCases.length + '/' + payloadCases.length + '.');
           if (!html.includes('<span>${escapeHtml(item.subject)} — ${escapeHtml(item.date)}</span>')) throw new Error('La fecha del archivo remoto no está escapada antes de insertarse en HTML.');
 
-          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, onRead = null, onUpload = null, casConflict = false }) {
+          async function runSyncScenario({ remote = null, localData = true, localTimestamp = '2026-01-03T00:00:00Z', baselineVersion = null, dirty = false, dirtyMarker = undefined, changeSeqRaw = '1', ownerId = 'mock-user', legacyBackup = null, legacyBackupRaw = null, legacyReviewRaw = null, localSchedule = null, onRead = null, onUpload = null, casConflict = false }) {
             const store = new Map();
             if (localTimestamp) store.set('eso_sync_updated_at_javier_recio', localTimestamp);
             store.set('eso_sync_change_seq_javier_recio','1');
@@ -282,6 +282,9 @@ jobs:
             if (legacyBackupRaw !== null) store.set('excelencia_schedule_repair_backup_v1', legacyBackupRaw);
             else if (legacyBackup) store.set('excelencia_schedule_repair_backup_v1', JSON.stringify(legacyBackup));
             if (legacyReviewRaw !== null) store.set('excelencia_schedule_repair_review_v1', legacyReviewRaw);
+            if (localSchedule) store.set('eso_schedule_javier_recio', JSON.stringify(localSchedule));
+            const currentScheduleRaw = localSchedule ? JSON.stringify(localSchedule) : JSON.stringify(fullTestSchedule);
+            store.set('excelencia_schedule_current_review_v1_javier_recio', JSON.stringify({ acknowledged: true, raw: currentScheduleRaw }));
             const uploads = [];
             const downloads = [];
             const messages = [];
@@ -304,6 +307,7 @@ jobs:
             };
             sandbox = {
               DAYS:['Lunes','Martes','Miércoles','Jueves','Viernes'],
+              DEFAULT_SCHEDULE: fullTestSchedule,
               HOURS:Array(7),
               SUBJECTS:['Matemáticas B','Física y Química','Biología y Geología (EN)','Lengua y Literatura','Inglés B2+','INGLÉS B2 – EOI COMUNIDAD DE MADRID','Geografía e Historia (EN)','Educación Física','Debate','ERASMUS PARIS','CONTROL','Plástica','Atención Educativa','— Libre —'].map(id=>({id})),
               syncInProgress: false,
@@ -316,7 +320,7 @@ jobs:
                 setItem(key, value) { store.set(key, String(value)); }
               },
               userKey(base) { return base + '_javier_recio'; },
-              profilePayload() { return { schedule: fullTestSchedule, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
+              profilePayload() { return { schedule: localSchedule || fullTestSchedule, exams: [], archive: [], previews: {}, updatedAt: localTimestamp || '1970-01-01T00:00:00Z' }; },
               hasLocalProfileData() { return localData; },
               writeProfilePayload(payload) { downloads.push(payload); },
               cloudMessage(message) { messages.push(message); },
@@ -348,6 +352,10 @@ jobs:
             const bothChanged=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-03T00:00:00Z',dirty:true});
             if(bothChanged.uploads.length||bothChanged.downloads.length||!bothChanged.messages.some(x=>x.includes('versión remota ha cambiado')))throw new Error('No se detectó el conflicto de cambios simultáneos.');
             const current=await runSyncScenario({remote:{payload:{schedule:fullTestSchedule,exams:[],archive:[],previews:{}},updated_at:'2026-01-03T00:00:00Z'},baselineVersion:'2026-01-03T00:00:00Z',dirty:false});
+            const differentSchedule=JSON.parse(JSON.stringify(fullTestSchedule));
+            differentSchedule.Lunes[0]=differentSchedule.Lunes[0]==='Matemáticas B'?'Física y Química':'Matemáticas B';
+            const scheduleConflict=await runSyncScenario({remote:validRemote,localSchedule:differentSchedule,baselineVersion:'2026-01-03T00:00:00Z',dirty:true});
+            if(scheduleConflict.reads!==1||scheduleConflict.uploads.length||scheduleConflict.downloads.length||!scheduleConflict.messages.some(x=>x.includes('horario')&&x.includes('distinto')))throw new Error('Un horario remoto distinto no bloqueó la sincronización antes de descargar o subir.');
             const corruptMetadata=await runSyncScenario({remote:validRemote,baselineVersion:'2026-01-04T00:00:00Z',dirtyMarker:'desconocido'});
             const accountMismatch=await runSyncScenario({remote:null,localData:true,dirty:true,ownerId:'another-user'});
             if(accountMismatch.reads||accountMismatch.uploads.length||accountMismatch.downloads.length||!accountMismatch.messages.some(x=>x.includes('vinculado a otra cuenta')))throw new Error('Un perfil local vinculado a otra cuenta no bloqueó la sincronización.');
