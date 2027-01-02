@@ -28,7 +28,23 @@ insert into storage.objects(id,bucket_id,name) values (
  '00000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000001/prueba.pdf'
 );
 
-do $$
+-- An authenticated member may upload only to their own folder, but an object
+-- without a matching metadata row must remain unreadable through the library.
+insert into storage.objects(id,bucket_id,name) values (
+ '20000000-0000-0000-0000-000000000008','excelencia-biblioteca',
+ '00000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000008/orphan.pdf'
+);
+
+do $
+begin
+  if (select count(*) from storage.objects
+      where bucket_id='excelencia-biblioteca'
+        and name like '%/10000000-0000-0000-0000-000000000008/orphan.pdf') <> 0 then
+    raise exception 'Un objeto huérfano puede leerse sin metadatos asociados';
+  end if;
+end $;
+
+do $
 begin
   if (select count(*) from public.excelencia_library_documents) <> 1 then
     raise exception 'El miembro propietario no puede leer su documento';
