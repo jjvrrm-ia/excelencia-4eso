@@ -6,9 +6,9 @@ insert into auth.users(id) values
  ('00000000-0000-0000-0000-000000000004');
 
 insert into public.excelencia_library_members(user_id,member_label,role) values
- ('00000000-0000-0000-0000-000000000001','GEMA RECIO','admin'),
+ ('00000000-0000-0000-0000-000000000001','GEMA RECIO','member'),
  ('00000000-0000-0000-0000-000000000002','SOFÍA RECIO','member'),
- ('00000000-0000-0000-0000-000000000003','JAVIER RECIO','member');
+ ('00000000-0000-0000-0000-000000000003','JAVIER RECIO','admin');
 
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
