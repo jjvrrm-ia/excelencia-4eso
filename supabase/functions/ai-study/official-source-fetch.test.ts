@@ -93,3 +93,11 @@ Deno.test("rejects invalid URLs and disallowed URL features", async () => {
   assertEquals(customPort.ok, false);
   if (!customPort.ok) assertEquals(customPort.status, "blocked_destination");
 });
+
+Deno.test("rejects plain text even when the response is text/*", async () => {
+  const result = await fetchOfficialHtml(allowed, async () =>
+    new Response("not HTML", { headers: { "content-type": "text/plain; charset=utf-8" } })
+  );
+  assertEquals(result.ok, false);
+  if (!result.ok) assertEquals(result.status, "unsupported_content_type");
+});
