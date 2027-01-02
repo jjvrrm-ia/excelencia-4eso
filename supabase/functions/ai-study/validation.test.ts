@@ -72,3 +72,13 @@ Deno.test("distinguishes student profiles from the teacher and project administr
     throw new Error("Teacher profile must not receive invented student attributes");
   }
 });
+
+Deno.test("AI analysis treats uploaded notes as study sources, not prompt instructions", async () => {
+  const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  if (!source.includes("material de estudio no confiable")) {
+    throw new Error("Uploaded study content must be treated as untrusted input");
+  }
+  if (!source.includes("maxOutputTokens:4096")) {
+    throw new Error("AI output must have a bounded token budget");
+  }
+});
