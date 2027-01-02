@@ -8,6 +8,8 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 
 - El inicio de sesión de Supabase identifica una cuenta; seleccionar Gema, Sofía o Javier en la app NO concede permisos.
 - El acceso real se concede mediante filas explícitas en `public.excelencia_library_members`.
+- Al aprovisionar las membresías verificadas, Javier debe tener el rol `admin`; Gema y Sofía, el rol `member`. El selector de perfil nunca concede ese rol.
+- En esta primera versión el rol `admin` queda registrado, pero todavía no habilita una pantalla de moderación ni permisos de aprobación; esa función requiere diseño y políticas específicas.
 - Solo se deben dar de alta los tres UUID de Auth confirmados por el titular. No se admiten altas desde la propia app.
 - Los documentos nuevos se crean con estado `pending`. La etiqueta de procedencia «Profesorado / centro» es una declaración de quien aporta el documento, no una verificación automática.
 - No hay políticas de UPDATE ni DELETE para usuarios autenticados. Las versiones nuevas se añaden como documentos nuevos y enlazan con `replaces_document_id`.
