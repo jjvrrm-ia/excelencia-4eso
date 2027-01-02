@@ -26,5 +26,6 @@ jobs:
           node-version: 22
       - name: Validate profile role separation and JavaScript syntax
         run: |
-          node --check <(sed -n '/<script>/,/<\/script>/p' Excelencia_4ESO.html | sed '1d;$d')
+          sed -n '/<script>/,/<\/script>/p' Excelencia_4ESO.html | sed '1d;$d' > /tmp/excelencia-inline.js
+          node --check /tmp/excelencia-inline.js
           node --test tests/profile-roles.test.cjs
