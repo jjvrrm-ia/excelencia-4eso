@@ -4,13 +4,13 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/202701010001_shared_academic_library.sql"
-      - "supabase/migrations/202701010003_bind_library_path_to_document.sql"
+      - "supabase/migrations/20270102063255_bind_library_path_to_document.sql"
       - "supabase/tests/shared_library_security.sql"
       - ".github/workflows/validate-shared-library-db.yml"
   push:
     paths:
       - "supabase/migrations/202701010001_shared_academic_library.sql"
-      - "supabase/migrations/202701010003_bind_library_path_to_document.sql"
+      - "supabase/migrations/20270102063255_bind_library_path_to_document.sql"
       - "supabase/tests/shared_library_security.sql"
       - ".github/workflows/validate-shared-library-db.yml"
 
@@ -72,7 +72,7 @@ jobs:
       - name: Apply uploader/document path binding migration
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d excelencia_library_test -v ON_ERROR_STOP=1 -f supabase/migrations/202701010003_bind_library_path_to_document.sql
+        run: psql -h localhost -U postgres -d excelencia_library_test -v ON_ERROR_STOP=1 -f supabase/migrations/20270102063255_bind_library_path_to_document.sql
       - name: Test membership isolation, shared reads, append-only metadata and Storage
         env:
           PGPASSWORD: postgres
