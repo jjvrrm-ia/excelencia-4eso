@@ -48,6 +48,11 @@ Además de los tres documentos recién aportados, la búsqueda de la Library loc
 - Antes de usarlo como referencia oficial vigente, hay que comprobar que se trata de una versión consolidada completa y contrastarla con la publicación normativa oficial actual.
 - No sustituye a las programaciones docentes ni a los apuntes de clase.
 
+## Otros archivos de referencia ya presentes en la Library
+
+- `Documentos_Agrupados_4ESO.pdf` aparece en dos entradas de Library, subidas el 2026-12-30 y el 2027-01-01, ambas de 4.590.761 bytes. El tamaño coincidente sugiere un posible duplicado, pero no demuestra igualdad byte a byte. No borrar ninguna entrada sin comparar su hash/contenido y confirmar cuál debe conservarse.
+- Ese PDF agrupado ya tiene inventario académico separado en `docs/ACADEMIC-PDF-INVENTORY.md`. Sus secciones no comparten necesariamente curso de vigencia: por ejemplo, Geografía e Historia e Inglés incluyen referencias 2026-27, mientras otras partes son de 2025-26 o no muestran curso.
+
 ## Política de incorporación a EXCELENCIA
 
 1. **Prioridad 1 — instrucciones actuales del profesor y programación didáctica vigente de cada materia.** Deben indicar curso, grupo/sección cuando proceda, evaluación/unidad, contenidos y criterios de evaluación.
