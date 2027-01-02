@@ -19,7 +19,7 @@ Los documentos institucionales describen el contexto y la organización del cent
 ### PGA 2026-27 ANEXOS.pdf
 
 - El índice (p. 3) indica expresamente que las programaciones didácticas quedan archivadas en el centro y no forman parte de estos anexos.
-- El documento describe la organización de 4.º ESO, sus itinerarios y algunas diferencias de materias impartidas en inglés (p. 35). Esto puede ayudar a contextualizar el perfil científico/de sección, pero no identifica por sí solo el grupo concreto ni sustituye el horario individual.
+- El documento describe la organización de 4.º ESO y sus itinerarios (p. 35): en Sección se imparten en inglés Inglés Avanzado, Educación Física y Geografía e Historia; Biología y Geología en inglés solo para el itinerario científico. También indica cinco grupos de Matemáticas B y uno de Matemáticas A. Esto ayuda a contextualizar el perfil científico/de sección, pero no identifica por sí solo el grupo concreto ni sustituye el horario individual.
 - Incluye un calendario general de evaluaciones del centro (pp. 25-26). Son fechas de sesiones de evaluación, no fechas de exámenes individuales de Gema o Sofía. No cargarlas automáticamente como exámenes personales.
 - Los datos de organización son una fotografía del curso 2026-27; cualquier horario personal debe seguir siendo editable e independiente.
 
