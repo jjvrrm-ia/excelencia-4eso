@@ -1,0 +1,58 @@
+# Clasificación inicial de documentación institucional — 2027-01-02
+
+## Alcance y regla de seguridad
+
+Se han inspeccionado tres documentos institucionales aportados para EXCELENCIA. Esta clasificación es un inventario de utilidad; **no incorpora sus textos completos a prompts, instrucciones del modelo, RAG ni respuestas de estudio**.
+
+Los documentos institucionales describen el contexto y la organización del centro. No sustituyen las programaciones didácticas de cada departamento, las instrucciones del profesorado ni los apuntes reales de Gema y Sofía.
+
+## Fuentes revisadas
+
+| Documento | Curso que indica | Utilidad posible | Tratamiento |
+|---|---|---|---|
+| PGA 2026-27 ANEXOS.pdf (45 páginas) | 2026-27 | Contexto organizativo, itinerarios/grupos de 4.º ESO, algunas materias impartidas en inglés y calendario general de evaluaciones. | Referencia contextual limitada. No contiene las programaciones didácticas de las materias; el índice indica que quedan archivadas en el centro. |
+| PEC 26-27.docx (1).pdf (18 páginas) | 2026-27 | Principios metodológicos generales, evaluación competencial, diversidad de instrumentos y contexto de la oferta educativa. | Referencia pedagógica general, no usar para inferir contenidos, porcentajes o criterios concretos de una asignatura. |
+| PEM_PROA+_25-26.IES LOS CASTILLOS.pdf (71 páginas) | 2025-26 / ciclo PROA+ | Objetivos institucionales de mejora, inclusión, bienestar, sostenibilidad y recursos digitales. | Contexto histórico/institucional. No usar para estudio diario ni como criterio académico vigente de 2026-27. |
+
+## Hallazgos útiles y límites
+
+### PGA 2026-27 ANEXOS.pdf
+
+- El índice (p. 3) indica expresamente que las programaciones didácticas quedan archivadas en el centro y no forman parte de estos anexos.
+- El documento describe la organización de 4.º ESO, sus itinerarios y algunas diferencias de materias impartidas en inglés (p. 35). Esto puede ayudar a contextualizar el perfil científico/de sección, pero no identifica por sí solo el grupo concreto ni sustituye el horario individual.
+- Incluye un calendario general de evaluaciones del centro (pp. 25-26). Son fechas de sesiones de evaluación, no fechas de exámenes individuales de Gema o Sofía. No cargarlas automáticamente como exámenes personales.
+- Los datos de organización son una fotografía del curso 2026-27; cualquier horario personal debe seguir siendo editable e independiente.
+
+### PEC 26-27.docx (1).pdf
+
+- Describe metodologías generales (ABP, aprendizaje cooperativo y aprendizaje-servicio) y una orientación competencial (pp. 11-13).
+- Indica diversidad de instrumentos de evaluación, como rúbricas, portfolios, pruebas objetivas, proyectos y exposiciones (p. 13). Esto es contexto general del centro, no una ponderación de notas ni una garantía de que todas las materias utilicen todos esos instrumentos.
+- No aporta secuenciación de unidades, saberes básicos por materia, criterios específicos, porcentajes, fechas de pruebas ni tareas asignadas a las alumnas.
+- No inferir del PEC requisitos específicos para Matemáticas B, Física y Química, Biología, Lengua o cualquier otra materia.
+
+### PEM_PROA+_25-26.IES LOS CASTILLOS.pdf
+
+- Corresponde a un plan estratégico PROA+ de curso/ciclo anterior, no a una programación de materia de 2026-27.
+- Incluye diagnóstico, indicadores institucionales, objetivos de mejora y datos agregados de centro.
+- No usar datos de diagnóstico, vulnerabilidad, inclusión o perfiles colectivos para personalizar respuestas a alumnas concretas.
+- Puede consultarse como contexto de proyectos y valores del centro, pero queda excluido del contexto automático de estudio y de la generación de preguntas de examen.
+
+## Política de incorporación a EXCELENCIA
+
+1. **Prioridad 1 — instrucciones actuales del profesor y programación didáctica vigente de cada materia.** Deben indicar curso, grupo/sección cuando proceda, evaluación/unidad, contenidos y criterios de evaluación.
+2. **Prioridad 2 — apuntes, ejercicios y materiales de clase aportados por cada alumna.** Son la referencia para resumir lo trabajado realmente.
+3. **Prioridad 3 — calendario personal de exámenes y tareas**, introducido explícitamente y vinculado al perfil correcto.
+4. **Contexto institucional — PGA/PEC.** Solo usar fragmentos concretos cuando sean relevantes y con su fuente/fecha; nunca convertirlos en instrucciones generales del sistema.
+5. **PEM PROA+ histórico.** Excluido de la generación de contenido académico y de la personalización de las alumnas.
+
+## Validación pendiente
+
+- Recibir programaciones y materiales específicos de las materias desde el Aula Virtual.
+- Confirmar con el profesorado cualquier criterio, porcentaje o fecha antes de guardarlo como dato académico.
+- Diseñar un flujo de revisión de documentos antes de que puedan ser consultados por IA.
+- Mantener separados los perfiles de Gema y Sofía; Javier es docente y administrador del proyecto, no alumno de 4.º ESO.
+- No subir estos documentos institucionales privados al repositorio público ni a GitHub Pages.
+
+## Estado
+
+Análisis documental preliminar completado el 2027-01-02. No se ha modificado la app de producción, no se ha subido ningún PDF institucional a GitHub/Supabase y no se ha activado RAG.
