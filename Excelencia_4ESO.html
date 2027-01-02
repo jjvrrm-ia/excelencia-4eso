@@ -1553,8 +1553,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         if(result.error)throw result.error;
         const docs=Array.isArray(result.data)?result.data:[];
         if(replace)replace.innerHTML='<option value="">Documento nuevo, sin versión anterior</option>'+docs.map(d=>'<option value="'+libraryEscape(d.id)+'">'+libraryEscape(d.subject)+' · '+libraryEscape(d.title)+'</option>').join('');
-        if(!docs.length){libraryStatus('La biblioteca está vacía. Puedes aportar el primer documento cuando tu cuenta esté autorizada.');return;}
-        libraryStatus(docs.length+' documento(s) compartido(s). La procedencia se conserva en cada ficha.');
+        if(!docs.length){libraryStatus('No hay documentos disponibles para esta cuenta. Los pendientes o rechazados solo son visibles para su autor y administradores; los verificados se comparten con los miembros activos.');return;}
+        libraryStatus(docs.length+' documento(s) disponible(s) para esta cuenta. La procedencia y el estado de revisión se conservan en cada ficha.');
         list.innerHTML=docs.map(d=>{
           const status=d.review_status==='verified'?'Verificado por revisión interna':d.review_status==='rejected'?'No aprobado':'Pendiente de revisión';
           const source=d.source_type==='docente_oficial'?'Profesorado / centro':d.source_type==='apuntes_personales'?'Apuntes propios':d.source_type==='ia'?'Generado con IA':d.source_type==='material_complementario'?'Fuente externa':d.source_type==='ejercicios'?'Material de práctica':'Otra procedencia';
