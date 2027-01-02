@@ -94,6 +94,41 @@ begin
   end;
 end $$;
 
+
+-- A metadata row cannot point to another member's folder or another document ID.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+do $
+begin
+  begin
+    insert into public.excelencia_library_documents(
+      id,title,subject,academic_year,material_type,source_type,original_filename,
+      storage_path,mime_type,byte_size,uploaded_by
+    ) values (
+      '10000000-0000-0000-0000-000000000008','Ruta de otro miembro','Matemáticas B','2026-2027',
+      'apuntes','apuntes_personales','ajeno.pdf',
+      '00000000-0000-0000-0000-000000000002/10000000-0000-0000-0000-000000000008/ajeno.pdf',
+      'application/pdf',1024,'00000000-0000-0000-0000-000000000001'
+    );
+    raise exception 'Se ha permitido asociar metadatos a la carpeta de otro miembro';
+  exception when check_violation then
+    null;
+  end;
+  begin
+    insert into public.excelencia_library_documents(
+      id,title,subject,academic_year,material_type,source_type,original_filename,
+      storage_path,mime_type,byte_size,uploaded_by
+    ) values (
+      '10000000-0000-0000-0000-000000000009','ID de otro documento','Matemáticas B','2026-2027',
+      'apuntes','apuntes_personales','ajeno.pdf',
+      '00000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000001/ajeno.pdf',
+      'application/pdf',1024,'00000000-0000-0000-0000-000000000001'
+    );
+    raise exception 'Se ha permitido asociar metadatos a otro ID de documento';
+  exception when check_violation then
+    null;
+  end;
+end $;
+
 -- Reactiva A para comprobar que no puede falsificar el autor ni marcar como verificado.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 do $$
