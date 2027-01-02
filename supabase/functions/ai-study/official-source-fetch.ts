@@ -79,7 +79,7 @@ export async function fetchOfficialHtml(
     }
 
     const contentType = response.headers.get("content-type") || "";
-    if (!/html|text/i.test(contentType)) {
+    if (!/^(?:text\/html|application\/xhtml\+xml)(?:\s*;|$)/i.test(contentType)) {
       try { await response.body?.cancel(); } catch { /* ignore cancellation errors */ }
       return {
         ok: false,
