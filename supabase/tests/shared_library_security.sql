@@ -10,6 +10,25 @@ insert into public.excelencia_library_members(user_id,member_label,role) values
  ('00000000-0000-0000-0000-000000000002','SOFÍA RECIO','member'),
  ('00000000-0000-0000-0000-000000000003','JAVIER RECIO','admin');
 
+-- The database rejects any attempt to grant admin to a student or downgrade Javier.
+do $role_check$
+begin
+  begin
+    update public.excelencia_library_members set role = 'admin'
+      where user_id = '00000000-0000-0000-0000-000000000001';
+    raise exception 'Gema was incorrectly allowed to receive the admin role';
+  exception when check_violation then
+    null;
+  end;
+  begin
+    update public.excelencia_library_members set role = 'member'
+      where user_id = '00000000-0000-0000-0000-000000000003';
+    raise exception 'Javier was incorrectly allowed to lose the admin role';
+  exception when check_violation then
+    null;
+  end;
+end $role_check$;
+
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 
@@ -57,30 +76,156 @@ begin
   end if;
 end $test$;
 
--- El miembro B puede consultar y descargar el mismo documento compartido.
+-- Gema, como miembro, no puede aprobar ni rechazar documentos.
+do $$
+declare affected integer;
+begin
+  update public.excelencia_library_documents
+    set review_status = 'verified',
+        reviewed_by = auth.uid(),
+        reviewed_at = now()
+    where id = '10000000-0000-0000-0000-000000000001'
+      and review_status = 'pending';
+  get diagnostics affected = row_count;
+  if affected <> 0 then
+    raise exception 'Un miembro sin rol admin ha podido revisar documentos';
+  end if;
+end $$;
+
+-- Otro miembro no puede ver ni descargar un documento todavía pendiente.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
 do $$
 begin
-  if (select count(*) from public.excelencia_library_documents) <> 1 then
-    raise exception 'El segundo miembro no ve el documento compartido';
+  if (select count(*) from public.excelencia_library_documents) <> 0 then
+    raise exception 'Un miembro distinto del autor puede ver un documento pendiente';
   end if;
-  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 1 then
-    raise exception 'El segundo miembro no puede leer el archivo compartido';
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 0 then
+    raise exception 'Un miembro distinto del autor puede descargar un archivo pendiente';
   end if;
   if (select count(*) from public.excelencia_library_members) <> 1 then
     raise exception 'El segundo miembro solo debe ver su propia membresía';
   end if;
 end $$;
 
--- El miembro C también puede leer el repositorio compartido.
+-- Javier, como administrador activo, puede revisar un documento pendiente.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $$
+begin
+  update public.excelencia_library_documents
+    set review_status = 'verified',
+        reviewed_by = auth.uid(),
+        reviewed_at = now()
+    where id = '10000000-0000-0000-0000-000000000001'
+      and review_status = 'pending';
+  if not found then
+    raise exception 'El administrador activo no pudo aprobar el documento pendiente';
+  end if;
+  if (select count(*) from public.excelencia_library_documents
+      where id = '10000000-0000-0000-0000-000000000001'
+        and review_status = 'verified'
+        and reviewed_by = auth.uid()
+        and reviewed_at is not null) <> 1 then
+    raise exception 'La revisión administrativa no quedó registrada correctamente';
+  end if;
+end $$;
+
+-- Tras la aprobación, los demás miembros pueden leer y descargar el documento compartido.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 1 then
+    raise exception 'El segundo miembro no ve el documento verificado';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 1 then
+    raise exception 'El segundo miembro no puede leer el archivo verificado';
+  end if;
+end $$;
+
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
 do $$
 begin
   if (select count(*) from public.excelencia_library_documents) <> 1 then
-    raise exception 'El tercer miembro no ve el documento compartido';
+    raise exception 'El administrador no ve el documento verificado';
   end if;
   if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 1 then
-    raise exception 'El tercer miembro no puede leer el archivo compartido';
+    raise exception 'El administrador no puede leer el archivo verificado';
+  end if;
+end $$;
+
+-- Aporta un segundo documento pendiente y el administrador lo rechaza.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+insert into public.excelencia_library_documents(
+ id,title,subject,academic_year,material_type,source_type,original_filename,
+ storage_path,mime_type,byte_size,uploaded_by
+) values (
+ '10000000-0000-0000-0000-000000000010','Documento rechazado','Matemáticas B','2026-2027',
+ 'apuntes','apuntes_personales','rechazado.pdf',
+ '00000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000010/rechazado.pdf',
+ 'application/pdf',1024,'00000000-0000-0000-0000-000000000001'
+);
+insert into storage.objects(id,bucket_id,name) values (
+ '20000000-0000-0000-0000-000000000010','excelencia-biblioteca',
+ '00000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000010/rechazado.pdf'
+);
+
+-- Un miembro distinto del autor sigue sin poder ver el segundo documento pendiente.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 1 then
+    raise exception 'Un miembro puede ver un segundo documento pendiente ajeno';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 1 then
+    raise exception 'Un miembro puede descargar un segundo archivo pendiente ajeno';
+  end if;
+end $$;
+
+-- El administrador puede ver y rechazar el segundo documento.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $$
+begin
+  update public.excelencia_library_documents
+    set review_status = 'rejected',
+        reviewed_by = auth.uid(),
+        reviewed_at = now()
+    where id = '10000000-0000-0000-0000-000000000010'
+      and review_status = 'pending';
+  if not found then
+    raise exception 'El administrador activo no pudo rechazar el documento pendiente';
+  end if;
+end $$;
+
+-- Tras el rechazo, solo el autor y el administrador conservan acceso al documento.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 1 then
+    raise exception 'Un miembro puede ver un documento rechazado ajeno';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 1 then
+    raise exception 'Un miembro puede descargar un archivo rechazado ajeno';
+  end if;
+end $$;
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 2 then
+    raise exception 'El autor no puede consultar su propio documento rechazado';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 2 then
+    raise exception 'El autor no puede consultar su propio archivo rechazado';
+  end if;
+end $$;
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 2 then
+    raise exception 'El administrador no puede consultar el documento rechazado';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 2 then
+    raise exception 'El administrador no puede consultar el archivo rechazado';
   end if;
 end $$;
 
