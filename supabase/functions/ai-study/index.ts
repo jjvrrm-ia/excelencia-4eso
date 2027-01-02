@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isValidInlineImage, normalizeGeminiResult, normalizeGeminiSearchResult } from "./validation.ts";
+import { readJsonBodyLimited } from "./request.ts";
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const profiles=new Set(["GEMA RECIO","SOFÍA RECIO","JAVIER RECIO"]);
@@ -138,29 +139,6 @@ Deno.serve(async req=>{
 });
 
 
-
-async function readJsonBodyLimited(req,maxBytes){
- const declared=Number(req.headers.get("content-length")||0);
- if(Number.isFinite(declared)&&declared>maxBytes)return {error:"La petición supera el tamaño máximo permitido.",status:413};
- if(!req.body)return {error:"La petición no contiene datos JSON.",status:400};
- const reader=req.body.getReader(),chunks=[];let total=0;
- try{
-  while(true){
-   const {done,value}=await reader.read();
-   if(done)break;
-   total+=value.byteLength;
-   if(total>maxBytes){await reader.cancel();return {error:"La petición supera el tamaño máximo permitido.",status:413};}
-   chunks.push(value);
-  }
- }finally{reader.releaseLock();}
- const bytes=new Uint8Array(total);let offset=0;
- for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
- try{
-  const parsed=JSON.parse(new TextDecoder().decode(bytes));
-  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return {error:"La petición JSON debe ser un objeto.",status:400};
-  return {body:parsed};
- }catch(_){return {error:"La petición JSON no tiene un formato válido.",status:400};}
-}
 
 function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function reply(data,status){return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
