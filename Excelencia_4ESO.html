@@ -186,13 +186,17 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
   <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
 
     <!-- Active User Banner -->
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 shadow-sm">
-      <div class="flex items-center gap-2.5">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-        <span class="text-xs sm:text-sm text-slate-600">Sesión activa de: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200/80 rounded-2xl px-4 py-3 shadow-sm">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span class="text-xs sm:text-sm text-slate-600">Perfil activo: <strong id="activeUserLabel" class="text-[#0f2942]">GEMA RECIO</strong></span>
+          <span id="activeProfileRole" class="text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 bg-emerald-50 text-emerald-900 border border-emerald-200">Alumna · 4.º ESO</span>
+        </div>
+        <p id="activeProfileDescription" class="text-xs text-slate-500 mt-1">Perfil de alumna de 4.º ESO. Sus horarios, apuntes y exámenes son independientes.</p>
       </div>
       <span class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-        Versión <span id="appVersionBadge">3.9</span> · Espacio independiente por usuario
+        Versión <span id="appVersionBadge">3.9</span> · Datos independientes por perfil
       </span>
     </div>
 
@@ -444,6 +448,12 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     // ENLACE OFICIAL: cuando subas Excelencia_4ESO.html a GitHub Pages o Netlify, pega aquí la URL
     const DEFAULT_OFFICIAL_UPDATE_URL = 'https://jjvrrm-ia.github.io/excelencia-4eso/Excelencia_4ESO.html';
     const USERS = ['GEMA RECIO', 'SOFÍA RECIO', 'JAVIER RECIO'];
+    // Roles descriptivos de los perfiles; no conceden permisos de nube ni sustituyen la autorización Supabase.
+    const PROFILE_ROLES = {
+      'GEMA RECIO': { label: 'Alumna · 4.º ESO', description: 'Perfil de alumna de 4.º ESO. Sus horarios, apuntes y exámenes son independientes.', kind: 'student' },
+      'SOFÍA RECIO': { label: 'Alumna · 4.º ESO', description: 'Perfil de alumna de 4.º ESO. Sus horarios, apuntes y exámenes son independientes.', kind: 'student' },
+      'JAVIER RECIO': { label: 'Docente · Administrador', description: 'Perfil docente y administrador del proyecto. No se considera un alumno de 4.º ESO; sus datos y agenda permanecen separados.', kind: 'teacher' }
+    };
 
     const SUBJECTS = [
       { id: 'Matemáticas B', lang: 'es', label: 'Matemáticas B (Español)' },
@@ -523,6 +533,16 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     function updateUserLabels() {
       document.getElementById('userSelect').value = currentUser;
       document.getElementById('activeUserLabel').textContent = currentUser;
+      const role = PROFILE_ROLES[currentUser] || PROFILE_ROLES['GEMA RECIO'];
+      const roleBadge = document.getElementById('activeProfileRole');
+      const roleDescription = document.getElementById('activeProfileDescription');
+      if (roleBadge) {
+        roleBadge.textContent = role.label;
+        roleBadge.className = role.kind === 'teacher'
+          ? 'text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 bg-sky-50 text-sky-900 border border-sky-200'
+          : 'text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 bg-emerald-50 text-emerald-900 border border-emerald-200';
+      }
+      if (roleDescription) roleDescription.textContent = role.description;
       document.getElementById('scheduleUserTitle').textContent = currentUser;
       document.getElementById('examUserTitle').textContent = currentUser;
       document.getElementById('archiveUserTitle').textContent = currentUser;
