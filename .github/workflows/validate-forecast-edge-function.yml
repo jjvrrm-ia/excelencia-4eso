@@ -5,9 +5,11 @@ on:
     branches:
       - fix/forecast-curriculum-extract
       - fix/forecast-http-fetch-safety-2027-01-02
+      - test/forecast-http-fetch-safety-2027-01-02
   pull_request:
     branches:
       - feature/prevision-fuentes-oficiales
+      - fix/forecast-http-fetch-safety-2027-01-02
     paths:
       - 'supabase/functions/ai-study/**'
       - '.github/workflows/validate-forecast-edge-function.yml'
@@ -31,3 +33,6 @@ jobs:
 
       - name: Check TypeScript and imports
         run: deno check --no-lock supabase/functions/ai-study/index.ts
+
+      - name: Test official source fetch safety
+        run: deno test --no-lock supabase/functions/ai-study/official-source-fetch.test.ts
