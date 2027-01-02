@@ -106,3 +106,13 @@ export function normalizeGeminiSearchResult(
   }
   return { body: { answer: answer.trim(), provider } };
 }
+
+export function getProfileGuidance(profile: string): string {
+  if (profile === "JAVIER RECIO") {
+    return "El perfil corresponde a un docente y administrador del proyecto, no a un alumno de 4.º ESO. Dirígete a él como docente. Puedes preparar materiales y preguntas destinados al alumnado cuando los documentos indiquen que corresponden a 4.º ESO, pero no atribuyas a Javier progreso, notas, deberes ni necesidades de estudiante.";
+  }
+  if (profile === "GEMA RECIO" || profile === "SOFÍA RECIO") {
+    return "El perfil corresponde a una alumna de 4.º ESO. Prepara material de estudio claro y progresivo para ese nivel, sin inventar su grupo, resultados, necesidades ni datos personales que no estén en el material aportado.";
+  }
+  return "No se ha podido determinar el rol del perfil. No atribuyas un curso, condición de estudiante ni función docente.";
+}
