@@ -84,6 +84,27 @@ begin
   end if;
 end $$;
 
+-- Javier, como administrador activo, puede revisar un documento pendiente.
+do $$
+begin
+  update public.excelencia_library_documents
+    set review_status = 'verified',
+        reviewed_by = auth.uid(),
+        reviewed_at = now()
+    where id = '10000000-0000-0000-0000-000000000001'
+      and review_status = 'pending';
+  if not found then
+    raise exception 'El administrador activo no pudo aprobar el documento pendiente';
+  end if;
+  if (select count(*) from public.excelencia_library_documents
+      where id = '10000000-0000-0000-0000-000000000001'
+        and review_status = 'verified'
+        and reviewed_by = auth.uid()
+        and reviewed_at is not null) <> 1 then
+    raise exception 'La revisión administrativa no quedó registrada correctamente';
+  end if;
+end $$;
+
 -- Una cuarta cuenta autenticada, pero sin membresía, no puede leer ni aportar.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
 do $$
