@@ -1,0 +1,43 @@
+name: Validate exact current schedule review
+
+on:
+  pull_request:
+    paths:
+      - "Excelencia_4ESO.html"
+      - "tests/current-schedule-review.test.cjs"
+      - ".github/workflows/validate-current-schedule-review.yml"
+  push:
+    branches:
+      - "fix/confirm-current-schedules-before-sync-2027-01-01"
+
+permissions:
+  contents: read
+
+jobs:
+  current-schedule-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate inline JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+          let checked = 0;
+          for (const [, attrs, source] of scripts) {
+            if (/\bsrc\s*=/i.test(attrs) || !source.trim()) continue;
+            const type = attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1]?.toLowerCase();
+            if (type && !/(javascript|ecmascript|module)/.test(type)) continue;
+            new vm.Script(source);
+            checked++;
+          }
+          if (!checked) throw new Error('No se encontraron bloques JavaScript inline.');
+          console.log('Sintaxis correcta en ' + checked + ' bloque(s) JavaScript.');
+          NODE
+      - name: Run current schedule review safety tests
+        run: node --test tests/current-schedule-review.test.cjs

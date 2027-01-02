@@ -340,7 +340,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Clave pública anon / publishable</label><input id="supabaseAnonKey" type="password" placeholder="Clave pública de Supabase" autocomplete="off" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Correo para iniciar sesión</label><input id="cloudEmail" type="email" placeholder="Tu correo electrónico" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"/></div>
 <div><label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label><div id="cloudStatus">Sin configurar</div></div></div>
-<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="showProfileSyncDiagnostic()" class="border border-sky-300 bg-sky-50 text-sky-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Diagnosticar perfil local</button><button onclick="inspectRemoteProfile()" class="border border-indigo-300 bg-indigo-50 text-indigo-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Consultar estado remoto (solo lectura)</button><button onclick="downloadRemoteProfileBackup()" class="border border-teal-300 bg-teal-50 text-teal-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar copia remota</button><button onclick="compareLocalRemoteProfiles()" class="border border-fuchsia-300 bg-fuchsia-50 text-fuchsia-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Comparar copias (solo lectura)</button><button onclick="downloadDataBackup()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Descargar copia de seguridad</button><button onclick="downloadProfileRescueBackup()" class="border border-rose-300 bg-rose-50 text-rose-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar rescate del perfil actual</button><label class="border border-violet-300 bg-violet-50 text-violet-950 text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer">Revisar archivo de rescate<input type="file" accept=".json,application/json" class="hidden" onchange="previewProfileRescueBackup(this.files && this.files[0])"/></label><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
+<div class="flex flex-wrap gap-2 mt-4"><button onclick="saveCloudConfig()" class="navy-gradient text-white text-sm font-semibold px-4 py-2.5 rounded-xl">Guardar configuración</button><button onclick="cloudSignIn()" class="gold-gradient text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Enviar enlace de acceso</button><button onclick="showProfileSyncDiagnostic()" class="border border-sky-300 bg-sky-50 text-sky-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Diagnosticar perfil local</button><button onclick="inspectRemoteProfile()" class="border border-indigo-300 bg-indigo-50 text-indigo-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Consultar estado remoto (solo lectura)</button><button onclick="downloadRemoteProfileBackup()" class="border border-teal-300 bg-teal-50 text-teal-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar copia remota</button><button onclick="compareLocalRemoteProfiles()" class="border border-fuchsia-300 bg-fuchsia-50 text-fuchsia-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Comparar copias (solo lectura)</button><button onclick="downloadDataBackup()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Descargar copia de seguridad</button><button onclick="downloadProfileRescueBackup()" class="border border-rose-300 bg-rose-50 text-rose-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Exportar rescate del perfil actual</button><label class="border border-violet-300 bg-violet-50 text-violet-950 text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer">Revisar archivo de rescate<input type="file" accept=".json,application/json" class="hidden" onchange="previewProfileRescueBackup(this.files && this.files[0])"/></label><button onclick="syncNow()" class="border border-slate-300 text-[#102b46] text-sm font-semibold px-4 py-2.5 rounded-xl">Sincronizar ahora</button><button onclick="reviewLegacyScheduleRepairBackup()" class="border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar copia antigua de horarios</button><button onclick="reviewCurrentProfileSchedules()" class="border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-semibold px-4 py-2.5 rounded-xl">Revisar horarios de perfiles</button><button onclick="cloudSignOut()" class="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl">Cerrar sesión</button></div>
 <p id="cloudMessage" class="text-sm text-slate-500 mt-3" aria-live="polite"></p>
 <div class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950"><strong>Protección:</strong> este proyecto ya tiene una configuración Supabase existente. No ejecutes <code>supabase/schema.sql</code>, no cambies RLS ni secretos y no despliegues funciones sobre producción como solución a un problema de sincronización. Las migraciones y pruebas remotas requieren revisión y autorización específicas.</div>
 <p class="text-xs text-slate-500 mt-3">Las fotografías se envían a Gemini para su análisis. Evita subir imágenes con nombres completos, datos personales o información que no sea necesaria.</p>
@@ -1732,6 +1732,18 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function syncNow(){
       if(syncInProgress||remoteInspectionInProgress){cloudMessage('Ya hay una operación de nube en curso. Espera a que termine antes de iniciar otra.');return;}
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
+      const currentScheduleStored=localStorage.getItem(userKey('eso_schedule'))!==null;
+      const currentScheduleRaw=localStorage.getItem(userKey('eso_schedule'))||JSON.stringify(DEFAULT_SCHEDULE);
+      const currentScheduleReviewKey='excelencia_schedule_current_review_v1_'+currentUser.toLowerCase().replace(/[^a-z0-9]/g,'_');
+      let currentScheduleReviewed=false;
+      try{
+        const review=JSON.parse(localStorage.getItem(currentScheduleReviewKey)||'null');
+        currentScheduleReviewed=review?.acknowledged===true&&review.raw===currentScheduleRaw;
+      }catch(_){currentScheduleReviewed=false;}
+      if(!currentScheduleReviewed){
+        cloudMessage('Sincronización pausada: revisa y confirma primero el horario actual de '+currentUser+'. No se ha consultado ni modificado Supabase.');
+        return;
+      }
       const profileName=currentUser;
       const authUserId=cloudUser.id;
       const authEmail=cloudUser.email||'';
@@ -1792,6 +1804,10 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
         }
         if(remote&&!isValidProfilePayload(remote.payload)){
           cloudMessage('Sincronización pausada: los datos remotos no tienen una estructura válida. No se ha modificado la copia local.');
+          return;
+        }
+        if(remote&&currentScheduleStored&&DAYS.some(day=>JSON.stringify(remote.payload.schedule?.[day]??null)!==JSON.stringify(local.schedule?.[day]??null))){
+          cloudMessage('Sincronización pausada: el horario de '+profileName+' en la nube es distinto del horario local confirmado. No se ha descargado ni sobrescrito ningún dato. Hay que resolver el conflicto de horarios antes de continuar.');
           return;
         }
         const action=decideProfileSyncAction({remoteExists:!!remote,hasLocalData:hasLocal,hasBaseline,baselineVersion,remoteUpdatedAt:remote?.updated_at,isDirty});
@@ -1867,6 +1883,31 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       if(!accepted){cloudMessage('Revisión cancelada. La sincronización sigue bloqueada y no se ha cambiado ningún dato.');return;}
       localStorage.setItem('excelencia_schedule_repair_review_v1',JSON.stringify({acknowledged:true,raw,acknowledgedAt:new Date().toISOString()}));
       cloudMessage('Revisión registrada para esta copia exacta. La copia histórica se conserva intacta; ahora puedes volver a evaluar la sincronización de este perfil.');
+    }
+
+    function reviewCurrentProfileSchedules(){
+      const legacyBackup=(()=>{try{return JSON.parse(localStorage.getItem('excelencia_schedule_repair_backup_v1')||'null');}catch(_){return null;}})();
+      const results=[];
+      USERS.forEach(profile=>{
+        const slug=profile.toLowerCase().replace(/[^a-z0-9]/g,'_');
+        const key='eso_schedule_'+slug;
+        const currentRaw=localStorage.getItem(key)||JSON.stringify(DEFAULT_SCHEDULE);
+        let current=null,old=null;
+        try{current=JSON.parse(currentRaw);}catch(_){}
+        try{old=JSON.parse(legacyBackup?.schedules?.[key]||'null');}catch(_){}
+        if(!isValidSchedule(current)){
+          results.push(profile+': el horario actual no supera la validación; no se autoriza la sincronización.');
+          return;
+        }
+        const format=schedule=>schedule?DAYS.map(day=>day+': '+(Array.isArray(schedule[day])?schedule[day].join(' · '):'sin datos')).join('\n'):'sin horario histórico guardado';
+        const detail='PERFIL: '+profile+'\n\nHORARIO ACTUAL (se conservará):\n'+format(current)+'\n\nHORARIO HISTÓRICO (solo referencia; nunca se restaura):\n'+format(old);
+        const accepted=confirm(detail+'\n\n¿Confirmas que el HORARIO ACTUAL de '+profile+' es el correcto y debe preservarse? Esta confirmación solo habilita la sincronización para este contenido exacto. No modifica ni restaura datos.');
+        if(accepted){
+          localStorage.setItem('excelencia_schedule_current_review_v1_'+slug,JSON.stringify({acknowledged:true,raw:currentRaw,acknowledgedAt:new Date().toISOString()}));
+          results.push(profile+': horario actual confirmado.');
+        }else results.push(profile+': pendiente de revisión.');
+      });
+      cloudMessage(results.join(' '));
     }
 
     function scheduleCloudSave(){markProfileChanged();}
