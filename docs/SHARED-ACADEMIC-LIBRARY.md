@@ -16,7 +16,9 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 
 ## Archivos
 
-- Migración: `supabase/migrations/202701010001_shared_academic_library.sql`
+- Migración base: `supabase/migrations/202701010001_shared_academic_library.sql`
+- Índices de claves foráneas: `supabase/migrations/202701010002_shared_library_foreign_key_indexes.sql`
+- Vinculación de ruta con autor e ID de documento: `supabase/migrations/20270102063255_bind_library_path_to_document.sql`
 - Interfaz: `Excelencia_4ESO.html`
 - El límite de la interfaz y del bucket es 20 MB por archivo.
 
@@ -24,10 +26,10 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 
 1. Revisar la migración en una instancia Supabase aislada o proyecto de pruebas.
 2. Confirmar con el administrador de las cuentas cuáles son las tres cuentas Auth exactas que corresponden a Gema, Sofía y Javier. No inferirlas de los nombres visibles.
-3. Ejecutar la migración solo en el entorno de pruebas.
+3. Aplicar las tres migraciones versionadas, en orden, solo en el entorno de pruebas. La tercera exige que `storage_path` siga exactamente el patrón `<uploaded_by>/<document_id>/<filename>` y limita el nombre de archivo a 100 caracteres seguros.
 4. Insertar las tres membresías desde un canal administrativo seguro, con sus UUID reales y etiquetas correctas. No guardar claves service-role en el HTML, GitHub, navegador ni conversaciones.
 5. Comprobar con tres sesiones de prueba: miembro A/B/C puede listar, descargar y aportar; una cuarta cuenta no puede leer ni subir; un miembro desactivado no puede acceder.
-6. Verificar que Storage es privado, que un usuario no puede leer rutas ajenas sin ser miembro, que no hay UPDATE/DELETE y que el límite de tamaño se aplica.
+6. Verificar que Storage es privado, que un usuario no puede leer rutas ajenas sin ser miembro, que los objetos huérfanos sin metadatos no se pueden leer, que cada ruta coincide con el autor y el ID del documento, que no hay UPDATE/DELETE y que el límite de tamaño se aplica.
 7. Probar carga, fallo de inserción y limpieza administrativa de posibles objetos huérfanos.
 8. Solo después, solicitar autorización separada para desplegar migración y activar el módulo con cuentas reales.
 
@@ -44,6 +46,6 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 ## Limitaciones conocidas de esta primera interfaz
 
 - La interfaz permite aportar y consultar, pero todavía no incorpora una pantalla de moderación para cambiar el estado de revisión. Hasta construirla, los documentos permanecen pendientes.
-- La migración no está desplegada y las membresías no están provisionadas. Por tanto, en el entorno actual el módulo debe fallar de forma cerrada y no permitir acceso.
+- Las migraciones están aplicadas únicamente en `excelencia-staging`, un proyecto de pruebas. No están desplegadas en producción y las membresías de prueba/reales no están provisionadas. Por tanto, el módulo debe fallar de forma cerrada y no permitir acceso.
 - La biblioteca aún no alimenta el buscador/IA. La integración RAG se diseñará después de inventariar, revisar y extraer los documentos; las respuestas deberán citar el documento y páginas de origen.
 - Si se sube el objeto a Storage pero falla la inserción de metadatos, puede quedar un objeto huérfano. Se debe revisar y limpiar desde un canal administrativo, no repetir la carga indiscriminadamente.
