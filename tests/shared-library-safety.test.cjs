@@ -5,6 +5,7 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
 const migration = fs.readFileSync('supabase/migrations/202701010001_shared_academic_library.sql', 'utf8');
+const reviewMigration = fs.readFileSync('supabase/migrations/20270102090000_library_admin_review_policy.sql', 'utf8');
 
 test('la biblioteca está versionada y no altera los espacios por perfil', () => {
   assert.match(html, /APP_VERSION = '3\.11'/);
@@ -41,6 +42,18 @@ test('la migración usa membresías explícitas y bucket privado', () => {
   assert.doesNotMatch(migration, /for delete to authenticated/i);
   assert.doesNotMatch(migration, /for update to authenticated/i);
   assert.doesNotMatch(migration, /insert into public\.excelencia_library_members/i);
+});
+
+test('la revisión requiere membresía activa y rol admin tanto en interfaz como en RLS', () => {
+  assert.match(html, /membership\.data\?\.active!==true/);
+  assert.match(html, /membership\.data\.role==='admin'/);
+  assert.match(html, /async function reviewLibraryDocument/);
+  assert.match(reviewMigration, /grant update \(review_status, reviewed_by, reviewed_at, review_note\)/);
+  assert.match(reviewMigration, /review_status = 'pending'/);
+  assert.match(reviewMigration, /m\.active = true/);
+  assert.match(reviewMigration, /m\.role = 'admin'/);
+  assert.match(reviewMigration, /reviewed_by = \(select auth\.uid\(\)\)/);
+  assert.match(reviewMigration, /review_status in \('verified','rejected'\)/);
 });
 
 test('la sintaxis de todos los bloques JavaScript inline es válida', () => {
