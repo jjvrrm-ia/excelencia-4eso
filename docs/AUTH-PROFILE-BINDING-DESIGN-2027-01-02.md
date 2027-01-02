@@ -28,6 +28,10 @@ La membresía determina también el rol. Javier recibe contexto docente/administ
 6. **Pruebas negativas:** probar dos UUID Auth sintéticos con membresías distintas. A debe leer/insertar/actualizar solo su perfil; B solo el suyo. A debe recibir 403 al enviar el nombre de B a cada acción IA. Un miembro desactivado, no miembro, sesión ausente y perfil inexistente deben fallar. Intentar INSERT/UPDATE de un `profile_name` ajeno debe ser bloqueado por RLS.
 7. **Verificación del despliegue:** antes de darlo por seguro, consultar las políticas y grants efectivos en el proyecto de staging, y ejecutar las pruebas con dos cuentas de prueba desechables. No usar las cuentas familiares reales.
 
+## Coste y servicios externos
+
+Los tests de esta rama son locales a Deno y no invocan Gemini ni descargan fuentes reales. La ejecución funcional de `forecast` sí invocaría Gemini usando la clave configurada. No se ha verificado que el proyecto Gemini tenga facturación desactivada ni coste garantizado de 0 €. No desplegar ni habilitar llamadas reales hasta comprobar que se mantiene el coste cero, sin tarjeta, contratación ni consumo de cuota de pago. Si no puede demostrarse, mantener la función deshabilitada.
+
 ## Condiciones de seguridad
 
 - No aprovisionar UUIDs familiares ni cambiar roles sin confirmación y verificación de identidad.
