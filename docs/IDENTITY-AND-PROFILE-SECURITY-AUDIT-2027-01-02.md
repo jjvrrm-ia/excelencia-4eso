@@ -32,12 +32,19 @@ El cliente guarda `eso_sync_owner_id_<perfil>` en localStorage y bloquea algunas
 
 Las operaciones de nube consultan `excelencia_profiles` filtrando por `profile_name`. El filtro no sustituye a RLS ni a una membresía verificada.
 
+### 4. La membresía de biblioteca propuesta no está conectada todavía a los perfiles ni a la Edge Function
+
+En la rama separada de la PR #60, la migración `202701010001_shared_academic_library.sql` define `excelencia_library_members` con `user_id`, `member_label`, `role` y `active`. La migración `20270102092000_enforce_profile_role_mapping.sql` restringe Javier a `admin` y Gema/Sofía a `member`. Las políticas de biblioteca consultan la membresía asociada a `auth.uid()`.
+
+Es un modelo de membresía explícita útil para la biblioteca, pero esas migraciones están en otra rama/PR y no forman parte de la base de la PR #67. Además, el código de `ai-study` no consulta esa tabla y `excelencia_profiles` no tiene una relación declarada con ella en las migraciones inspeccionadas. Por tanto, no se puede asumir que la protección de la biblioteca proteja el resto de la app o las previsiones IA.
+
 ## Clasificación
 
 - **Confirmado:** el perfil de UI es seleccionable y no está ligado a la identidad Auth.
 - **Confirmado:** la Edge Function valida que exista un usuario autenticado.
 - **Confirmado:** `body.profile` es un valor controlado por el cliente y no se contrasta con una membresía Auth.
 - **Confirmado en las migraciones versionadas:** RLS compara `user_id` con `auth.uid()`; la política no limita los nombres de perfil permitidos a una membresía familiar concreta.
+- **Confirmado en la rama separada de la PR #60:** existe un diseño de membresía explícita para la biblioteca, con rol de Javier admin y Gema/Sofía member; no está integrado en la base de la PR #67 ni conectado a `ai-study`.
 - **No demostrado:** que las políticas SQL versionadas sean exactamente las políticas actualmente desplegadas. No se consultó Supabase.
 - **No demostrado:** que una cuenta Auth pueda leer filas de otro UUID Auth; las políticas versionadas están diseñadas para impedirlo.
 - **No demostrado:** el mapeo actual de UUID Auth a las personas familiares. No se deben crear esos vínculos sin autorización y verificación de identidad.
@@ -45,11 +52,12 @@ Las operaciones de nube consultan `excelencia_profiles` filtrando por `profile_n
 ## Requisitos antes de tratar perfiles como identidades o habilitar permisos privados
 
 1. Mantener `currentUser` como preferencia de interfaz, nunca como prueba de identidad.
-2. En servidor, resolver el perfil autorizado desde el UUID obtenido de la sesión verificada y una membresía explícita activa; no confiar en el nombre enviado por el cliente.
-3. En RLS, autorizar lectura/escritura por UUID Auth y rol/membresía verificados, no solo por `profile_name` suministrado desde el navegador.
-4. Mantener Javier como docente/administrador y Gema/Sofía como alumnas, pero no conceder esos roles por seleccionar sus nombres.
-5. Probar con dos cuentas Auth de prueba aisladas: cada cuenta debe poder acceder solo a sus perfiles autorizados; las lecturas, escrituras, enumeraciones y cambios de perfil cruzados deben fallar. Incluir sesión ausente, expirada y cambio de cuenta.
-6. No provisionar membresías reales, modificar RLS ni tocar producción como parte de esta auditoría.
+2. Integrar un único mecanismo de membresía verificada para toda la app; la membresía de biblioteca no debe darse por válida para otros recursos sin conectar y probar esa autorización.
+3. En servidor, resolver el perfil autorizado desde el UUID obtenido de la sesión verificada y una membresía explícita activa; no confiar en el nombre enviado por el cliente.
+4. En RLS, autorizar lectura/escritura por UUID Auth y rol/membresía verificados, no solo por `profile_name` suministrado desde el navegador.
+5. Mantener Javier como docente/administrador y Gema/Sofía como alumnas, pero no conceder esos roles por seleccionar sus nombres.
+6. Probar con dos cuentas Auth de prueba aisladas: cada cuenta debe poder acceder solo a sus perfiles autorizados; las lecturas, escrituras, enumeraciones y cambios de perfil cruzados deben fallar. Incluir sesión ausente, expirada y cambio de cuenta.
+7. No provisionar membresías reales, modificar RLS ni tocar producción como parte de esta auditoría.
 
 ## Próxima prueba segura
 
