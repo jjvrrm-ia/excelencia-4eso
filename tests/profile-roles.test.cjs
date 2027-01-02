@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
+// The role map is a display aid; Supabase remains the authorization boundary.
 const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
 
 test('Gema and Sofía are identified as 4.º ESO students', () => {
