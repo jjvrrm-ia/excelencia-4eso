@@ -2,7 +2,7 @@
 
 ## Alcance
 
-Revisión estática de la rama experimental `experiment/forecast-validation-integration-2027-01-02`. No se han ejecutado peticiones con cuentas reales ni se ha consultado o modificado Supabase. No se han creado membresías, cuentas, datos ni políticas.
+Revisión estática de la rama experimental `experiment/forecast-validation-integration-2027-01-02`, el HTML y las migraciones versionadas en `main`. No se han ejecutado peticiones con cuentas reales ni se ha consultado ni modificado ningún proyecto Supabase. No se han creado membresías, cuentas, datos ni políticas.
 
 ## Hallazgos confirmados en el código inspeccionado
 
@@ -16,29 +16,39 @@ Por tanto, el texto «Sesión activa de» y el selector no acreditan identidad. 
 
 En `supabase/functions/ai-study/index.ts`, la función exige el encabezado Authorization y valida el usuario mediante `sb.auth.getUser()`. Después acepta `body.profile` si coincide con uno de los tres nombres permitidos. El nombre elegido se usa para obtener `profileGuidance` y orientar el texto enviado a Gemini.
 
-No se comprueba que `userData.user.id` tenga una membresía explícita para el perfil indicado. En consecuencia, un usuario autenticado podría enviar el nombre de otro perfil y obtener la orientación de prompt asociada a ese nombre. En el código inspeccionado esto no concede por sí solo permisos administrativos ni acceso a datos privados: el perfil solo cambia el contexto de la respuesta de IA. Aun así, la interfaz no debe presentar esa selección como identidad verificada.
+No se comprueba que `userData.user.id` tenga una membresía explícita para el perfil indicado. En consecuencia, un usuario autenticado puede enviar el nombre de otro perfil y cambiar la orientación del prompt. En el código inspeccionado esto no concede por sí solo permisos administrativos ni acceso a datos privados: el perfil solo cambia el contexto de la respuesta de IA. Aun así, la interfaz no debe presentar esa selección como identidad verificada.
 
-### 3. La vinculación local de sincronización no es una autorización del servidor
+### 3. Las políticas SQL versionadas aíslan por cuenta Auth, no por miembro familiar
+
+La migración `20261231104505_baseline_existing_project.sql` define `excelencia_profiles` con clave primaria `(user_id, profile_name)` y políticas RLS de SELECT/INSERT/UPDATE que comparan `auth.uid()` con `user_id`. La migración `20261231104534_secure_excelencia_profile_grants.sql` restringe los privilegios de tabla y vuelve a crear esas políticas usando `(select auth.uid()) = user_id`.
+
+Esto sí expresa aislamiento entre UUIDs Auth distintos: una sesión solo debería leer o modificar filas cuyo `user_id` sea su propio UUID, siempre que las políticas descritas sean las efectivas en el proyecto correspondiente. Pero **no hay una regla de membresía por perfil**: un mismo usuario Auth puede insertar o actualizar una fila para cualquiera de los tres valores admitidos de `profile_name` bajo su propio `user_id`. Por ello, estas políticas no demuestran que Gema, Sofía y Javier tengan fronteras de acceso individuales. La separación actual es por cuenta Auth, no por persona familiar.
+
+Importante: esta conclusión procede de migraciones del repositorio. No equivale a una consulta del estado RLS desplegado en producción o staging, y no certifica que las migraciones estén aplicadas en ambos proyectos.
+
+### 4. La vinculación local de sincronización no es una autorización del servidor
 
 El cliente guarda `eso_sync_owner_id_<perfil>` en localStorage y bloquea algunas operaciones si ese valor no coincide con `cloudUser.id`. Es una protección útil contra errores accidentales entre cuentas en ese navegador, pero localStorage es modificable por el usuario y no puede ser la autoridad de acceso.
 
-Las operaciones de nube consultan la tabla `excelencia_profiles` filtrando por `profile_name`. La revisión estática aquí no ha establecido de forma suficiente las políticas RLS vigentes de esa tabla ni su relación con UUIDs Auth y membresías verificadas. No se debe inferir aislamiento por perfil solo porque la consulta lleve un filtro de nombre o porque el cliente compruebe un owner ID local.
+Las operaciones de nube consultan `excelencia_profiles` filtrando por `profile_name`. El filtro no sustituye a RLS ni a una membresía verificada.
 
 ## Clasificación
 
-- **Confirmado:** el perfil de UI es seleccionable y no está ligado criptográficamente a la sesión.
+- **Confirmado:** el perfil de UI es seleccionable y no está ligado a la identidad Auth.
 - **Confirmado:** la Edge Function valida que exista un usuario autenticado.
 - **Confirmado:** `body.profile` es un valor controlado por el cliente y no se contrasta con una membresía Auth.
-- **No demostrado:** que un usuario pueda leer o escribir los datos remotos de otro perfil. Para afirmarlo o descartarlo hay que verificar las políticas RLS desplegadas y realizar pruebas negativas con dos usuarios Auth aislados.
-- **No demostrado:** el mapeo actual de UUID Auth a los perfiles familiares. No se deben crear esos vínculos sin autorización y verificación de identidad.
+- **Confirmado en las migraciones versionadas:** RLS compara `user_id` con `auth.uid()`; la política no limita los nombres de perfil permitidos a una membresía familiar concreta.
+- **No demostrado:** que las políticas SQL versionadas sean exactamente las políticas actualmente desplegadas. No se consultó Supabase.
+- **No demostrado:** que una cuenta Auth pueda leer filas de otro UUID Auth; las políticas versionadas están diseñadas para impedirlo.
+- **No demostrado:** el mapeo actual de UUID Auth a las personas familiares. No se deben crear esos vínculos sin autorización y verificación de identidad.
 
 ## Requisitos antes de tratar perfiles como identidades o habilitar permisos privados
 
 1. Mantener `currentUser` como preferencia de interfaz, nunca como prueba de identidad.
 2. En servidor, resolver el perfil autorizado desde el UUID obtenido de la sesión verificada y una membresía explícita activa; no confiar en el nombre enviado por el cliente.
-3. En RLS, autorizar lectura/escritura por UUID Auth y rol/membresía verificados, no por `profile_name` suministrado desde el navegador.
+3. En RLS, autorizar lectura/escritura por UUID Auth y rol/membresía verificados, no solo por `profile_name` suministrado desde el navegador.
 4. Mantener Javier como docente/administrador y Gema/Sofía como alumnas, pero no conceder esos roles por seleccionar sus nombres.
-5. Probar con dos cuentas de prueba aisladas: cada cuenta debe poder acceder solo a sus perfiles autorizados; las lecturas, escrituras, enumeraciones y cambios de perfil cruzados deben fallar. Incluir sesión ausente, expirada y cambio de cuenta.
+5. Probar con dos cuentas Auth de prueba aisladas: cada cuenta debe poder acceder solo a sus perfiles autorizados; las lecturas, escrituras, enumeraciones y cambios de perfil cruzados deben fallar. Incluir sesión ausente, expirada y cambio de cuenta.
 6. No provisionar membresías reales, modificar RLS ni tocar producción como parte de esta auditoría.
 
 ## Próxima prueba segura
