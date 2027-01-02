@@ -1,0 +1,58 @@
+import {
+  isValidInlineImage,
+  normalizeGeminiResult,
+  normalizeGeminiSearchResult,
+} from "./validation.ts";
+
+function encoded(bytes: number[]): string {
+  return btoa(String.fromCharCode(...bytes));
+}
+
+Deno.test("accepts JPEG, PNG and WebP only when signatures match MIME", () => {
+  const jpeg = encoded([0xff, 0xd8, 0xff, 0x00]);
+  const png = encoded([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const webp = encoded([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
+  if (!isValidInlineImage({ data: jpeg, mimeType: "image/jpeg" })) throw new Error("Valid JPEG rejected");
+  if (!isValidInlineImage({ data: png, mimeType: "image/png" })) throw new Error("Valid PNG rejected");
+  if (!isValidInlineImage({ data: webp, mimeType: "image/webp" })) throw new Error("Valid WebP rejected");
+  if (isValidInlineImage({ data: jpeg, mimeType: "image/png" })) throw new Error("MIME/signature mismatch accepted");
+});
+
+Deno.test("rejects malformed or non-image base64 data", () => {
+  for (const value of [
+    null,
+    {},
+    { data: "", mimeType: "image/png" },
+    { data: "not base64!", mimeType: "image/png" },
+    { data: encoded([0x00, 0x01, 0x02]), mimeType: "image/png" },
+    { data: encoded([0x89, 0x50, 0x4e, 0x47]), mimeType: "image/gif" },
+  ]) {
+    if (isValidInlineImage(value)) throw new Error("Invalid image accepted");
+  }
+});
+
+Deno.test("normalizes only a non-empty Gemini search answer", () => {
+  const valid = normalizeGeminiSearchResult({ answer: "  Respuesta  " }, "Gemini test");
+  if ("error" in valid || valid.body.answer !== "Respuesta") throw new Error("Valid answer not normalized");
+  for (const value of [null, [], {}, { answer: " " }, { answer: 42 }]) {
+    if (!("error" in normalizeGeminiSearchResult(value, "Gemini test"))) {
+      throw new Error("Invalid search answer accepted");
+    }
+  }
+});
+
+Deno.test("keeps the four ordered study difficulties strict", () => {
+  const difficulties = ["Básica", "Media", "Alta", "Reto"];
+  const valid = {
+    resumen: "Resumen",
+    preguntas: difficulties.map((dificultad, index) => ({
+      pregunta: "Pregunta " + index,
+      dificultad,
+      rubrica: "Rúbrica " + index,
+    })),
+  };
+  if ("error" in normalizeGeminiResult(valid, "Gemini test")) throw new Error("Valid analysis rejected");
+  const invalid = structuredClone(valid);
+  invalid.preguntas[1].dificultad = "Reto";
+  if (!("error" in normalizeGeminiResult(invalid, "Gemini test"))) throw new Error("Incorrect difficulty accepted");
+});
