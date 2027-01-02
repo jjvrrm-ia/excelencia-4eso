@@ -1,4 +1,5 @@
 import {
+  getProfileGuidance,
   isValidInlineImage,
   normalizeGeminiResult,
   normalizeGeminiSearchResult,
@@ -55,4 +56,19 @@ Deno.test("keeps the four ordered study difficulties strict", () => {
   const invalid = structuredClone(valid);
   invalid.preguntas[1].dificultad = "Reto";
   if (!("error" in normalizeGeminiResult(invalid, "Gemini test"))) throw new Error("Incorrect difficulty accepted");
+});
+
+Deno.test("distinguishes student profiles from the teacher and project administrator", () => {
+  const gema = getProfileGuidance("GEMA RECIO");
+  const sofia = getProfileGuidance("SOFÍA RECIO");
+  const javier = getProfileGuidance("JAVIER RECIO");
+  if (!gema.includes("alumna de 4.º ESO") || !sofia.includes("alumna de 4.º ESO")) {
+    throw new Error("Student profiles must retain the 4.º ESO role");
+  }
+  if (!javier.includes("docente y administrador") || !javier.includes("no a un alumno")) {
+    throw new Error("Javier must be treated as teacher/admin, not as a student");
+  }
+  if (javier.includes("progreso, notas, deberes ni necesidades de estudiante") === false) {
+    throw new Error("Teacher profile must not receive invented student attributes");
+  }
 });
