@@ -1630,18 +1630,6 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function compareLocalRemoteProfiles(){
       if(syncInProgress||remoteInspectionInProgress){cloudMessage('Hay otra operación de nube en curso. Espera a que termine.');return;}
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de comparar las copias.');return;}
-      const currentScheduleStored=localStorage.getItem(userKey('eso_schedule'))!==null;
-      const currentScheduleRaw=localStorage.getItem(userKey('eso_schedule'))||JSON.stringify(DEFAULT_SCHEDULE);
-      const currentScheduleReviewKey='excelencia_schedule_current_review_v1_'+currentUser.toLowerCase().replace(/[^a-z0-9]/g,'_');
-      let currentScheduleReviewed=false;
-      try{
-        const review=JSON.parse(localStorage.getItem(currentScheduleReviewKey)||'null');
-        currentScheduleReviewed=review?.acknowledged===true&&review.raw===currentScheduleRaw;
-      }catch(_){currentScheduleReviewed=false;}
-      if(!currentScheduleReviewed){
-        cloudMessage('Sincronización pausada: revisa y confirma primero el horario actual de '+currentUser+'. No se ha consultado ni modificado Supabase.');
-        return;
-      }
       const profileName=currentUser;
       const authUserId=cloudUser.id;
       const client=supabaseClient;
@@ -1744,6 +1732,18 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function syncNow(){
       if(syncInProgress||remoteInspectionInProgress){cloudMessage('Ya hay una operación de nube en curso. Espera a que termine antes de iniciar otra.');return;}
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de sincronizar.');return;}
+      const currentScheduleStored=localStorage.getItem(userKey('eso_schedule'))!==null;
+      const currentScheduleRaw=localStorage.getItem(userKey('eso_schedule'))||JSON.stringify(DEFAULT_SCHEDULE);
+      const currentScheduleReviewKey='excelencia_schedule_current_review_v1_'+currentUser.toLowerCase().replace(/[^a-z0-9]/g,'_');
+      let currentScheduleReviewed=false;
+      try{
+        const review=JSON.parse(localStorage.getItem(currentScheduleReviewKey)||'null');
+        currentScheduleReviewed=review?.acknowledged===true&&review.raw===currentScheduleRaw;
+      }catch(_){currentScheduleReviewed=false;}
+      if(!currentScheduleReviewed){
+        cloudMessage('Sincronización pausada: revisa y confirma primero el horario actual de '+currentUser+'. No se ha consultado ni modificado Supabase.');
+        return;
+      }
       const profileName=currentUser;
       const authUserId=cloudUser.id;
       const authEmail=cloudUser.email||'';
