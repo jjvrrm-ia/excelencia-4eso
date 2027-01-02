@@ -46,6 +46,7 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 - Conservar el original. Una corrección o actualización se incorpora como nueva versión, nunca se sobrescribe silenciosamente.
 - La revisión de un documento debe distinguir «pendiente», «verificado por revisión interna» y «no aprobado». No llamar «oficial» a un documento solo porque su autor seleccionó esa procedencia.
 - No subir datos personales innecesarios, listas de alumnos, notas identificables ni información privada de terceros.
+- La extensión y el MIME declarados por el navegador no demuestran el contenido real del archivo. Todo archivo debe tratarse como entrada no confiable; no ejecutar macros ni automatizaciones y no enviarlo a RAG/IA hasta disponer de validación de contenido y extracción aislada.
 
 ## Limitaciones conocidas de esta primera interfaz
 
