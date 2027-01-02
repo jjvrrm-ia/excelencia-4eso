@@ -1,11 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { isValidInlineImage, normalizeGeminiResult, normalizeGeminiSearchResult } from "./validation.ts";
+import { isValidInlineImage, normalizeGeminiResult, normalizeGeminiSearchResult, type InlineImage } from "./validation.ts";
 import { readJsonBodyLimited } from "./request.ts";
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const profiles=new Set(["GEMA RECIO","SOFÍA RECIO","JAVIER RECIO"]);
 const subjects=new Set(["Matemáticas B","Física y Química","Biología y Geología (EN)","Lengua y Literatura","Inglés B2+","INGLÉS B2 – EOI COMUNIDAD DE MADRID","Geografía e Historia (EN)","Educación Física","Debate","ERASMUS PARIS","CONTROL","Plástica","Atención Educativa"]);
-const subjectGuidance={
+const subjectGuidance: Record<string,string> = {
  "Matemáticas B":"Prioriza razonamiento matemático, notación correcta y resolución paso a paso. Explica qué propiedad o fórmula se aplica, comprueba el resultado y señala restricciones o dominio cuando proceda. No añadas técnicas o bloques de temario que no aparezcan en los apuntes.",
  "Física y Química":"Identifica datos y magnitudes, expresa unidades del Sistema Internacional, selecciona y justifica la ley o fórmula, despeja antes de sustituir, muestra operaciones y comprueba unidades y coherencia física. No inventes datos ni fórmulas ausentes de los apuntes.",
  "Biología y Geología (EN)":"Use clear, accurate English. Explain biological and geological terms, processes and cause-effect relationships; interpret diagrams, tables and models when present. Do not introduce syllabus content that is not supported by the notes.",
@@ -45,7 +45,8 @@ Deno.serve(async req=>{
   if(typeof action!=="string"||!["analyze","search"].includes(action))return reply({error:"Acción desconocida."},400);
   if(typeof profile!=="string"||!profiles.has(profile))return reply({error:"Perfil no válido."},400);
 
-  let prompt="",images=[];
+  let prompt = "";
+  let images: InlineImage[] = [];
   if(action==="search"){
    if(typeof body.query!=="string")return reply({error:"La consulta debe ser texto."},400);
    const query=body.query.trim().slice(0,5000);
@@ -56,15 +57,17 @@ Deno.serve(async req=>{
    const subject=body.subject.trim(),notes=body.notes===undefined?"":body.notes;
    if(typeof notes!=="string")return reply({error:"Los apuntes deben ser texto."},400);
    if(body.images!==undefined&&!Array.isArray(body.images))return reply({error:"La lista de fotografías no tiene un formato válido."},400);
-   images=body.images||[];
    if(!subjects.has(subject))return reply({error:"Selecciona una asignatura válida."},400);
-   if(images.length>10)return reply({error:"Máximo diez imágenes."},400);
+   const rawImages = body.images === undefined ? [] : body.images;
+   if(rawImages.length>10)return reply({error:"Máximo diez imágenes."},400);
    let total=0;
-   for(const img of images){
-    if(!img||typeof img.data!=="string")return reply({error:"Formato de imagen no válido."},400);
-    if(img.data.length>1600000)return reply({error:"Una imagen supera el tamaño permitido tras la compresión."},413);
+   for(const img of rawImages){
+    if(!img||typeof img!=="object"||Array.isArray(img)||typeof (img as Record<string,unknown>).data!=="string")return reply({error:"Formato de imagen no válido."},400);
+    const imageData=(img as Record<string,unknown>).data as string;
+    if(imageData.length>1600000)return reply({error:"Una imagen supera el tamaño permitido tras la compresión."},413);
     if(!isValidInlineImage(img))return reply({error:"Formato o contenido de imagen no válido. Usa JPEG, PNG o WebP."},400);
     total+=img.data.length;
+    images.push(img);
    }
    if(total>15000000)return reply({error:"Las diez imágenes superan el límite conjunto. Reduce el número de fotos."},413);
    if(!notes&&!images.length)return reply({error:"Añade apuntes o fotos."},400);
