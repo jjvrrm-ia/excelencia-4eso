@@ -54,6 +54,17 @@ Además de los tres documentos recién aportados, la búsqueda de la Library loc
 - Ese PDF agrupado ya tiene inventario académico separado en `docs/ACADEMIC-PDF-INVENTORY.md`. Sus secciones no comparten necesariamente curso de vigencia: por ejemplo, Geografía e Historia e Inglés incluyen referencias 2026-27, mientras otras partes son de 2025-26 o no muestran curso.
 - Una búsqueda adicional de la Library no localizó programaciones independientes actuales para Matemáticas B, Física y Química o Biología y Geología. La referencia de Matemáticas B sigue siendo insuficiente para fijar su programación vigente; Física y Química y Biología incluyen material de 2025-26, no debe tratarse como criterio 2026-27.
 
+### Estado de la documentación por materia en el PDF agrupado
+
+| Materia | Vigencia visible en el material localizado | Precaución |
+|---|---|---|
+| Geografía e Historia | 2026-27 | Referencia actual localizada; verificar grupo/sección y posibles instrucciones posteriores. |
+| Inglés B2+ / Sección | 2026-27 | Referencia actual localizada; no extrapolar sus porcentajes a otras materias. |
+| Física y Química | 2025-26 | Histórica; no tratar como programación vigente de 2026-27. |
+| Biología y Geología | 2025-26 | Histórica; no tratar como programación vigente de 2026-27. |
+| Lengua y Literatura | Curso no visible | Confirmar vigencia con el departamento. |
+| Matemáticas B | No se localizó programación actual; aparecen ejercicios de 2023 | No inventar secuenciación ni criterios de calificación. |
+
 ## Política de incorporación a EXCELENCIA
 
 1. **Prioridad 1 — instrucciones actuales del profesor y programación didáctica vigente de cada materia.** Deben indicar curso, grupo/sección cuando proceda, evaluación/unidad, contenidos y criterios de evaluación.
