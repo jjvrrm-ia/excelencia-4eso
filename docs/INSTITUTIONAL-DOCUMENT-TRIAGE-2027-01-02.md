@@ -52,6 +52,7 @@ Además de los tres documentos recién aportados, la búsqueda de la Library loc
 
 - `Documentos_Agrupados_4ESO.pdf` aparece en dos entradas de Library, subidas el 2026-12-30 y el 2027-01-01, ambas de 4.590.761 bytes. El tamaño coincidente sugiere un posible duplicado, pero no demuestra igualdad byte a byte. No borrar ninguna entrada sin comparar su hash/contenido y confirmar cuál debe conservarse.
 - Ese PDF agrupado ya tiene inventario académico separado en `docs/ACADEMIC-PDF-INVENTORY.md`. Sus secciones no comparten necesariamente curso de vigencia: por ejemplo, Geografía e Historia e Inglés incluyen referencias 2026-27, mientras otras partes son de 2025-26 o no muestran curso.
+- Una búsqueda adicional de la Library no localizó programaciones independientes actuales para Matemáticas B, Física y Química o Biología y Geología. La referencia de Matemáticas B sigue siendo insuficiente para fijar su programación vigente; Física y Química y Biología incluyen material de 2025-26, no debe tratarse como criterio 2026-27.
 
 ## Política de incorporación a EXCELENCIA
 
