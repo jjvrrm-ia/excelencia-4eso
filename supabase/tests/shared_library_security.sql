@@ -11,7 +11,7 @@ insert into public.excelencia_library_members(user_id,member_label,role) values
  ('00000000-0000-0000-0000-000000000003','JAVIER RECIO','admin');
 
 -- The database rejects any attempt to grant admin to a student or downgrade Javier.
-do $
+do $role_check$
 begin
   begin
     update public.excelencia_library_members set role = 'admin'
@@ -27,7 +27,7 @@ begin
   exception when check_violation then
     null;
   end;
-end $;
+end $role_check$;
 
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
