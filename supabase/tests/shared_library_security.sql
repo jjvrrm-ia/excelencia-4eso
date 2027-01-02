@@ -133,6 +133,83 @@ begin
   end if;
 end $$;
 
+-- Aporta un segundo documento pendiente y el administrador lo rechaza.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+insert into public.excelencia_library_documents(
+ id,title,subject,academic_year,material_type,source_type,original_filename,
+ storage_path,mime_type,byte_size,uploaded_by
+) values (
+ '10000000-0000-0000-0000-000000000010','Documento rechazado','Matemáticas B','2026-2027',
+ 'apuntes','apuntes_personales','rechazado.pdf',
+ '00000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000010/rechazado.pdf',
+ 'application/pdf',1024,'00000000-0000-0000-0000-000000000001'
+);
+insert into storage.objects(id,bucket_id,name) values (
+ '20000000-0000-0000-0000-000000000010','excelencia-biblioteca',
+ '00000000-0000-0000-0000-000000000001/10000000-0000-0000-0000-000000000010/rechazado.pdf'
+);
+
+-- Un miembro distinto del autor sigue sin poder ver el segundo documento pendiente.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 1 then
+    raise exception 'Un miembro puede ver un segundo documento pendiente ajeno';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 1 then
+    raise exception 'Un miembro puede descargar un segundo archivo pendiente ajeno';
+  end if;
+end $$;
+
+-- El administrador puede ver y rechazar el segundo documento.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $$
+begin
+  update public.excelencia_library_documents
+    set review_status = 'rejected',
+        reviewed_by = auth.uid(),
+        reviewed_at = now()
+    where id = '10000000-0000-0000-0000-000000000010'
+      and review_status = 'pending';
+  if not found then
+    raise exception 'El administrador activo no pudo rechazar el documento pendiente';
+  end if;
+end $$;
+
+-- Tras el rechazo, solo el autor y el administrador conservan acceso al documento.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 1 then
+    raise exception 'Un miembro puede ver un documento rechazado ajeno';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 1 then
+    raise exception 'Un miembro puede descargar un archivo rechazado ajeno';
+  end if;
+end $$;
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 2 then
+    raise exception 'El autor no puede consultar su propio documento rechazado';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 2 then
+    raise exception 'El autor no puede consultar su propio archivo rechazado';
+  end if;
+end $$;
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $$
+begin
+  if (select count(*) from public.excelencia_library_documents) <> 2 then
+    raise exception 'El administrador no puede consultar el documento rechazado';
+  end if;
+  if (select count(*) from storage.objects where bucket_id='excelencia-biblioteca') <> 2 then
+    raise exception 'El administrador no puede consultar el archivo rechazado';
+  end if;
+end $$;
+
 -- Una cuarta cuenta autenticada, pero sin membresía, no puede leer ni aportar.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
 do $$
