@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - feature/prevision-fuentes-oficiales
+      - fix/forecast-http-fetch-safety-2027-01-02
     paths:
       - 'supabase/functions/ai-study/**'
       - '.github/workflows/validate-forecast-edge-function.yml'
@@ -31,3 +32,11 @@ jobs:
 
       - name: Check TypeScript and imports
         run: deno check --no-lock supabase/functions/ai-study/index.ts
+
+      - name: Test official source fetch safety when test module is present
+        run: |
+          if [ -f supabase/functions/ai-study/official-source-fetch.test.ts ]; then
+            deno test --no-lock supabase/functions/ai-study/official-source-fetch.test.ts
+          else
+            echo "Fetch safety tests are supplied by the stacked test PR."
+          fi
