@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const html = fs.readFileSync('Excelencia_4ESO.html', 'utf8');
 const migration = fs.readFileSync('supabase/migrations/202701010001_shared_academic_library.sql', 'utf8');
 const reviewMigration = fs.readFileSync('supabase/migrations/20270102090000_library_admin_review_policy.sql', 'utf8');
+const visibilityMigration = fs.readFileSync('supabase/migrations/20270102091000_library_review_visibility.sql', 'utf8');
 
 test('la biblioteca está versionada y no altera los espacios por perfil', () => {
   assert.match(html, /APP_VERSION = '3\.11'/);
@@ -54,6 +55,14 @@ test('la revisión requiere membresía activa y rol admin tanto en interfaz como
   assert.match(reviewMigration, /m\.role = 'admin'/);
   assert.match(reviewMigration, /reviewed_by = \(select auth\.uid\(\)\)/);
   assert.match(reviewMigration, /review_status in \('verified','rejected'\)/);
+});
+
+test('solo documentos verificados son visibles para todos los miembros', () => {
+  assert.match(visibilityMigration, /review_status = 'verified'/);
+  assert.match(visibilityMigration, /uploaded_by = \(select auth\.uid\(\)\)/);
+  assert.match(visibilityMigration, /admin_member\.role = 'admin'/);
+  assert.match(visibilityMigration, /Members can read verified documents/);
+  assert.match(visibilityMigration, /Members can read verified files/);
 });
 
 test('la sintaxis de todos los bloques JavaScript inline es válida', () => {
