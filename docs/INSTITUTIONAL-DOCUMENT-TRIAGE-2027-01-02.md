@@ -67,6 +67,16 @@ Además de los tres documentos recién aportados, la búsqueda de la Library loc
 | Lengua y Literatura | Curso no visible | Confirmar vigencia con el departamento. |
 | Matemáticas B | No se localizó programación actual; aparecen ejercicios de 2023 | No inventar secuenciación ni criterios de calificación. |
 
+## Preferencias de estudio ya expresadas en una nota anterior de la Library
+
+El archivo `Texto pegado(1).txt` (2026-12-29) contiene una petición de diseño previa, no una fuente normativa:
+
+- Prever un resumen por asignatura de lo que probablemente se trabajará la semana o quincena siguiente, siempre que exista una programación o información docente que lo respalde. Si no hay datos, mostrar «sin previsión confirmada» en vez de inventar unidades.
+- Organizar cada materia de las alumnas en dos recorridos: **IMPRESCINDIBLE** (aprendizajes prioritarios) y **PLUS++** (ampliación, profundización, aplicaciones y retos).
+- «IMPRESCINDIBLE» no es una categoría oficial publicada con ese nombre por la Comunidad de Madrid. EXCELENCIA debe construirla de forma transparente a partir de competencias específicas, criterios de evaluación y programación vigente, sin atribuir esa etiqueta al currículo oficial.
+- Distinguir ejercicios/modelos oficiales de preguntas generadas por IA.
+- La nota antigua describe Inglés B2 EOI como común a los tres perfiles y ERASMUS PARIS como asignatura de Gema. Es información histórica de planificación: no sobrescribir horarios actuales ni asignar materias de estudiante a Javier, cuya función vigente es docente/administrador. Confirmar las asignaciones actuales por perfil antes de incorporarlas.
+
 ## Política de incorporación a EXCELENCIA
 
 1. **Prioridad 1 — instrucciones actuales del profesor y programación didáctica vigente de cada materia.** Deben indicar curso, grupo/sección cuando proceda, evaluación/unidad, contenidos y criterios de evaluación.
