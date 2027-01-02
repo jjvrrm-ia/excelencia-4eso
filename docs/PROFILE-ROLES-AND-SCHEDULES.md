@@ -16,6 +16,7 @@ Los rótulos visibles en la interfaz son descriptivos. No conceden permisos de n
 - No importar ni restaurar automáticamente horarios históricos. Cualquier revisión muestra el horario actual y el histórico por separado; solo el actual puede confirmarse para sincronización.
 - La sincronización debe detenerse si el horario remoto difiere del horario local confirmado. Nunca resolver un conflicto sobrescribiendo automáticamente uno de los dos.
 - Las fechas de exámenes de Gema y Sofía son datos individuales y deben mantenerse separadas de la agenda docente de Javier.
+- Una nota de planificación antigua menciona `ERASMUS PARIS` como materia adicional de Gema y `INGLÉS B2 – EOI` como común a los tres perfiles. Son referencias históricas, no asignaciones actuales confirmadas. Mantener `ERASMUS PARIS` solo en el perfil de Gema si el horario vigente lo confirma; no tratar a Javier como alumno ni asignarle tareas de B2 como estudiante.
 
 ## Seguridad de la biblioteca
 
