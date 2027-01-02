@@ -73,6 +73,39 @@ Deno.test("rejects nested, oversized and invalid exam metadata", () => {
   }
 });
 
+Deno.test("rejects impossible calendar dates while accepting leap days", () => {
+  const valid = validateForecastRequest({
+    action: "forecast", profile: "GEMA RECIO", subject: "Matemáticas B",
+    upcomingExams: [{ date: "2028-02-29" }],
+  }, profiles, subjects);
+  const invalidDates = ["2027-02-29", "2027-04-31", "2027-13-01", "2027-00-10"];
+  if (!valid.ok) throw new Error("A real leap day was rejected");
+  for (const date of invalidDates) {
+    const result = validateForecastRequest({
+      action: "forecast", profile: "GEMA RECIO", subject: "Matemáticas B",
+      upcomingExams: [{ date }],
+    }, profiles, subjects);
+    if (result.ok) throw new Error("Impossible date was accepted: " + date);
+  }
+});
+
+Deno.test("enforces the documented 2500-character limit on previous note strings", () => {
+  const result = validateForecastRequest({
+    action: "forecast", profile: "GEMA RECIO", subject: "Matemáticas B",
+    previous: ["x".repeat(2501)],
+  }, profiles, subjects);
+  if (result.ok || result.status !== 413) throw new Error("Oversized previous note was accepted");
+});
+
+Deno.test("omits an empty exam topic after trimming", () => {
+  const result = validateForecastRequest({
+    action: "forecast", profile: "GEMA RECIO", subject: "Matemáticas B",
+    upcomingExams: [{ date: "2027-01-10", topic: "   " }],
+  }, profiles, subjects);
+  if (!result.ok) throw new Error("Valid exam date with blank topic was rejected");
+  if ("topic" in result.value.upcomingExams[0]) throw new Error("Blank topic should be omitted");
+});
+
 Deno.test("keeps the bounded topic/date exam metadata used by the app", () => {
   const result = validateForecastRequest({
     action: "forecast", profile: "GEMA RECIO", subject: "Matemáticas B",
