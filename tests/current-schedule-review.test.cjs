@@ -110,6 +110,14 @@ test('un horario remoto distinto bloquea antes de decidir descargar o subir', ()
   assert.doesNotMatch(syncFunction, /\.upsert\s*\(/);
 });
 
+test('un dispositivo sin horario guardado puede descargar el horario remoto tras confirmar el predeterminado', () => {
+  assert.match(syncFunction, /currentScheduleStored=localStorage\\.getItem\\(userKey\\('eso_schedule'\\)\\)!==null/);
+  const mismatchGuard = syncFunction.indexOf('if(remote&&currentScheduleStored&&DAYS.some');
+  const actionDecision = syncFunction.indexOf('const action=decideProfileSyncAction');
+  assert.ok(mismatchGuard >= 0 && actionDecision > mismatchGuard);
+  assert.match(syncFunction.slice(mismatchGuard, actionDecision), /currentScheduleStored/);
+});
+
 test('el botón de revisión de horarios está disponible junto a la sincronización', () => {
   assert.match(html, /onclick="reviewCurrentProfileSchedules\(\)"/);
   assert.match(html, /Revisar horarios de perfiles/);
