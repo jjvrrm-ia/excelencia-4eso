@@ -140,8 +140,6 @@ create policy "Active library members can read library files"
 -- Intentionally no authenticated UPDATE/DELETE policies on storage.objects.
 -- File versions are append-only. Orphan cleanup is an administrator-only maintenance task.
 
-    )
-  ),
   constraint excelencia_library_not_self_replacement check (replaces_document_id is null or replaces_document_id <> id)
 );
 
