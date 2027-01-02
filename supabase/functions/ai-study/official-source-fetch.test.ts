@@ -1,7 +1,11 @@
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { fetchOfficialHtml, MAX_OFFICIAL_SOURCE_BYTES } from "./official-source-fetch.ts";
 
 const allowed = "https://www.bocm.es/source";
+function assertEquals(actual: unknown, expected: unknown) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error("Expected " + JSON.stringify(expected) + ", received " + JSON.stringify(actual));
+  }
+}
 
 Deno.test("accepts HTML from an allowed HTTPS host", async () => {
   const result = await fetchOfficialHtml(allowed, async () =>
