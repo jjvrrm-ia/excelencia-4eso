@@ -60,3 +60,49 @@ export function normalizeGeminiResult(
     },
   };
 }
+
+
+export type InlineImage = { data: string; mimeType: "image/jpeg" | "image/png" | "image/webp" };
+
+export function isValidInlineImage(value: unknown): value is InlineImage {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const image = value as Record<string, unknown>;
+  if (typeof image.data !== "string" || !image.data || image.data.length % 4 !== 0) return false;
+  if (typeof image.mimeType !== "string") return false;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(image.mimeType)) return false;
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(image.data)) return false;
+
+  let bytes: string;
+  try {
+    bytes = atob(image.data);
+  } catch {
+    return false;
+  }
+  if (btoa(bytes) !== image.data) return false;
+
+  const byte = (index: number) => bytes.charCodeAt(index);
+  if (image.mimeType === "image/jpeg") {
+    return bytes.length >= 3 && byte(0) === 0xff && byte(1) === 0xd8 && byte(2) === 0xff;
+  }
+  if (image.mimeType === "image/png") {
+    const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    return bytes.length >= signature.length && signature.every((value, index) => byte(index) === value);
+  }
+  return bytes.length >= 12 &&
+    bytes.slice(0, 4) === "RIFF" &&
+    bytes.slice(8, 12) === "WEBP";
+}
+
+export function normalizeGeminiSearchResult(
+  parsed: unknown,
+  provider: string,
+): { body: { answer: string; provider: string }; error?: never } | { error: string; body?: never } {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { error: "Gemini no ha devuelto un objeto JSON válido." };
+  }
+  const answer = (parsed as Record<string, unknown>).answer;
+  if (typeof answer !== "string" || !answer.trim()) {
+    return { error: "Gemini no ha devuelto una respuesta de texto válida." };
+  }
+  return { body: { answer: answer.trim(), provider } };
+}
