@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - fix/forecast-curriculum-extract
+      - fix/forecast-http-fetch-safety-2027-01-02
+  pull_request:
+    branches:
+      - feature/prevision-fuentes-oficiales
+    paths:
+      - 'supabase/functions/ai-study/**'
+      - '.github/workflows/validate-forecast-edge-function.yml'
   workflow_dispatch:
 
 permissions:
