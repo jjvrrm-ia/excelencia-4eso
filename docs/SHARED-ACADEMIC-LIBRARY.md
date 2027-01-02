@@ -9,10 +9,10 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 - El inicio de sesión de Supabase identifica una cuenta; seleccionar Gema, Sofía o Javier en la app NO concede permisos.
 - El acceso real se concede mediante filas explícitas en `public.excelencia_library_members`.
 - Al aprovisionar las membresías verificadas, Javier debe tener el rol `admin`; Gema y Sofía, el rol `member`. El selector de perfil nunca concede ese rol.
-- En esta primera versión el rol `admin` queda registrado, pero todavía no habilita una pantalla de moderación ni permisos de aprobación; esa función requiere diseño y políticas específicas.
+- La rama de revisión añade una pantalla de moderación básica: el rol `admin` puede aprobar o rechazar documentos pendientes. La autorización se valida en RLS, no solo en la interfaz.
 - Solo se deben dar de alta los tres UUID de Auth confirmados por el titular. No se admiten altas desde la propia app.
 - Los documentos nuevos se crean con estado `pending`. La etiqueta de procedencia «Profesorado / centro» es una declaración de quien aporta el documento, no una verificación automática.
-- No hay políticas de UPDATE ni DELETE para usuarios autenticados. Las versiones nuevas se añaden como documentos nuevos y enlazan con `replaces_document_id`.
+- No hay permisos generales de UPDATE ni DELETE para usuarios autenticados. Una política limitada concede a administradores activos UPDATE solo de `review_status`, `reviewed_by`, `reviewed_at` y `review_note`, únicamente sobre documentos pendientes. Las versiones nuevas se añaden como documentos nuevos y enlazan con `replaces_document_id`.
 - El bucket `excelencia-biblioteca` es privado. Los enlaces firmados duran 60 segundos.
 - El repositorio público GitHub Pages contiene solo la interfaz, nunca los archivos académicos ni credenciales secretas.
 
@@ -48,7 +48,7 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 
 ## Limitaciones conocidas de esta primera interfaz
 
-- La interfaz de la rama de revisión añade controles para que el administrador activo apruebe o rechace documentos pendientes. La política RLS limita la actualización a los campos de revisión y exige que `reviewed_by` coincida con `auth.uid()`.
+- La interfaz de la rama de revisión añade controles para que el administrador activo apruebe o rechace documentos pendientes. La política RLS limita la actualización a los campos de revisión y exige que `reviewed_by` coincida con `auth.uid()`. La interfaz también bloquea la consulta si la sesión no tiene una membresía activa.
 - Las migraciones están aplicadas únicamente en `excelencia-staging`, un proyecto de pruebas. No están desplegadas en producción y las membresías de prueba/reales no están provisionadas. Por tanto, el módulo debe fallar de forma cerrada y no permitir acceso.
 - La biblioteca aún no alimenta el buscador/IA. La integración RAG se diseñará después de inventariar, revisar y extraer los documentos; las respuestas deberán citar el documento y páginas de origen.
 - Si se sube el objeto a Storage pero falla la inserción de metadatos, puede quedar un objeto huérfano. Se debe revisar y limpiar desde un canal administrativo, no repetir la carga indiscriminadamente.
