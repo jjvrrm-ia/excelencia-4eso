@@ -31,7 +31,7 @@ Los documentos institucionales describen el contexto y la organización del cent
 - Describe el modelo de «Bilingüismo Inclusivo» y el uso del inglés como herramienta de comunicación científica. Es contexto útil para el apoyo lingüístico, pero no demuestra por sí solo qué asignatura concreta cursa cada perfil en inglés.
 - Indica diversidad de instrumentos de evaluación, como rúbricas, portfolios, pruebas objetivas, proyectos y exposiciones (p. 13). Esto es contexto general del centro, no una ponderación de notas ni una garantía de que todas las materias utilicen todos esos instrumentos.
 - No aporta secuenciación de unidades, saberes básicos por materia, criterios específicos, porcentajes, fechas de pruebas ni tareas asignadas a las alumnas.
-- Menciona una política/protocolo de probidad académica y uso responsable de IA, pero no incorpora el texto operativo de ese protocolo. No inferir de esta mención qué usos concretos de IA están permitidos o prohibidos; solicitar el protocolo cuando esté disponible.
+- Menciona la probidad académica y una política de uso responsable de tecnología/dispositivos, pero en el texto revisado no se localizó un protocolo específico y operativo sobre IA. No inferir qué usos concretos de IA están permitidos o prohibidos; solicitar la norma específica si existe.
 - No inferir del PEC requisitos específicos para Matemáticas B, Física y Química, Biología, Lengua o cualquier otra materia.
 
 ### PEM_PROA+_25-26.IES LOS CASTILLOS.pdf
