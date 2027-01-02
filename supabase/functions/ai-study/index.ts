@@ -54,8 +54,9 @@ Deno.serve(async req=>{
    prompt="Eres profesor de apoyo de 4.º ESO en España. Responde con rigor, claridad y ejemplos apropiados. Devuelve exclusivamente JSON con la propiedad answer como texto. Consulta: "+query;
   }else if(action==="analyze"){
    if(typeof body.subject!=="string")return reply({error:"Indica una asignatura válida."},400);
-   const subject=body.subject.trim(),notes=body.notes===undefined?"":body.notes;
-   if(typeof notes!=="string")return reply({error:"Los apuntes deben ser texto."},400);
+   const subject=body.subject.trim(),notesValue=body.notes===undefined?"":body.notes;
+   if(typeof notesValue!=="string")return reply({error:"Los apuntes deben ser texto."},400);
+   const notes=notesValue.slice(0,12000);
    if(body.images!==undefined&&!Array.isArray(body.images))return reply({error:"La lista de fotografías no tiene un formato válido."},400);
    if(!subjects.has(subject))return reply({error:"Selecciona una asignatura válida."},400);
    const rawImages = body.images === undefined ? [] : body.images;
