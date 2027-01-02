@@ -31,3 +31,6 @@ jobs:
 
       - name: Check TypeScript and imports
         run: deno check --no-lock supabase/functions/ai-study/index.ts
+
+      - name: Test official source fetch safety
+        run: deno test --no-lock supabase/functions/ai-study/official-source-fetch.test.ts
