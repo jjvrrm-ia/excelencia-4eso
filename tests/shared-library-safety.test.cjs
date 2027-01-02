@@ -10,7 +10,7 @@ const visibilityMigration = fs.readFileSync('supabase/migrations/20270102091000_
 const roleMigration = fs.readFileSync('supabase/migrations/20270102092000_enforce_profile_role_mapping.sql', 'utf8');
 
 test('la biblioteca está versionada y no altera los espacios por perfil', () => {
-  assert.match(html, /APP_VERSION = '3\.11'/);
+  assert.match(html, /APP_VERSION = '3\.12'/);
   assert.match(html, /id="tab-biblioteca"/);
   assert.match(html, /id="view-biblioteca"/);
   assert.match(html, /if\(tabId==='biblioteca'\) loadLibraryDocuments\(\)/);
