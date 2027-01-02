@@ -8,7 +8,7 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 
 - El inicio de sesión de Supabase identifica una cuenta; seleccionar Gema, Sofía o Javier en la app NO concede permisos.
 - El acceso real se concede mediante filas explícitas en `public.excelencia_library_members`.
-- Al aprovisionar las membresías verificadas, Javier debe tener el rol `admin`; Gema y Sofía, el rol `member`. El selector de perfil nunca concede ese rol.
+- La migración `20270102092000_enforce_profile_role_mapping.sql` impone en base de datos que Javier tenga `role='admin'` y Gema/Sofía `role='member'`; el selector de perfil nunca concede ese rol.
 - La rama de revisión añade una pantalla de moderación básica: el rol `admin` puede aprobar o rechazar documentos pendientes. La autorización se valida en RLS, no solo en la interfaz.
 - Solo se deben dar de alta los tres UUID de Auth confirmados por el titular. No se admiten altas desde la propia app.
 - Los documentos nuevos se crean con estado `pending`. Solo su autor y los administradores activos pueden verlos mientras estén pendientes o rechazados; todos los miembros activos pueden verlos cuando se marcan `verified`. La etiqueta de procedencia «Profesorado / centro» es una declaración de quien aporta el documento, no una verificación automática.
@@ -23,6 +23,7 @@ Un repositorio único para Gema, Sofía y Javier, independiente de los horarios 
 - Vinculación de ruta con autor e ID de documento: `supabase/migrations/20270102063255_bind_library_path_to_document.sql`
 - Revisión administrativa de documentos: `supabase/migrations/20270102090000_library_admin_review_policy.sql`
 - Visibilidad según estado de revisión: `supabase/migrations/20270102091000_library_review_visibility.sql`
+- Correspondencia obligatoria entre perfil y rol: `supabase/migrations/20270102092000_enforce_profile_role_mapping.sql`
 - Interfaz: `Excelencia_4ESO.html`
 - El límite de la interfaz y del bucket es 20 MB por archivo.
 
