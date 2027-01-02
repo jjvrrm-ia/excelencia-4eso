@@ -55,7 +55,7 @@ begin
   if (select count(*) from public.excelencia_library_members) <> 1 then
     raise exception 'El miembro solo debe ver su propia membresía';
   end if;
-end $$;
+end $test$;
 
 -- El miembro B puede consultar y descargar el mismo documento compartido.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
