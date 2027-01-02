@@ -1547,7 +1547,8 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
       try{
         const membership=await supabaseClient.from('excelencia_library_members').select('role,active').eq('user_id',cloudUser.id).maybeSingle();
         if(membership.error)throw membership.error;
-        const isLibraryAdmin=membership.data?.active===true&&membership.data?.role==='admin';
+        if(membership.data?.active!==true){libraryStatus('Tu cuenta no tiene una membresía activa en la biblioteca. El perfil seleccionado no concede acceso.',true);return;}
+        const isLibraryAdmin=membership.data.role==='admin';
         const result=await supabaseClient.from('excelencia_library_documents').select('id,title,subject,academic_year,evaluation,unit,material_type,source_type,source_detail,original_filename,mime_type,byte_size,uploaded_at,review_status,reviewed_at,review_note,replaces_document_id').order('uploaded_at',{ascending:false}).limit(100);
         if(result.error)throw result.error;
         const docs=Array.isArray(result.data)?result.data:[];
