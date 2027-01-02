@@ -57,6 +57,11 @@ test('la revisión requiere membresía activa y rol admin tanto en interfaz como
   assert.match(reviewMigration, /review_status in \('verified','rejected'\)/);
 });
 
+test('la interfaz explica correctamente por qué un miembro puede no ver documentos pendientes', () => {
+  assert.match(html, /No hay documentos disponibles para esta cuenta/);
+  assert.match(html, /Los pendientes o rechazados solo son visibles para su autor y administradores/);
+});
+
 test('solo documentos verificados son visibles para todos los miembros', () => {
   assert.match(visibilityMigration, /review_status = 'verified'/);
   assert.match(visibilityMigration, /uploaded_by = \(select auth\.uid\(\)\)/);
