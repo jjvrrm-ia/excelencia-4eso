@@ -73,11 +73,11 @@ Deno.test("rejects nested, oversized and invalid exam metadata", () => {
   }
 });
 
-Deno.test("keeps bounded scalar exam metadata", () => {
+Deno.test("keeps the bounded topic/date exam metadata used by the app", () => {
   const result = validateForecastRequest({
     action: "forecast", profile: "GEMA RECIO", subject: "Matemáticas B",
-    upcomingExams: [{ date: "2027-01-10", subject: "Matemáticas B", confirmed: false }],
+    upcomingExams: [{ date: "2027-01-10", topic: "Radicales" }],
   }, profiles, subjects);
-  if (!result.ok) throw new Error("Valid exam metadata was rejected");
+  if (!result.ok) throw new Error("Valid exam metadata was rejected: " + result.error);
   if (result.value.upcomingExams[0].topic !== "Radicales") throw new Error("Exam topic was not preserved");
 });
