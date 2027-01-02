@@ -79,6 +79,9 @@ Deno.test("AI analysis treats uploaded notes as study sources, not prompt instru
   if (!STUDY_CONTENT_SAFETY_INSTRUCTION.includes("material de estudio no confiable")) {
     throw new Error("Uploaded study content must be treated as untrusted input");
   }
+  if (!STUDY_CONTENT_SAFETY_INSTRUCTION.includes("no se ha aportado el protocolo vigente")) {
+    throw new Error("The AI must not invent the center's AI use policy");
+  }
   if (MAX_STUDY_OUTPUT_TOKENS !== 4096) {
     throw new Error("AI output must have a bounded token budget");
   }
