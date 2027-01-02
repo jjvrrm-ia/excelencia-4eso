@@ -1,0 +1,34 @@
+name: Validate AI study request and response inputs
+
+on:
+  push:
+    branches:
+      - main
+      - fix/ai-request-validation-from-main-2027-01-02
+    paths:
+      - "supabase/functions/ai-study/**"
+      - ".github/workflows/validate-ai-study-inputs.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/ai-study/**"
+      - ".github/workflows/validate-ai-study-inputs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check AI study Edge Function
+        run: deno check supabase/functions/ai-study/index.ts
+      - name: Test AI study validators
+        run: deno test supabase/functions/ai-study/validation.test.ts supabase/functions/ai-study/request.test.ts
