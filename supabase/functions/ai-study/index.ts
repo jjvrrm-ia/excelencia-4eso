@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { isValidInlineImage, normalizeGeminiResult, normalizeGeminiSearchResult, type InlineImage } from "./validation.ts";
+import { getProfileGuidance, isValidInlineImage, normalizeGeminiResult, normalizeGeminiSearchResult, type InlineImage } from "./validation.ts";
 import { readJsonBodyLimited } from "./request.ts";
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
@@ -47,11 +47,12 @@ Deno.serve(async req=>{
 
   let prompt = "";
   let images: InlineImage[] = [];
+  const profileGuidance = getProfileGuidance(profile);
   if(action==="search"){
    if(typeof body.query!=="string")return reply({error:"La consulta debe ser texto."},400);
    const query=body.query.trim().slice(0,5000);
    if(!query)return reply({error:"Escribe una consulta."},400);
-   prompt="Eres profesor de apoyo de 4.º ESO en España. Responde con rigor, claridad y ejemplos apropiados. Devuelve exclusivamente JSON con la propiedad answer como texto. Consulta: "+query;
+   prompt="Eres un asistente educativo del IES Los Castillos. "+profileGuidance+" Responde con rigor, claridad y ejemplos apropiados. Devuelve exclusivamente JSON con la propiedad answer como texto. Consulta: "+query;
   }else if(action==="analyze"){
    if(typeof body.subject!=="string")return reply({error:"Indica una asignatura válida."},400);
    const subject=body.subject.trim(),notesValue=body.notes===undefined?"":body.notes;
@@ -73,7 +74,7 @@ Deno.serve(async req=>{
    if(total>15000000)return reply({error:"Las diez imágenes superan el límite conjunto. Reduce el número de fotos."},413);
    if(!notes&&!images.length)return reply({error:"Añade apuntes o fotos."},400);
    const english=/ingl[eé]s/i.test(subject)||/\(EN\)/i.test(subject);
-   prompt="Eres un profesor excelente para 4.º ESO del IES Los Castillos. Asignatura: "+subject+". "+(english?"Responde en inglés claro y apropiado para 4.º ESO.":"Responde en español de España, nivel 4.º ESO LOMLOE.")+" Enfoque didáctico específico: "+subjectGuidance[subject]+ " No inventes temario, criterios de evaluación ni porcentajes que no estén respaldados por apuntes o documentación vigente. Si la documentación del centro disponible no está actualizada, prioriza los apuntes y no presentes criterios antiguos como vigentes. Analiza las fotos y el texto sin inventar contenido. Crea resumen organizado con ideas clave, definiciones, fórmulas o fechas, ejemplos y errores frecuentes. Genera exactamente cuatro preguntas basadas en los apuntes, de dificultad creciente (Básica, Media, Alta, Reto), cada una con respuesta modelo. Texto adicional: "+notes+" Devuelve JSON con formato exacto: {\"resumen\":\"...\",\"preguntas\":[{\"pregunta\":\"...\",\"dificultad\":\"Básica\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Media\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Alta\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Reto\",\"rubrica\":\"...\"}]}";
+   prompt="Eres un asistente educativo del IES Los Castillos. "+profileGuidance+" Asignatura: "+subject+". "+(english?"Responde en inglés claro y apropiado para 4.º ESO.":"Responde en español de España, nivel 4.º ESO LOMLOE.")+" Enfoque didáctico específico: "+subjectGuidance[subject]+ " No inventes temario, criterios de evaluación ni porcentajes que no estén respaldados por apuntes o documentación vigente. Si la documentación del centro disponible no está actualizada, prioriza los apuntes y no presentes criterios antiguos como vigentes. Analiza las fotos y el texto sin inventar contenido. Crea resumen organizado con ideas clave, definiciones, fórmulas o fechas, ejemplos y errores frecuentes. Genera exactamente cuatro preguntas basadas en los apuntes, de dificultad creciente (Básica, Media, Alta, Reto), cada una con respuesta modelo. Texto adicional: "+notes+" Devuelve JSON con formato exacto: {\"resumen\":\"...\",\"preguntas\":[{\"pregunta\":\"...\",\"dificultad\":\"Básica\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Media\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Alta\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Reto\",\"rubrica\":\"...\"}]}";
   }else return reply({error:"Acción desconocida."},400);
 
   const geminiModels: string[] = [];
