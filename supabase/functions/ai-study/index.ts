@@ -60,9 +60,10 @@ Deno.serve(async req=>{
    if(images.length>10)return reply({error:"Máximo diez imágenes."},400);
    let total=0;
    for(const img of images){
+    if(!img||typeof img.data!=="string")return reply({error:"Formato de imagen no válido."},400);
+    if(img.data.length>1600000)return reply({error:"Una imagen supera el tamaño permitido tras la compresión."},413);
     if(!isValidInlineImage(img))return reply({error:"Formato o contenido de imagen no válido. Usa JPEG, PNG o WebP."},400);
     total+=img.data.length;
-    if(img.data.length>1600000)return reply({error:"Una imagen supera el tamaño permitido tras la compresión."},413);
    }
    if(total>15000000)return reply({error:"Las diez imágenes superan el límite conjunto. Reduce el número de fotos."},413);
    if(!notes&&!images.length)return reply({error:"Añade apuntes o fotos."},400);
