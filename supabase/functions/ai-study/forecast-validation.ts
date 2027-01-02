@@ -24,6 +24,13 @@ const MAX_EXAMS = 6;
 const MAX_LIST_ITEMS = 12;
 const MAX_RESULT_TEXT = 700;
 
+function isRealCalendarDate(value: string): boolean {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
 export function validateForecastRequest(
   body: Record<string, unknown>,
   allowedProfiles: ReadonlySet<string>,
@@ -47,8 +54,8 @@ export function validateForecastRequest(
   const previous: ForecastRequest["previous"] = [];
   for (const item of previousRaw) {
     if (typeof item === "string") {
-      if (item.length > 7000) return { ok: false, error: "Los apuntes previos superan el límite.", status: 413 };
-      previous.push(item.trim().slice(0, 7000));
+      if (item.length > MAX_PREVIOUS_TEXT) return { ok: false, error: "Los apuntes previos superan el límite.", status: 413 };
+      previous.push(item.trim());
     } else if (item && typeof item === "object" && !Array.isArray(item)) {
       const record = item as Record<string, unknown>;
       if (Object.keys(record).some(key => key !== "date" && key !== "resumen") ||
@@ -78,7 +85,7 @@ export function validateForecastRequest(
     }
     upcomingExams.push({
       date: record.date,
-      ...(typeof record.topic === "string" ? { topic: record.topic.trim() } : {}),
+      ...(typeof record.topic === "string" && record.topic.trim() ? { topic: record.topic.trim() } : {}),
     });
   }
   return {
