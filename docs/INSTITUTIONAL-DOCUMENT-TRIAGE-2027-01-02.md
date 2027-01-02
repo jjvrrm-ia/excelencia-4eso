@@ -38,6 +38,15 @@ Los documentos institucionales describen el contexto y la organización del cent
 - No usar datos de diagnóstico, vulnerabilidad, inclusión o perfiles colectivos para personalizar respuestas a alumnas concretas.
 - Puede consultarse como contexto de proyectos y valores del centro, pero queda excluido del contexto automático de estudio y de la generación de preguntas de examen.
 
+## Otra fuente normativa ya existente en la Library
+
+Además de los tres documentos recién aportados, la búsqueda de la Library localizó `Texto pegado.txt` (1,18 MB; incorporado el 2026-12-29). Su contenido comienza con el **Decreto 65/2022, de 20 de julio**, que establece la ordenación y el currículo de ESO en la Comunidad de Madrid, e incluye referencias a modificaciones posteriores, entre ellas la Orden 4192/2025.
+
+- Puede servir como marco normativo general para contrastar competencias, saberes y criterios del currículo madrileño.
+- No es una programación didáctica del IES Los Castillos ni acredita qué unidades, actividades o criterios concretos ha seleccionado cada departamento para 2026-27.
+- Antes de usarlo como referencia oficial vigente, hay que comprobar que se trata de una versión consolidada completa y contrastarla con la publicación normativa oficial actual.
+- No sustituye a las programaciones docentes ni a los apuntes de clase.
+
 ## Política de incorporación a EXCELENCIA
 
 1. **Prioridad 1 — instrucciones actuales del profesor y programación didáctica vigente de cada materia.** Deben indicar curso, grupo/sección cuando proceda, evaluación/unidad, contenidos y criterios de evaluación.
