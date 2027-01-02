@@ -103,7 +103,7 @@ test('sync exige revisar el horario exacto antes de consultar Supabase', () => {
 
 test('un horario remoto distinto bloquea antes de decidir descargar o subir', () => {
   const remoteValidation = syncFunction.indexOf('if(remote&&!isValidProfilePayload(remote.payload))');
-  const mismatchGuard = syncFunction.indexOf('if(remote&&DAYS.some');
+  const mismatchGuard = syncFunction.indexOf('if(remote&&currentScheduleStored&&DAYS.some');
   const actionDecision = syncFunction.indexOf('const action=decideProfileSyncAction');
   assert.ok(remoteValidation >= 0 && mismatchGuard > remoteValidation && actionDecision > mismatchGuard);
   assert.match(syncFunction.slice(mismatchGuard, actionDecision), /return;/);
