@@ -1,0 +1,30 @@
+name: Validate student and teacher profile roles with schedule safeguards
+
+on:
+  pull_request:
+    paths:
+      - "Excelencia_4ESO.html"
+      - "tests/profile-roles.test.cjs"
+      - ".github/workflows/validate-profile-roles.yml"
+  push:
+    paths:
+      - "Excelencia_4ESO.html"
+      - "tests/profile-roles.test.cjs"
+      - ".github/workflows/validate-profile-roles.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  profile-roles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate profile role separation and JavaScript syntax
+        run: |
+          sed -n '/<script>/,/<\/script>/p' Excelencia_4ESO.html | sed '1d;$d' > /tmp/excelencia-inline.js
+          node --check /tmp/excelencia-inline.js
+          node --test tests/profile-roles.test.cjs
