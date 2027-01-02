@@ -57,6 +57,22 @@ begin
   end if;
 end $test$;
 
+-- Gema, como miembro, no puede aprobar ni rechazar documentos.
+do $$
+declare affected integer;
+begin
+  update public.excelencia_library_documents
+    set review_status = 'verified',
+        reviewed_by = auth.uid(),
+        reviewed_at = now()
+    where id = '10000000-0000-0000-0000-000000000001'
+      and review_status = 'pending';
+  get diagnostics affected = row_count;
+  if affected <> 0 then
+    raise exception 'Un miembro sin rol admin ha podido revisar documentos';
+  end if;
+end $$;
+
 -- El miembro B puede consultar y descargar el mismo documento compartido.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
 do $$
