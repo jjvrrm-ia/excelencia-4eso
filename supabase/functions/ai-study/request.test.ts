@@ -34,7 +34,6 @@ Deno.test("rejects a streamed body that exceeds the byte limit", async () => {
         controller.close();
       },
     }),
-    duplex: "half",
   });
   const result = await readJsonBodyLimited(request, 8);
   if (!("error" in result) || result.status !== 413) throw new Error("Oversized stream accepted");
