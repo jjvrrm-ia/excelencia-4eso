@@ -7,13 +7,14 @@ on:
       - "supabase/migrations/20270102063255_bind_library_path_to_document.sql"
       - "supabase/migrations/20270102090000_library_admin_review_policy.sql"
       - "supabase/migrations/20270102091000_library_review_visibility.sql"
-      - "supabase/migrations/20270102090000_library_admin_review_policy.sql"
       - "supabase/tests/shared_library_security.sql"
       - ".github/workflows/validate-shared-library-db.yml"
   push:
     paths:
       - "supabase/migrations/202701010001_shared_academic_library.sql"
       - "supabase/migrations/20270102063255_bind_library_path_to_document.sql"
+      - "supabase/migrations/20270102090000_library_admin_review_policy.sql"
+      - "supabase/migrations/20270102091000_library_review_visibility.sql"
       - "supabase/tests/shared_library_security.sql"
       - ".github/workflows/validate-shared-library-db.yml"
 
