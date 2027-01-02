@@ -34,6 +34,8 @@ create table if not exists public.excelencia_library_documents (
   reviewed_at timestamptz null,
   review_note text null check (review_note is null or char_length(review_note) <= 500),
   replaces_document_id uuid null references public.excelencia_library_documents(id),
+  constraint excelencia_library_not_self_replacement check (replaces_document_id is null or replaces_document_id <> id)
+);
 
 create index if not exists excelencia_library_documents_uploaded_at_idx
   on public.excelencia_library_documents(uploaded_at desc);
@@ -138,8 +140,6 @@ create policy "Active library members can read library files"
 -- Intentionally no authenticated UPDATE/DELETE policies on storage.objects.
 -- File versions are append-only. Orphan cleanup is an administrator-only maintenance task.
 
-  constraint excelencia_library_not_self_replacement check (replaces_document_id is null or replaces_document_id <> id)
-);
 
 create index if not exists excelencia_library_documents_uploaded_at_idx
   on public.excelencia_library_documents(uploaded_at desc);
