@@ -57,3 +57,27 @@ Deno.test("rejects incomplete or oversized forecast responses", () => {
   });
   if (incomplete.ok || oversized.ok) throw new Error("Invalid model response accepted");
 });
+
+Deno.test("rejects nested, oversized and invalid exam metadata", () => {
+  const cases = [
+    { upcomingExams: [{ date: { nested: "not allowed" } }] },
+    { upcomingExams: [{ description: "x".repeat(301) }] },
+    { upcomingExams: [{ "bad/key": "value" }] },
+    { upcomingExams: [{ a: "1", b: "2", c: "3", d: "4", e: "5", f: "6", g: "7", h: "8", i: "9", j: "10", k: "11", l: "12", m: "13" }] },
+  ];
+  for (const extra of cases) {
+    const result = validateForecastRequest({
+      action: "forecast", profile: "GEMA RECIO", subject: "Matemáticas B", ...extra,
+    }, profiles, subjects);
+    if (result.ok) throw new Error("Unsafe exam metadata was accepted");
+  }
+});
+
+Deno.test("keeps bounded scalar exam metadata", () => {
+  const result = validateForecastRequest({
+    action: "forecast", profile: "GEMA RECIO", subject: "Matemáticas B",
+    upcomingExams: [{ date: "2027-01-10", subject: "Matemáticas B", confirmed: false }],
+  }, profiles, subjects);
+  if (!result.ok) throw new Error("Valid exam metadata was rejected");
+  if (result.value.upcomingExams[0].confirmed !== false) throw new Error("Scalar exam metadata was not preserved");
+});
