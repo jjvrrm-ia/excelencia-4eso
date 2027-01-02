@@ -47,7 +47,8 @@ Deno.serve(async req=>{
 
   let prompt="",images=[];
   if(action==="search"){
-   if(typeof body.query!=="string")return reply({error:"La consulta debe ser texto."},400);\n   const query=body.query.trim().slice(0,5000);
+   if(typeof body.query!=="string")return reply({error:"La consulta debe ser texto."},400);
+   const query=body.query.trim().slice(0,5000);
    if(!query)return reply({error:"Escribe una consulta."},400);
    prompt="Eres profesor de apoyo de 4.º ESO en España. Responde con rigor, claridad y ejemplos apropiados. Devuelve exclusivamente JSON con la propiedad answer como texto. Consulta: "+query;
   }else if(action==="analyze"){
