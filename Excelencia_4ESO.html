@@ -1630,6 +1630,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
     async function compareLocalRemoteProfiles(){
       if(syncInProgress||remoteInspectionInProgress){cloudMessage('Hay otra operación de nube en curso. Espera a que termine.');return;}
       if(!supabaseClient||!cloudUser){cloudMessage('Configura Supabase e inicia sesión antes de comparar las copias.');return;}
+      const currentScheduleStored=localStorage.getItem(userKey('eso_schedule'))!==null;
       const currentScheduleRaw=localStorage.getItem(userKey('eso_schedule'))||JSON.stringify(DEFAULT_SCHEDULE);
       const currentScheduleReviewKey='excelencia_schedule_current_review_v1_'+currentUser.toLowerCase().replace(/[^a-z0-9]/g,'_');
       let currentScheduleReviewed=false;
@@ -1805,7 +1806,7 @@ header #userSelect:focus-visible{outline:2px solid #102b46!important;outline-off
           cloudMessage('Sincronización pausada: los datos remotos no tienen una estructura válida. No se ha modificado la copia local.');
           return;
         }
-        if(remote&&DAYS.some(day=>JSON.stringify(remote.payload.schedule?.[day]??null)!==JSON.stringify(local.schedule?.[day]??null))){
+        if(remote&&currentScheduleStored&&DAYS.some(day=>JSON.stringify(remote.payload.schedule?.[day]??null)!==JSON.stringify(local.schedule?.[day]??null))){
           cloudMessage('Sincronización pausada: el horario de '+profileName+' en la nube es distinto del horario local confirmado. No se ha descargado ni sobrescrito ningún dato. Hay que resolver el conflicto de horarios antes de continuar.');
           return;
         }
