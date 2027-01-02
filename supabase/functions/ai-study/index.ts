@@ -59,7 +59,7 @@ Deno.serve(async req=>{
    if(images.length>10)return reply({error:"Máximo diez imágenes."},400);
    let total=0;
    for(const img of images){
-    if(!img||typeof img.data!=="string"||!/^image\/(jpeg|png|webp)$/i.test(String(img.mimeType||"")))return reply({error:"Formato de imagen no válido."},400);
+    if(!isValidInlineImage(img))return reply({error:"Formato o contenido de imagen no válido. Usa JPEG, PNG o WebP."},400);
     total+=img.data.length;
     if(img.data.length>1600000)return reply({error:"Una imagen supera el tamaño permitido tras la compresión."},413);
    }
