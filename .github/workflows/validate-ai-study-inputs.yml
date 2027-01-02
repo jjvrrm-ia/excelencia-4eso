@@ -5,12 +5,14 @@ on:
     branches:
       - main
       - fix/ai-request-validation-from-main-2027-01-02
+      - experiment/forecast-validation-integration-2027-01-02
     paths:
       - "supabase/functions/ai-study/**"
       - ".github/workflows/validate-ai-study-inputs.yml"
   pull_request:
     branches:
       - main
+      - fix/ai-request-validation-from-main-2027-01-02
     paths:
       - "supabase/functions/ai-study/**"
       - ".github/workflows/validate-ai-study-inputs.yml"
@@ -30,5 +32,5 @@ jobs:
           deno-version: v2.x
       - name: Type-check AI study Edge Function
         run: deno check supabase/functions/ai-study/index.ts
-      - name: Test AI study validators
-        run: deno test supabase/functions/ai-study/validation.test.ts supabase/functions/ai-study/request.test.ts
+      - name: Test AI study validators and forecast/source modules
+        run: deno test supabase/functions/ai-study/validation.test.ts supabase/functions/ai-study/request.test.ts supabase/functions/ai-study/forecast-validation.test.ts supabase/functions/ai-study/official-source-fetch.test.ts

@@ -1,0 +1,31 @@
+name: Validate forecast integration experiment
+
+on:
+  push:
+    branches:
+      - experiment/forecast-validation-integration-2027-01-02
+  pull_request:
+    branches:
+      - experiment/forecast-validation-integration-2027-01-02
+      - fix/ai-request-validation-from-main-2027-01-02
+    paths:
+      - 'supabase/functions/ai-study/**'
+      - '.github/workflows/validate-forecast-integration-experiment.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  forecast-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check integrated Edge Function
+        run: deno check --no-lock supabase/functions/ai-study/index.ts
+      - name: Test forecast validation
+        run: deno test --no-lock supabase/functions/ai-study/forecast-validation.test.ts
+      - name: Test official source fetch safety
+        run: deno test --no-lock supabase/functions/ai-study/official-source-fetch.test.ts
