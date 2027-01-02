@@ -51,10 +51,11 @@ export function validateForecastRequest(
       previous.push(item.trim().slice(0, 7000));
     } else if (item && typeof item === "object" && !Array.isArray(item)) {
       const record = item as Record<string, unknown>;
-      if (typeof record.date !== "string" || typeof record.resumen !== "string") {
+      if (Object.keys(record).some(key => key !== "date" && key !== "resumen") ||
+          typeof record.date !== "string" || typeof record.resumen !== "string") {
         return { ok: false, error: "Un apunte previo no tiene el formato válido.", status: 400 };
       }
-      previous.push({ date: record.date.slice(0, 40), resumen: record.resumen.slice(0, MAX_PREVIOUS_TEXT) });
+      previous.push({ date: record.date.trim().slice(0, 40), resumen: record.resumen.trim().slice(0, MAX_PREVIOUS_TEXT) });
     } else return { ok: false, error: "Un apunte previo no tiene el formato válido.", status: 400 };
   }
   const examsRaw = body.upcomingExams === undefined ? [] : body.upcomingExams;
@@ -66,28 +67,19 @@ export function validateForecastRequest(
   for (const item of examsRaw) {
     const record = item as Record<string, unknown>;
     const keys = Object.keys(record);
-    if (keys.length > 12) {
-      return { ok: false, error: "Un examen registrado contiene demasiados campos.", status: 400 };
+    if (keys.some(key => key !== "date" && key !== "topic") ||
+        typeof record.date !== "string" ||
+        (record.topic !== undefined && typeof record.topic !== "string")) {
+      return { ok: false, error: "Los exámenes registrados deben incluir fecha y solo pueden contener tema y fecha.", status: 400 };
     }
-    const safeRecord: Record<string, string | number | boolean> = {};
-    let recordSize = 0;
-    for (const key of keys) {
-      const value = record[key];
-      if (!/^[\wÀ-ÿ -]{1,50}$/.test(key) ||
-          !(typeof value === "string" || typeof value === "number" || typeof value === "boolean") ||
-          (typeof value === "number" && !Number.isFinite(value))) {
-        return { ok: false, error: "Un examen registrado contiene campos no válidos.", status: 400 };
-      }
-      if (typeof value === "string" && value.length > 300) {
-        return { ok: false, error: "Un campo del examen registrado supera el límite.", status: 413 };
-      }
-      recordSize += key.length + (typeof value === "string" ? value.length : 24);
-      if (recordSize > 1200) {
-        return { ok: false, error: "Los exámenes registrados superan el tamaño permitido.", status: 413 };
-      }
-      safeRecord[key] = typeof value === "string" ? value.trim() : value;
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(record.date) ||
+        (typeof record.topic === "string" && record.topic.length > 200)) {
+      return { ok: false, error: "La fecha o el tema de un examen no tienen un formato válido.", status: 400 };
     }
-    upcomingExams.push(safeRecord);
+    upcomingExams.push({
+      date: record.date,
+      ...(typeof record.topic === "string" ? { topic: record.topic.trim() } : {}),
+    });
   }
   return {
     ok: true,
