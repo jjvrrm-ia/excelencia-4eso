@@ -10,6 +10,25 @@ insert into public.excelencia_library_members(user_id,member_label,role) values
  ('00000000-0000-0000-0000-000000000002','SOFÍA RECIO','member'),
  ('00000000-0000-0000-0000-000000000003','JAVIER RECIO','admin');
 
+-- The database rejects any attempt to grant admin to a student or downgrade Javier.
+do $
+begin
+  begin
+    update public.excelencia_library_members set role = 'admin'
+      where user_id = '00000000-0000-0000-0000-000000000001';
+    raise exception 'Gema was incorrectly allowed to receive the admin role';
+  exception when check_violation then
+    null;
+  end;
+  begin
+    update public.excelencia_library_members set role = 'member'
+      where user_id = '00000000-0000-0000-0000-000000000003';
+    raise exception 'Javier was incorrectly allowed to lose the admin role';
+  exception when check_violation then
+    null;
+  end;
+end $;
+
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 
