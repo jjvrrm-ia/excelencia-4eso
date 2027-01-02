@@ -19,6 +19,6 @@ test('profile role is descriptive and does not grant cloud permissions', () => {
   assert.match(html, /Roles descriptivos de los perfiles; no conceden permisos de nube/);
   assert.match(html, /function updateUserLabels\(\)/);
   assert.match(html, /roleBadge\.textContent = role\.label/);
-  assert.match(html, /appVersionBadge[^>]*>3\.11/);
+  assert.match(html, /appVersionBadge[^>]*>3\.12/);
   assert.match(html, /resumen claro de los contenidos/);
 });
