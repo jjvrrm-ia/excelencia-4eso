@@ -38,7 +38,7 @@ Deno.serve(async req=>{
   if(userError||!userData.user)return reply({error:"Sesión no válida."},401);
 
   const parsedRequest=await readJsonBodyLimited(req,18000000);
-  if(parsedRequest.error)return reply({error:parsedRequest.error},parsedRequest.status);
+  if("error" in parsedRequest)return reply({error:parsedRequest.error},parsedRequest.status);
   const body=parsedRequest.body;
   const action=body.action===undefined?"analyze":body.action;
   const profile=body.profile;
@@ -75,7 +75,7 @@ Deno.serve(async req=>{
    prompt="Eres un profesor excelente para 4.º ESO del IES Los Castillos. Asignatura: "+subject+". "+(english?"Responde en inglés claro y apropiado para 4.º ESO.":"Responde en español de España, nivel 4.º ESO LOMLOE.")+" Enfoque didáctico específico: "+subjectGuidance[subject]+ " No inventes temario, criterios de evaluación ni porcentajes que no estén respaldados por apuntes o documentación vigente. Si la documentación del centro disponible no está actualizada, prioriza los apuntes y no presentes criterios antiguos como vigentes. Analiza las fotos y el texto sin inventar contenido. Crea resumen organizado con ideas clave, definiciones, fórmulas o fechas, ejemplos y errores frecuentes. Genera exactamente cuatro preguntas basadas en los apuntes, de dificultad creciente (Básica, Media, Alta, Reto), cada una con respuesta modelo. Texto adicional: "+notes+" Devuelve JSON con formato exacto: {\"resumen\":\"...\",\"preguntas\":[{\"pregunta\":\"...\",\"dificultad\":\"Básica\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Media\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Alta\",\"rubrica\":\"...\"},{\"pregunta\":\"...\",\"dificultad\":\"Reto\",\"rubrica\":\"...\"}]}";
   }else return reply({error:"Acción desconocida."},400);
 
-  const geminiModels=[];
+  const geminiModels: string[] = [];
   if(geminiKey){
    const primary=Deno.env.get("GEMINI_MODEL")||"gemini-3.5-flash-lite";
    const alternates=(Deno.env.get("GEMINI_FALLBACK_MODELS")||"gemini-3.1-flash-lite").split(",").map(x=>x.trim()).filter(Boolean);
@@ -101,7 +101,7 @@ Deno.serve(async req=>{
       if(!retryableStatuses.has(response.status))break;
      }else{
       const candidate=result?.candidates?.[0];
-      raw=candidate?.content?.parts?.map(p=>p.text||"").join("").trim()||"";
+      raw=candidate?.content?.parts?.map((p: { text?: string })=>p.text||"").join("").trim()||"";
       if(raw)providerUsed="Gemini ("+model+")";
       else{
        const reason=candidate?.finishReason||result?.promptFeedback?.blockReason||"sin contenido";
@@ -111,7 +111,7 @@ Deno.serve(async req=>{
       }
      }
     }catch(error){
-     lastFailure="Gemini "+model+": "+String(error?.message||error).slice(0,180);
+     lastFailure="Gemini "+model+": "+String(error instanceof Error ? error.message : error).slice(0,180);
      console.error(lastFailure);
     }
     if(!raw&&attempt<attempts-1)await delay(800*(2**attempt));
@@ -139,11 +139,11 @@ Deno.serve(async req=>{
   return reply(normalized.body,200);
  }catch(e){
   console.error(e);
-  return reply({error:"No se pudo completar la petición: "+String(e?.message||e).slice(0,300)},500);
+  return reply({error:"No se pudo completar la petición: "+String(e instanceof Error ? e.message : e).slice(0,300)},500);
  }
 });
 
 
 
-function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
-function reply(data,status){return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
+function delay(ms: number){return new Promise(resolve=>setTimeout(resolve,ms));}
+function reply(data: unknown,status: number){return new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});}
