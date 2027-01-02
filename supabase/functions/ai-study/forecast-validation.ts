@@ -73,7 +73,7 @@ export function validateForecastRequest(
     let recordSize = 0;
     for (const key of keys) {
       const value = record[key];
-      if (!/^[\\wÀ-ÿ -]{1,50}$/.test(key) ||
+      if (!/^[\wÀ-ÿ -]{1,50}$/.test(key) ||
           !(typeof value === "string" || typeof value === "number" || typeof value === "boolean") ||
           (typeof value === "number" && !Number.isFinite(value))) {
         return { ok: false, error: "Un examen registrado contiene campos no válidos.", status: 400 };
